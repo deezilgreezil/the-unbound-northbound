@@ -216,7 +216,10 @@ export class Hollow extends Enemy {
           this.say('hollow', 1);
           break;
         }
-        if (d < 1.25) {
+        const near = d < 2.6 && G.world.col.clear(this.pos.x, this.pos.y + 1.2, this.pos.z, p.pos.x, p.pos.y + 1.2, p.pos.z);
+        if (d < 2.6 && !near)
+          this.moveTo(tx, tz, 1.35, dt, 0.25); // a jamb or a corner between us: come round it, don't stand and stare
+        else if (d < 1.25) {
           this.brake(dt);
           this.face(p.pos.x, p.pos.z, 3.5, dt);
         } else if (this.cd > 0 && d < 2.6) {

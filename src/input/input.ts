@@ -62,7 +62,8 @@ export class Input {
   my = 0;
   lx = 0;
   ly = 0;
-  device: 'kbm' | 'pad' | 'touch' = isTouch ? 'touch' : 'kbm';
+  device: 'kbm' | 'pad' | 'touch' = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'touch' : 'kbm';
+  touchT = -1e9;
   keys = new Set<string>();
   down = new Set<Act>();
   hit = new Set<Act>();
@@ -106,7 +107,9 @@ export class Input {
         bus.emit('hidden');
       }
     });
+    const ghost = () => performance.now() - this.touchT < 1500; // browsers replay a tap as a mouse
     el.addEventListener('mousedown', (e) => {
+      if (ghost()) return;
       if (this.device === 'touch' && isTouch) return;
       this.setDev('kbm');
       if (!this.ui && !this.locked) this.lock();
@@ -118,6 +121,7 @@ export class Input {
     });
     addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => {
+      if (ghost()) return;
       if (this.ui || this.device === 'touch') return;
       const k = 0.0021 * settings.sens;
       this.dx += clamp(e.movementX, -160, 160) * k;

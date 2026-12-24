@@ -1,1 +1,46 @@
-# the-unbound-northbound
+# The Unbound: Northbound
+
+**Freedom is worth surviving for.**
+
+A third-person survival horror game for desktop and phone browsers, set in Louisiana in 1857. Isaiah Freeman, 32, an enslaved blacksmith, breaks out of Harrow Hall on the night something under the plantation wakes. By Deezil Greezil Entertainment.
+
+This repository holds Chapter 1, *The Breaking*, from the forge to the first safe house. Current version: **0.1.0, first playable**.
+
+The game is for mature players. It shows slavery, violence and body horror. The monsters are invented; slavery was not, and the game never offers the monsters as its reason.
+
+## Run it
+
+```
+npm install
+npm run dev      # play while editing
+npm run build    # writes the finished game to dist/
+```
+
+`dist/` is plain files. Any static host works.
+
+## Controls
+
+| | Keyboard and mouse | Gamepad | Phone |
+|---|---|---|---|
+| Move, look | WASD, mouse | sticks | left thumb, drag on the right |
+| Sprint | Shift | left stick press | push the stick past its ring |
+| Strike or fire | left mouse | right trigger | hammer button |
+| Aim | right mouse | left trigger | crosshair |
+| Dodge or vault | Space | B | curved arrow |
+| Crouch | C | right stick press | chevron |
+| Use, break a grip | E | A | hand |
+
+Every key can be changed in Settings. Press F3, or add `?debug` to the address, for frame rate, enemy states and collision counts.
+
+## Where things are
+
+- `src/core` settings, saves, loading, debug
+- `src/render` renderer, sky, fog, light, rain, particles
+- `src/world` terrain, buildings, plants, collision, pathfinding
+- `src/actors` player, camera, animation, enemies, the Warden
+- `src/game` items, pursuit, story, scenes, chapter flow
+- `src/input`, `src/audio`, `src/ui`
+- `tests/bot.js` the automatic player
+- `tools` the scripts that build the characters, props, music and sounds
+
+More: [checklist](docs/CHECKLIST.md) · [release notes](docs/RELEASE_NOTES.md) · [testing and limits](docs/TESTING.md) · [assets and licences](docs/ASSETS.md) · [franchise bible](docs/BIBLE.md)

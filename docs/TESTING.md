@@ -1,0 +1,30 @@
+# Testing and known limits
+
+## How it was tested
+
+An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the same as a person. It ran in Chromium in a cloud container with 4 CPU cores and **no graphics card**.
+
+| Check | Result |
+|---|---|
+| New game to ending, choice "Together", standard and story | reached the ending |
+| New game to ending, choice "Go quick", standard | reached the ending |
+| New game to ending, choice "Stay hid", standard and harrowing | reached the ending |
+| The Warden, all phases and the press | beaten; usually after several losses |
+| Save, page reload, continue, death, get up, quit | all correct |
+| Touch: stick, look, buttons, three fingers, cancelled touch, lost focus, fast re-grabs | nothing stuck on |
+| Finished build with a file dropped mid-load | retried and started |
+| Finished build under strict page security rules | loads, no errors |
+| Doorways of every open building | passable |
+
+## Not tested yet
+
+- No person has played it through by hand, and it has not run on a real phone or a real graphics card.
+- **No frame rate is claimed.** The container draws in software, so its speed says nothing about a phone. The game lowers its own resolution to protect frame rate, and F3 shows the real number.
+- A physical gamepad.
+
+## Known limits
+
+- Dialogue is subtitles only; there are no recorded voices.
+- Collision is the game's own (upright boxes and cylinders), not Rapier. It is smaller, repeatable and fast on phones, but nothing in the world tumbles freely.
+- Faces move simply. Cloth does not simulate.
+- The automatic player skips exploring, so its time (about 10 minutes) is shorter than a person's will be.

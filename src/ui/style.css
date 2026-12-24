@@ -1288,6 +1288,9 @@ summary {
   color: #000;
 }
 @media (max-height: 480px) {
+  .spin {
+    width: 104px;
+  }
   html,
   body {
     font-size: calc(14.5px * var(--ts));

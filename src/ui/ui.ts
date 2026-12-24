@@ -200,6 +200,7 @@ export class Ui {
       if (G.mode === 'play' && !this.open) this.pause();
     });
     on('device', () => this.lab());
+    setTimeout(() => this.lab()); // a phone starts on touch, so no change of device is announced
     on('tipnow', () => {});
   }
   private lab() {

@@ -66,6 +66,11 @@ window.bot = (() => {
       });
       return true;
     }
+    return shoot(e, d);
+  }
+  function shoot(e, d) {
+    const c = e.chest(new game.T.Vector3());
+    const a = lookAt(c.x, c.y, c.z, 0.5);
     const err = Math.hypot(a.lx, a.ly);
     if (G.player.weapon.kind !== 'gun') {
       const s = G.inv.s.quick.findIndex(
@@ -120,6 +125,7 @@ window.bot = (() => {
       pt = 0,
       last = [0, 0, t];
     while (t < lim) {
+      if (G.boss?.active && G.boss.alive && !o.boss) return false;
       if (menus()) continue;
       if (bot.reloaded) return false;
       const p = G.player;
@@ -224,6 +230,8 @@ window.bot = (() => {
     return f();
   };
   const self = {
+    gunReady,
+    shoot,
     fightAdds: () => fight(true),
     log,
     go,
@@ -376,7 +384,8 @@ window.play = {
         const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
         const hot = R.barnFire.find((f) => f.s.on && Math.hypot(f.x - p.pos.x, f.z - p.pos.z) < 1.5);
         if (hot && p.act === 'none') {
-          const y = Math.atan2(4 - p.pos.x, -134 - p.pos.z) - g.cam.yaw;
+          const pt = (g.world.nav.path(p.pos.x, p.pos.z, 4, -134) || []).find((n) => Math.hypot(n[0] - p.pos.x, n[1] - p.pos.z) > 0.8) || [4, -134];
+          const y = Math.atan2(pt[0] - p.pos.x, pt[1] - p.pos.z) - g.cam.yaw;
           return bot.send({ mx: -Math.sin(y), my: Math.cos(y) });
         }
         if (
@@ -400,6 +409,13 @@ window.play = {
           if (['charge', 'sweep', 'slam'].includes(b.act) && d < 4 && p.act === 'none' && p.stam > 20 && Math.random() < 0.3)
             return bot.send({ mx: Math.random() < 0.5 ? 1 : -1, down: ['dodge'] });
         }
+        if (
+          b.kneeling &&
+          d > 1.9 &&
+          bot.gunReady() &&
+          !g.enemies.some((e) => e.alive && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 4)
+        )
+          return bot.shoot(b, d);
         if (b.kneeling) {
           if (d > 2) {
             const y = Math.atan2(b.pos.x - p.pos.x, b.pos.z - p.pos.z) - g.cam.yaw;

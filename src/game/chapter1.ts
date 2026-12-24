@@ -145,7 +145,7 @@ export class Chapter {
     });
   }
   helper() {
-    return !!this.dinah && (this.flags.dinah === 'with' || this.flags.dinah === 'ahead');
+    return !!this.dinah && (this.flags.dinah === 'with' || (this.flags.dinah === 'ahead' && !!this.flags.dinahMet));
   }
   // ---- small tools
   once(k: string, f: () => void) {
@@ -321,6 +321,7 @@ export class Chapter {
     const s = this.last || (await save.get('auto'));
     if (s) {
       const d = G.stats.deaths + 1;
+      if (this.stage === 'boss') s.flags.bossTries = (s.flags.bossTries || 0) + 1;
       s.p.hp = Math.max(s.p.hp, s.stage === 'gin' || s.stage === 'boss' ? 100 : 70);
       this.load(s);
       G.stats.deaths = d;
@@ -1426,6 +1427,7 @@ export class Chapter {
     const R = G.world.ref;
     this.checkpoint();
     if (G.boss) return;
+    G.mercy = Math.max(0.5, 0.88 - 0.1 * (this.flags.bossTries || 0));
     G.boss = new Warden(R.gin.x, R.gin.z - 5.2, 0);
     this.stage = 'boss';
     bus.emit('stage', 'boss');
@@ -1463,6 +1465,12 @@ export class Chapter {
   }
   private bossPhase(p: number) {
     const F = G.world.ref.barnFire;
+    if ((p === 2 || p === 3) && G.boss) {
+      const g = G.world.ref.gin;
+      const at = G.world.nav.nearest(g.x + (p === 2 ? -3 : 3), g.z + 2) || [g.x, g.z];
+      G.use.item('boss_salve' + p, 'salve', 1, at[0], null, at[1], true);
+      G.use.item('boss_shot' + p, p === 2 ? 'ball' : 'shell', p === 2 ? 6 : 4, at[0] + 0.5, null, at[1] + 0.3, true);
+    }
     if (p === 2) {
       this.fireOn = 3;
       this.say(
@@ -1657,7 +1665,7 @@ export class Chapter {
           this.burnT -= dt;
           if (this.burnT < 0) {
             this.burnT = 0.7;
-            G.player.hit(5, f.x, f.z, { through: true });
+            G.player.hit(4 * G.mercy, f.x, f.z, { through: true });
           }
         }
         for (const e of G.enemies) if (e.alive && dist2(f.x, f.z, e.pos.x, e.pos.z) < 1.2) e.onFire = 2;

@@ -8,6 +8,13 @@ export class Assets {
   onProgress: (f: number, label: string) => void = () => {};
   gltf = new GLTFLoader();
   tl = new T.TextureLoader();
+  constructor() {
+    // three's default reads embedded pictures with fetch(blob:), which strict hosts block; an <img> is allowed everywhere
+    this.gltf.register((p: any) => {
+      p.textureLoader = new T.TextureLoader(p.options.manager);
+      return { name: 'pictures-as-img' } as any;
+    });
+  }
   tex = new Map<string, T.Texture>();
   glb = new Map<string, any>();
   aniso = 4;
@@ -32,6 +39,20 @@ export class Assets {
   async loadGlb(url: string) {
     if (this.glb.has(url)) return this.glb.get(url);
     const g = await this.retry(url, () => this.gltf.loadAsync(url));
+    const seen = new Set<T.Texture>();
+    g.scene.traverse((o: any) => {
+      const m = o.material as T.MeshStandardMaterial | undefined;
+      for (const [t, k] of [
+        [m?.map, '_d.webp'],
+        [m?.normalMap, '_n.webp'],
+        [m?.roughnessMap, '_m.webp'],
+        [m?.aoMap, '_m.webp'],
+      ] as [T.Texture | null | undefined, string][])
+        if (t && !seen.has(t)) {
+          seen.add(t);
+          this.shrink(k, t);
+        }
+    });
     this.glb.set(url, g);
     return g;
   }
@@ -39,12 +60,29 @@ export class Assets {
     const k = url + flipY;
     if (this.tex.has(k)) return this.tex.get(k)!;
     const t = await this.retry(url, () => this.tl.loadAsync(url));
+    this.shrink(url, t);
     if (srgb) t.colorSpace = T.SRGBColorSpace;
     if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
     t.flipY = flipY;
     t.anisotropy = this.aniso;
     this.tex.set(k, t);
     return t;
+  }
+  /** phones run out of graphics memory long before they run out of speed, so halve what the eye misses least */
+  lean: 0 | 1 | 2 = 0;
+  private shrink(url: string, t: T.Texture) {
+    const im = t.image as HTMLImageElement;
+    if (!im?.width || im instanceof HTMLCanvasElement) return;
+    const fine = url.endsWith('_d.webp');
+    if (!this.lean || url.includes('cards') || url.includes('eye_') || im.width < 1024 || (fine && this.lean < 2)) return;
+    const c = document.createElement('canvas');
+    c.width = im.width / 2;
+    c.height = im.height / 2;
+    const g = c.getContext('2d');
+    if (!g) return;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(im, 0, 0, c.width, c.height);
+    t.image = c;
   }
   async json(url: string) {
     return this.retry(url, async () => {

@@ -19,7 +19,7 @@ import { Chapter } from './game/chapter1';
 import { Ui } from './ui/ui';
 import { Icons } from './ui/icons';
 import { bus } from './core/events';
-import { settings } from './core/settings';
+import { isTouch, settings } from './core/settings';
 import { damp } from './core/math';
 import { debugText } from './core/debug';
 const $ = (id: string) => document.getElementById(id)!;
@@ -32,6 +32,7 @@ Object.assign(G, {
   dt: 0,
   slow: 1,
   hitstop: 0,
+  mercy: 1,
   debug: false,
   enemies: [],
   npcs: [],
@@ -55,6 +56,7 @@ async function start() {
   const st = (G.stage = new Stage(canvas));
   G.scene = st.scene;
   const q = TIERS[st.tier];
+  assets.lean = st.tier === 'low' ? 2 : isTouch ? 1 : 0;
   assets.aniso = Math.min(4, st.r.capabilities.getMaxAnisotropy());
   let want = 74;
   assets.onProgress = () => {

@@ -1,3 +1,4 @@
+import { G } from '../game/ctx';
 import { bus } from '../core/events';
 import { settings } from '../core/settings';
 import { clamp } from '../core/math';
@@ -79,6 +80,20 @@ export class TouchLayer {
       r.addEventListener(n, (e) => this.end(e as TouchEvent), o);
       window.addEventListener(n, (e) => this.sync((e as TouchEvent).touches), { passive: true });
     }
+    // a first finger can land before the layer is up, and a touch never changes its target: take those here
+    const stray = (e: Event) => !r.contains(e.target as Node);
+    window.addEventListener(
+      'touchstart',
+      (e) => {
+        this.inp.touchT = performance.now();
+        this.inp.setDev('touch');
+        if (!stray(e) || G.mode !== 'play' || G.ui?.open || (e.target as HTMLElement).closest?.('.menu,button,a,input')) return;
+        this.show(true);
+        this.start(e as TouchEvent);
+      },
+      o,
+    );
+    window.addEventListener('touchmove', (e) => stray(e) && (this.mid !== null || this.lid !== null) && this.move(e as TouchEvent), o);
     bus.on('inputclear', () => this.reset());
     for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, (e) => e.preventDefault(), o);
     this.show(false);

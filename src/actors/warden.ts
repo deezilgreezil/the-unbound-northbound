@@ -143,7 +143,7 @@ export class Warden {
       dz = p.pos.z - this.pos.z,
       d = Math.hypot(dx, dz),
       ang = wrap(yawOf(dx, dz) - this.yaw);
-    const spd = this.phase === 1 ? 1 : this.phase === 2 ? 1.12 : 1.28;
+    const spd = this.phase === 1 ? 1 : this.phase === 2 ? 1.08 : 1.17;
     const agg = diff().aggro;
     let want = 0,
       wx = 0,
@@ -196,11 +196,11 @@ export class Warden {
           const r = this.phase >= 2 ? 3.35 : 2.85;
           if (d < r && Math.abs(ang) < 1.35) {
             this.marks |= 2;
-            p.hit(24, this.pos.x, this.pos.z, { heavy: true, bleed: 0.4 });
+            p.hit(24 * G.mercy, this.pos.x, this.pos.z, { heavy: true, bleed: 0.4 });
           }
           this.hitWorld(r);
         }
-        this.fin(1.1 / agg);
+        this.fin(1.45 / agg);
         break;
       }
       case 'slam': {
@@ -214,11 +214,11 @@ export class Warden {
           G.stage.fx.dust(x, this.pos.y + 0.1, z, 18, 0.16, 0.7);
           G.stage.fx.decals.put(x, z, 0.8, 'scorch');
           const e = dist2(x, z, p.pos.x, p.pos.z);
-          if (e < 1.7) p.hit(32, x, z, { heavy: true });
-          else if (e < 3.4) p.hit(12, x, z, { heavy: true });
+          if (e < 1.7) p.hit(32 * G.mercy, x, z, { heavy: true });
+          else if (e < 3.4) p.hit(12 * G.mercy, x, z, { heavy: true });
           G.pursuit.noise(x, z, 30, 'hit', 'world');
         }
-        this.fin(1.3 / agg);
+        this.fin(1.65 / agg);
         break;
       }
       case 'wind':
@@ -241,7 +241,7 @@ export class Warden {
           nz = this.pos.z + wz * 0.95;
         if (d < 1.35 && Math.abs(ang) < 1 && !(this.marks & 1)) {
           this.marks |= 1;
-          p.hit(30, this.pos.x, this.pos.z, { heavy: true, bleed: 0.5 });
+          p.hit(30 * G.mercy, this.pos.x, this.pos.z, { heavy: true, bleed: 0.5 });
         }
         const h = G.world.col.ray(this.pos.x, this.pos.y + 1.1, this.pos.z, wx, 0, wz, 1.05, 'solid', false);
         void nx;
@@ -445,7 +445,7 @@ export class Warden {
     }
     if (this.phase === 3 && this.fallen) {
       this.last += h.dmg * 0.4;
-      if (this.last > 330) this.end(false);
+      if (this.last > 240) this.end(false);
     }
   }
   last = 0;
