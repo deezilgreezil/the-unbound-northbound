@@ -933,6 +933,21 @@ function margins(w: World) {
     [46, -20],
     [46, 27],
   ]); // beyond the tree line the wood is simply too thick
+  // one unbroken line just past the fences, so no gap at a corner or a post lets the gate or the field be walked round
+  for (const x of [-46.9, 46.9]) w.col.add({ x, z: 53, hx: 0.3, hz: 75, y0: -3, y1: 12, sight: false, shot: false });
+  for (const x of [-48.7, 48.7]) w.col.add({ x, z: -21.5, hx: 2, hz: 0.4, y0: -3, y1: 12, sight: false, shot: false });
+  w.col.add({ x: 0, z: 124.9, hx: 48, hz: 0.3, y0: -3, y1: 12, sight: false, shot: false });
+  // the gin yard is fenced to the marsh on both sides: the only way to the landing is through the house
+  f([
+    [-7, -137],
+    [-50, -137],
+  ]);
+  f([
+    [15, -137],
+    [50, -137],
+  ]);
+  w.col.add({ x: -28.5, z: -137.5, hx: 21.6, hz: 0.3, y0: -3, y1: 12, sight: false, shot: false });
+  w.col.add({ x: 32.5, z: -137.5, hx: 17.6, hz: 0.3, y0: -3, y1: 12, sight: false, shot: false });
   for (const x of [-50, 50])
     for (let z = -214; z < -20; z += 8) w.col.add({ x, z: z + 4, hx: 0.5, hz: 4.1, y0: -3, y1: 12, sight: false, shot: false });
   w.col.add({ x: 0, z: -212, hx: 52, hz: 0.5, y0: -3, y1: 12, sight: false, shot: false }); // the big house: a lit shape past the fence

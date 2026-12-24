@@ -4,7 +4,7 @@
 
 A third-person survival horror game for desktop and phone browsers, set in Louisiana in 1857. Isaiah Freeman, 32, an enslaved blacksmith, breaks out of Harrow Hall on the night something under the plantation wakes. By Deezil Greezil Entertainment.
 
-This repository holds Chapter 1, *The Breaking*, from the forge to the first safe house. Current version: **0.1.0, first playable**.
+This repository holds Chapter 1, *The Breaking*, from the forge to the first safe house. Current version: **0.1.1**.
 
 The game is for mature players. It shows slavery, violence and body horror. The monsters are invented; slavery was not, and the game never offers the monsters as its reason.
 

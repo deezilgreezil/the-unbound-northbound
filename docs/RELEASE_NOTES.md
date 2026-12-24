@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.1.1 (24 December 2026)
+
+- Closed three ways round the story: a gap where the outer fence met the stockade, and open marsh on both sides of the gin house
+- A shove from the Warden or a crowd can no longer push Isaiah through a wall
+- Checked the edges of every area and a simulated gamepad
+
 ## 0.1.0 first playable (24 December 2026)
 
 The whole of Chapter 1 can be played from the title to the ending.

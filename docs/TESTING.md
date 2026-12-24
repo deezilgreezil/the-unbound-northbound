@@ -15,6 +15,9 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 | Finished build with a file dropped mid-load | retried and started |
 | Finished build under strict page security rules | loads, no errors |
 | Doorways of every open building | passable |
+| Edges of every area, sprinting and vaulting in all directions | no way out, no falls |
+| Gate shut: ways round it | none found |
+| Simulated standard gamepad: move, look, strike, dodge, pause | works |
 
 ## Not tested yet
 

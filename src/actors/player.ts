@@ -307,6 +307,14 @@ export class Player {
           }
         }
       if (G.boss?.active) G.boss.push(this.pos);
+      // a shove must never carry him through a wall
+      const mx = this.pos.x - ox,
+        mz = this.pos.z - oz;
+      if (mx * mx + mz * mz > 1e-6 && !W.col.clear(ox, this.pos.y + 0.9, oz, this.pos.x, this.pos.y + 0.9, this.pos.z, 'solid')) {
+        this.pos.x = ox;
+        this.pos.z = oz;
+      }
+      W.col.resolve(this.pos, 0.3, this.crouching ? 1.05 : 1.7);
       const f = W.col.floor(this.pos.x, this.pos.z, this.pos.y, 0.5);
       const up = f.h > this.pos.y;
       this.pos.y =
