@@ -1,0 +1,350 @@
+import { clamp } from '../core/math';
+/** Static world made of upright boxes (any yaw) and cylinders in a hash grid. Chosen over a general physics engine: it is deterministic, tiny, needs no WebAssembly, and runs a phone's whole AI crowd in a fraction of a millisecond. */
+export interface Col {
+  id: number;
+  kind: 0 | 1;
+  x: number;
+  z: number;
+  hx: number;
+  hz: number;
+  r: number;
+  c: number;
+  s: number;
+  y0: number;
+  y1: number;
+  solid: boolean;
+  sight: boolean;
+  shot: boolean;
+  walk: boolean;
+  vault: boolean;
+  surf: string;
+  on: boolean;
+  tag?: string;
+  stamp: number;
+}
+export interface Hit {
+  t: number;
+  x: number;
+  y: number;
+  z: number;
+  nx: number;
+  ny: number;
+  nz: number;
+  col: Col | null;
+}
+const CS = 4;
+export class Collision {
+  cols: Col[] = [];
+  grid = new Map<number, Col[]>();
+  ground: (x: number, z: number) => number = () => 0;
+  private st = 0;
+  bounds = { x0: -60, x1: 60, z0: -220, z1: 140 };
+  private key(i: number, j: number) {
+    return (i + 512) * 2048 + (j + 1024);
+  }
+  add(o: Partial<Col> & { x: number; z: number; y0: number; y1: number }): Col {
+    const yaw = (o as any).yaw || 0;
+    const c: Col = {
+      id: this.cols.length,
+      kind: 0,
+      hx: 0.5,
+      hz: 0.5,
+      r: 0,
+      c: Math.cos(yaw),
+      s: Math.sin(yaw),
+      solid: true,
+      sight: true,
+      shot: true,
+      walk: false,
+      vault: false,
+      surf: 'wood',
+      on: true,
+      stamp: 0,
+      ...o,
+    } as Col;
+    this.cols.push(c);
+    const e = c.kind ? c.r : Math.hypot(c.hx, c.hz);
+    for (let i = Math.floor((c.x - e) / CS); i <= Math.floor((c.x + e) / CS); i++)
+      for (let j = Math.floor((c.z - e) / CS); j <= Math.floor((c.z + e) / CS); j++) {
+        const k = this.key(i, j);
+        let a = this.grid.get(k);
+        if (!a) this.grid.set(k, (a = []));
+        a.push(c);
+      }
+    return c;
+  }
+  near(x: number, z: number, r: number, f: (c: Col) => void) {
+    this.st++;
+    for (let i = Math.floor((x - r) / CS); i <= Math.floor((x + r) / CS); i++)
+      for (let j = Math.floor((z - r) / CS); j <= Math.floor((z + r) / CS); j++) {
+        const a = this.grid.get(this.key(i, j));
+        if (a)
+          for (const c of a)
+            if (c.stamp !== this.st && c.on) {
+              c.stamp = this.st;
+              f(c);
+            }
+      }
+  }
+  /** highest walkable surface not above y+step */
+  floor(x: number, z: number, y: number, step = 0.45, r = 0.12) {
+    let h = this.ground(x, z);
+    let surf = '';
+    this.near(x, z, r, (c) => {
+      if (!c.walk || c.y1 > y + step || c.y1 < h) return;
+      const dx = x - c.x,
+        dz = z - c.z;
+      if (c.kind) {
+        if (dx * dx + dz * dz < (c.r + r) ** 2) {
+          h = c.y1;
+          surf = c.surf;
+        }
+      } else {
+        const lx = dx * c.c - dz * c.s,
+          lz = dx * c.s + dz * c.c;
+        if (Math.abs(lx) < c.hx + r && Math.abs(lz) < c.hz + r) {
+          h = c.y1;
+          surf = c.surf;
+        }
+      }
+    });
+    return { h, surf };
+  }
+  /** slide an upright capsule out of everything it touches; returns the collider pushed hardest */
+  resolve(p: { x: number; y: number; z: number }, r: number, h: number, step = 0.45): Col | null {
+    let touched: Col | null = null;
+    for (let it = 0; it < 4; it++) {
+      let moved = false;
+      this.near(p.x, p.z, r, (c) => {
+        if (!c.solid || c.y1 <= p.y + step || c.y0 >= p.y + h) return;
+        const dx = p.x - c.x,
+          dz = p.z - c.z;
+        if (c.kind) {
+          const d = Math.hypot(dx, dz),
+            m = c.r + r;
+          if (d < m) {
+            const k = d > 1e-5 ? (m - d) / d : 1;
+            p.x += (d > 1e-5 ? dx : 1) * k;
+            p.z += dz * k;
+            touched = c;
+            moved = true;
+          }
+        } else {
+          const lx = dx * c.c - dz * c.s,
+            lz = dx * c.s + dz * c.c;
+          const qx = clamp(lx, -c.hx, c.hx),
+            qz = clamp(lz, -c.hz, c.hz);
+          let ex = lx - qx,
+            ez = lz - qz;
+          const d = Math.hypot(ex, ez);
+          if (d >= r) return;
+          let ox: number, oz: number;
+          if (d > 1e-5) {
+            ox = (ex / d) * (r - d);
+            oz = (ez / d) * (r - d);
+          } else {
+            const px = c.hx - Math.abs(lx),
+              pz = c.hz - Math.abs(lz);
+            if (px < pz) {
+              ox = Math.sign(lx || 1) * (px + r);
+              oz = 0;
+            } else {
+              ox = 0;
+              oz = Math.sign(lz || 1) * (pz + r);
+            }
+          }
+          p.x += ox * c.c + oz * c.s;
+          p.z += -ox * c.s + oz * c.c;
+          touched = c;
+          moved = true;
+        }
+      });
+      if (!moved) break;
+    }
+    p.x = clamp(p.x, this.bounds.x0, this.bounds.x1);
+    p.z = clamp(p.z, this.bounds.z0, this.bounds.z1);
+    return touched;
+  }
+  blocked(x: number, z: number, y: number, r: number, h = 1.5, step = 0.45) {
+    let b = false;
+    this.near(x, z, r, (c) => {
+      if (b || !c.solid || c.y1 <= y + step || c.y0 >= y + h) return;
+      const dx = x - c.x,
+        dz = z - c.z;
+      if (c.kind) b = dx * dx + dz * dz < (c.r + r) ** 2;
+      else {
+        const lx = dx * c.c - dz * c.s,
+          lz = dx * c.s + dz * c.c;
+        const ex = Math.max(0, Math.abs(lx) - c.hx),
+          ez = Math.max(0, Math.abs(lz) - c.hz);
+        b = ex * ex + ez * ez < r * r;
+      }
+    });
+    return b;
+  }
+  /** mask: 'shot' | 'sight' | 'solid' */
+  ray(
+    ox: number,
+    oy: number,
+    oz: number,
+    dx: number,
+    dy: number,
+    dz: number,
+    max: number,
+    mask: 'shot' | 'sight' | 'solid' = 'shot',
+    terrain = true,
+  ): Hit | null {
+    let best = max,
+      hit: Hit | null = null;
+    const st = ++this.st;
+    const L = Math.hypot(dx, dz);
+    const test = (c: Col) => {
+      if (c.stamp === st || !c.on || !c[mask]) return;
+      c.stamp = st;
+      const rx = ox - c.x,
+        rz = oz - c.z;
+      let t0 = 0,
+        t1 = best,
+        nx = 0,
+        ny = 0,
+        nz = 0; // slabs
+      if (Math.abs(dy) < 1e-9) {
+        if (oy < c.y0 || oy > c.y1) return;
+      } else {
+        let a = (c.y0 - oy) / dy,
+          b = (c.y1 - oy) / dy,
+          s = -1;
+        if (a > b) {
+          const q = a;
+          a = b;
+          b = q;
+          s = 1;
+        }
+        if (a > t0) {
+          t0 = a;
+          ny = s;
+        }
+        if (b < t1) t1 = b;
+        if (t0 > t1) return;
+      }
+      if (c.kind) {
+        const A = dx * dx + dz * dz,
+          B = rx * dx + rz * dz,
+          C = rx * rx + rz * rz - c.r * c.r;
+        if (A < 1e-9) {
+          if (C > 0) return;
+        } else {
+          const D = B * B - A * C;
+          if (D < 0) return;
+          const q = Math.sqrt(D),
+            a = (-B - q) / A,
+            b = (-B + q) / A;
+          if (a > t0) {
+            t0 = a;
+            ny = 0;
+            nx = (rx + dx * a) / c.r;
+            nz = (rz + dz * a) / c.r;
+          }
+          if (b < t1) t1 = b;
+          if (t0 > t1) return;
+        }
+      } else {
+        const lx = rx * c.c - rz * c.s,
+          lz = rx * c.s + rz * c.c,
+          ex = dx * c.c - dz * c.s,
+          ez = dx * c.s + dz * c.c;
+        for (let k = 0; k < 2; k++) {
+          const o = k ? lz : lx,
+            d = k ? ez : ex,
+            h = k ? c.hz : c.hx;
+          if (Math.abs(d) < 1e-9) {
+            if (Math.abs(o) > h) return;
+            continue;
+          }
+          let a = (-h - o) / d,
+            b = (h - o) / d,
+            s = -1;
+          if (a > b) {
+            const q = a;
+            a = b;
+            b = q;
+            s = 1;
+          }
+          if (a > t0) {
+            t0 = a;
+            ny = 0;
+            if (k) {
+              nx = s * c.s;
+              nz = s * c.c;
+            } else {
+              nx = s * c.c;
+              nz = -s * c.s;
+            }
+          }
+          if (b < t1) t1 = b;
+          if (t0 > t1) return;
+        }
+      }
+      if (t0 > 1e-4 && t0 < best) {
+        best = t0;
+        hit = { t: t0, x: ox + dx * t0, y: oy + dy * t0, z: oz + dz * t0, nx, ny, nz, col: c };
+      }
+    };
+    // walk the grid
+    if (L < 1e-6) {
+      const a = this.grid.get(this.key(Math.floor(ox / CS), Math.floor(oz / CS)));
+      a?.forEach(test);
+    } else {
+      let i = Math.floor(ox / CS),
+        j = Math.floor(oz / CS);
+      const si = Math.sign(dx) || 1,
+        sj = Math.sign(dz) || 1;
+      const tdx = Math.abs(CS / dx),
+        tdz = Math.abs(CS / dz);
+      let tx = Math.abs(dx) < 1e-9 ? 1e9 : ((i + (si > 0 ? 1 : 0)) * CS - ox) / dx,
+        tz = Math.abs(dz) < 1e-9 ? 1e9 : ((j + (sj > 0 ? 1 : 0)) * CS - oz) / dz;
+      let t = 0;
+      while (t <= best) {
+        const a = this.grid.get(this.key(i, j));
+        if (a) for (const c of a) test(c);
+        if (tx < tz) {
+          t = tx;
+          tx += tdx;
+          i += si;
+        } else {
+          t = tz;
+          tz += tdz;
+          j += sj;
+        }
+      }
+    }
+    if (terrain) {
+      const n = Math.max(2, Math.ceil(best / 0.9));
+      let pt = 0;
+      for (let k = 1; k <= n; k++) {
+        const t = (best * k) / n;
+        if (oy + dy * t < this.ground(ox + dx * t, oz + dz * t)) {
+          let a = pt,
+            b = t;
+          for (let q = 0; q < 6; q++) {
+            const m = (a + b) / 2;
+            if (oy + dy * m < this.ground(ox + dx * m, oz + dz * m)) b = m;
+            else a = m;
+          }
+          hit = { t: a, x: ox + dx * a, y: oy + dy * a, z: oz + dz * a, nx: 0, ny: 1, nz: 0, col: null };
+          break;
+        }
+        pt = t;
+      }
+    }
+    return hit;
+  }
+  clear(ax: number, ay: number, az: number, bx: number, by: number, bz: number, mask: 'shot' | 'sight' | 'solid' = 'sight') {
+    const dx = bx - ax,
+      dy = by - ay,
+      dz = bz - az,
+      L = Math.hypot(dx, dy, dz) || 1e-6;
+    const h = this.ray(ax, ay, az, dx / L, dy / L, dz / L, L - 0.05, mask);
+    return !h;
+  }
+}

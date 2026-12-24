@@ -1,0 +1,519 @@
+// Runs inside the page. Plays the chapter through the same Input object a person uses: stick, look and buttons only.
+window.bot = (() => {
+  const { G } = game;
+  const wrap = (a) => {
+    a = (a + Math.PI) % (Math.PI * 2);
+    return a < 0 ? a + Math.PI : a - Math.PI;
+  };
+  const log = [];
+  const DT = 1 / 30;
+  let t = 0;
+  const stat = { grabs: 0, dodges: 0 };
+  const say = (m) => log.push(`${t.toFixed(0)}s ${m}`);
+  let tick = 0;
+  const press = (...a) => a;
+  const send = (o) => {
+    G.input.script = { mx: 0, my: 0, lx: 0, ly: 0, down: [], ...o };
+    game.step(DT);
+    t += DT;
+    tick++;
+  };
+  const lookAt = (x, y, z, k = 0.35) => {
+    const c = G.cam.pos,
+      d = Math.hypot(x - c.x, z - c.z);
+    const yaw = Math.atan2(x - c.x, z - c.z),
+      pitch = Math.atan2(y - c.y, d);
+    return { lx: -wrap(yaw - G.cam.yaw) * k, ly: -(pitch - G.cam.pitch) * k };
+  };
+  const foes = () => {
+    const L = G.enemies.filter((e) => e.alive && !e.hiddenFoe && e.act !== 'taken');
+    if (G.boss?.active && G.boss.alive) L.push(G.boss);
+    return L.map((e) => ({ e, d: Math.hypot(e.pos.x - G.player.pos.x, e.pos.z - G.player.pos.z) })).sort((a, b) => a.d - b.d);
+  };
+  const alt = () => tick % 4 < 2; // press and release, like a thumb
+  function fight(adds) {
+    const p = G.player;
+    if (p.act === 'grab') {
+      send({ down: alt() ? ['interact'] : [] });
+      return true;
+    }
+    const L = foes()
+      .filter((f) => !adds || !f.e.isBoss)
+      .filter((f) => ['engaged', 'hunting'].includes(f.e.alert) || f.e.isBoss || f.d < 2.4);
+    if (!L.length) return false;
+    const { e, d } = L[0];
+    if (d > (e.name === 'Overseer' ? 21 : 16) && !e.isBoss) return false;
+    const c = e.chest(new game.T.Vector3());
+    const a = lookAt(c.x, c.y, c.z, 0.5);
+    const threat = ['grab', 'swipe', 'bite', 'butt', 'sweep', 'slam', 'charge'].includes(e.act) && e.actT < 0.9 && d < 3.4;
+    if (p.hp < 45 && (G.inv.has('salve') || G.inv.has('cloth') || G.inv.has('bread')) && d > 4 && !p.over) {
+      send({ ...a, my: -1, down: alt() ? ['heal'] : [] });
+      return true;
+    }
+    if (threat && p.act === 'none' && p.stam > 20 && tick % 3 === 0 && Math.random() < 0.6) {
+      stat.dodges++;
+      send({ ...a, mx: Math.random() < 0.5 ? 1 : -1, my: -0.3, down: ['dodge'] });
+      return true;
+    }
+    const melee = d < 2.6 || !gunReady();
+    if (melee) {
+      if (G.player.weapon.kind === 'gun' && d < 2.4 && tick % 12 === 0) G.player.cycle;
+      const far = d > 1.7;
+      send({
+        ...a,
+        my: far ? 1 : 0,
+        down: !far && alt() ? [e.kneeling ? 'melee' : tick % 40 < 8 ? 'heavy' : 'melee'] : far && d > 4 ? ['sprint'] : [],
+      });
+      return true;
+    }
+    const err = Math.hypot(a.lx, a.ly);
+    if (G.player.weapon.kind !== 'gun') {
+      const s = G.inv.s.quick.findIndex(
+        (q) =>
+          (q === 'revolver' || q === 'shotgun') && (G.inv.s.mags[q] > 0 || G.inv.count(q === 'revolver' ? 'ball' : 'shell') > 0),
+      );
+      send({ ...a, down: alt() ? ['slot' + (s + 1)] : [] });
+      return true;
+    }
+    if (G.player.mag() === 0) {
+      send({ ...a, my: -0.6, down: alt() ? ['reload'] : [] });
+      return true;
+    }
+    send({ ...a, down: err < 0.02 && d < 20 && alt() ? ['aim', 'fire'] : ['aim'] });
+    return true;
+  }
+  const gunReady = () =>
+    ['revolver', 'shotgun'].some(
+      (q) => G.inv.has(q) && (G.inv.s.mags[q] > 0 || G.inv.count(q === 'revolver' ? 'ball' : 'shell') > 0),
+    );
+  function menus() {
+    if (G.mode === 'dead' || !G.player.alive) {
+      say('DIED at ' + G.ch.stage + ' ' + G.player.pos.x.toFixed(0) + ',' + G.player.pos.z.toFixed(0));
+      bot.deaths++;
+      G.ui.close();
+      G.ch.retry();
+      G.mode = 'play';
+      bot.reloaded = true;
+      return true;
+    }
+    if (G.mode === 'pause' || G.ui.open) {
+      if (G.ui.open === 'choice') {
+        const b = [...document.querySelectorAll('.choicep button')][bot.choice ?? 0];
+        say('choice: ' + b.querySelector('b').textContent);
+        b.click();
+        return true;
+      }
+      send({ down: [] });
+      send({ down: ['back'] });
+      return true;
+    }
+    if (G.mode === 'cine') {
+      send({});
+      return true;
+    }
+    return false;
+  }
+  /** walk there with stick and camera, fighting what gets in the way */
+  function go(x, z, o = {}) {
+    const lim = t + (o.limit || 90);
+    let path = null,
+      pt = 0,
+      last = [0, 0, t];
+    while (t < lim) {
+      if (menus()) continue;
+      if (bot.reloaded) return false;
+      const p = G.player;
+      const d = Math.hypot(x - p.pos.x, z - p.pos.z);
+      if (d < (o.r ?? 0.7)) return true;
+      if (!o.blind && fight()) {
+        path = null;
+        continue;
+      }
+      if (!path || t > pt) {
+        path = G.world.nav.path(p.pos.x, p.pos.z, x, z, 20000);
+        pt = t + 1.5;
+        if (!path) {
+          say(`no path to ${x},${z}`);
+          return false;
+        }
+      }
+      while (path.length > 1 && Math.hypot(path[0][0] - p.pos.x, path[0][1] - p.pos.z) < 0.6) path.shift();
+      const n = path[0];
+      const yaw = Math.atan2(n[0] - p.pos.x, n[1] - p.pos.z);
+      const e = wrap(yaw - G.cam.yaw);
+      if (Math.hypot(p.pos.x - last[0], p.pos.z - last[1]) > 0.5) last = [p.pos.x, p.pos.z, t];
+      else if (t - last[2] > 6) {
+        say(`STUCK near ${p.pos.x.toFixed(1)},${p.pos.z.toFixed(1)} act ${p.act} to ${x},${z}`);
+        bot.stuck++;
+        return false;
+      }
+      const c = Math.cos(e),
+        s = Math.sin(e);
+      send({
+        lx: -e * 0.25,
+        ly: (G.cam.pitch + 0.08) * 0.2,
+        mx: -s,
+        my: c,
+        down: o.sneak ? [] : p.stam > 25 && o.run !== false ? ['sprint'] : [],
+      });
+    }
+    say(`timeout to ${x},${z} at ${G.player.pos.x.toFixed(1)},${G.player.pos.z.toFixed(1)}`);
+    return false;
+  }
+  /** a spot to stand that can actually see the thing */
+  function stand(q) {
+    const W = G.world;
+    let b = [q.x, q.z],
+      bs = 1e9;
+    for (let r = 0.5; r <= q.r * 0.85; r += 0.25)
+      for (let k = 0; k < 16; k++) {
+        const x = q.x + Math.sin(k * 0.3927) * r,
+          z = q.z + Math.cos(k * 0.3927) * r;
+        if (!W.nav.ok(x, z) || !W.col.clear(x, W.floorAt(x, z) + 1.5, z, q.x, q.y + 0.25, q.z, 'sight')) continue;
+        const s = r + Math.hypot(x - G.player.pos.x, z - G.player.pos.z) * 0.02;
+        if (s < bs) {
+          bs = s;
+          b = [x, z];
+        }
+      }
+    return b;
+  }
+  function use(id, o = {}) {
+    const u = () => G.use.list.find((q) => q.id === id);
+    let q = u();
+    if (!q) {
+      if (!o.opt) say('missing ' + id);
+      return false;
+    }
+    const c = stand(q);
+    if (!go(c[0], c[1], { r: id.startsWith('d_') || id === 'smoke' || id === 'gindoor' ? 0.95 : 0.45, ...o })) {
+      if (Math.hypot(q.x - G.player.pos.x, q.z - G.player.pos.z) > q.r) return false;
+    }
+    for (let i = 0; i < 90; i++) {
+      if (menus()) return true;
+      if (fight()) continue;
+      q = u();
+      if (!q) return true;
+      const a = lookAt(q.x, q.y, q.z, 0.4);
+      const want = G.use.cur?.id === id;
+      send({ ...a, my: !want && i > 25 && i % 20 < 6 ? 0.5 : 0, down: want && alt() ? ['interact'] : [] });
+      if (want && G.input.hit.has('interact')) {
+        if (G.ui.open === 'barter') return true;
+        for (let k = 0; k < 8; k++) if (!menus()) send({});
+        return true;
+      }
+    }
+    if (!o.opt) say('could not use ' + id + ' cur ' + G.use.cur?.id);
+    return false;
+  }
+  const wait = (s) => {
+    const e = t + s;
+    while (t < e) if (!menus() && !fight()) send({});
+  };
+  const until = (f, s, idle) => {
+    const e = t + s;
+    while (t < e) {
+      if (f()) return true;
+      if (menus()) continue;
+      if (bot.reloaded) return false;
+      const q = t;
+      if (idle) idle();
+      else if (!fight()) send({});
+      if (t === q) send({});
+    }
+    return f();
+  };
+  const self = {
+    fightAdds: () => fight(true),
+    log,
+    go,
+    use,
+    wait,
+    until,
+    fight,
+    menus,
+    send,
+    foes,
+    say,
+    stat,
+    deaths: 0,
+    stuck: 0,
+    choice: 0,
+    reloaded: false,
+    time: () => t,
+    lookAt,
+    alt,
+  };
+  return self;
+})();
+window.play = {
+  // one function per stretch, each safe to repeat after a reload
+  fight() {
+    bot.until(() => G().ch.stage !== 'fight', 60);
+    return G().ch.stage !== 'fight';
+  },
+  forge() {
+    const g = G();
+    bot.use('sdoor');
+    if (!g.inv.has('punch')) {
+      for (let i = 0; i < 6 && g.ch.heat < 1; i++) {
+        bot.use('bellows');
+        bot.wait(1.4);
+      }
+      bot.use('anvil');
+      bot.until(
+        () => g.inv.has('punch'),
+        40,
+        () => {
+          const b = g.ch.beat;
+          bot.send({ down: b && Math.abs(b.t - 1) < 0.06 ? ['interact'] : [] });
+        },
+      );
+    }
+    bot.wait(0.8);
+    bot.use('sdoor');
+    return bot.until(() => g.ch.stage === 'yard' && g.mode === 'play', 40);
+  },
+  yard(o) {
+    const g = G();
+    for (const id of [
+      'd_q1',
+      'loot:q1_salve',
+      'd_q3',
+      'loot:q3_knife',
+      'loot:q3_cloth',
+      'loot:w_hatchet',
+      'd_crib',
+      'loot:c_gear',
+      'loot:c_lead',
+      'loot:c_iron',
+    ])
+      if (!id.startsWith('d_') || !g.world.ref['door_' + id.slice(2)].open) bot.use(id, { opt: true });
+    if (o.dinah !== 'skip') {
+      if (!g.world.ref.door_ohb.open) bot.use('d_ohb');
+      for (const id of ['loot:o_rev', 'loot:o_ball', 'loot:o_lot', 'loot:o_key', 'loot:o_salve', 'daybook'])
+        bot.use(id, { opt: true });
+      if (!g.ch.flags.smoke) {
+        bot.use('smoke');
+        bot.until(() => g.ch.flags.dinah, 70);
+      }
+    }
+    if (!g.inv.has('gear') && !g.ch.flags.gear) return false;
+    bot.use('drum');
+    bot.wait(2);
+    return g.ch.stage === 'gate' || g.ch.stage === 'field';
+  },
+  gate() {
+    const g = G();
+    bot.until(
+      () => g.ch.flags.gate,
+      120,
+      () => {
+        if (bot.fight()) return;
+        const D = g.world.ref.drum;
+        if (g.ch.helper()) return bot.send({});
+        if (Math.hypot(D.x - g.player.pos.x, D.z - g.player.pos.z) > 1.7) bot.go(D.x, D.z + 0.8, { r: 0.5, limit: 8 });
+        else bot.send({ ...bot.lookAt(D.x, D.y, D.z, 0.3), down: ['interact'] });
+      },
+    );
+    bot.go(0, 22);
+    return g.ch.stage === 'field';
+  },
+  field() {
+    const g = G();
+    bot.go(3, 8);
+    bot.go(4.5, -4);
+    bot.go(0, -23.5);
+    bot.wait(0.3);
+    return g.ch.stage === 'forest';
+  },
+  forest() {
+    const g = G();
+    if (!g.ch.flags.star) {
+      bot.go(-20, -84.5);
+      bot.wait(1);
+      if (!g.ch.flags.pot) bot.use('pot');
+      for (const l of ['loot:h_salve', 'loot:h_shell', 'loot:h_ball']) bot.use(l, { opt: true });
+      bot.go(-17, -87.5);
+      const P = { x: 0, y: 0.518, z: -0.855 };
+      bot.until(
+        () => g.ch.flags.star,
+        30,
+        () => {
+          if (bot.fight()) return;
+          const c = g.cam.pos;
+          bot.send(bot.lookAt(c.x + P.x * 100, c.y + P.y * 100, c.z + P.z * 100, 0.2));
+        },
+      );
+      if (!g.ch.flags.star) return false;
+    }
+    bot.go(2, -108);
+    bot.go(4, -120);
+    bot.use('gindoor');
+    bot.wait(0.5);
+    return g.ch.stage === 'gin' || g.ch.stage === 'boss';
+  },
+  gin() {
+    const g = G();
+    for (const l of ['loot:g_ball', 'loot:g_shell', 'loot:g_salve']) {
+      if (g.ch.stage !== 'gin') break;
+      bot.use(l, { opt: true, limit: 20 });
+    }
+    if (g.ch.stage === 'gin') bot.go(4, -131.5, { limit: 20 });
+    bot.wait(1);
+    return g.ch.stage === 'boss';
+  },
+  boss() {
+    const g = G();
+    const R = g.world.ref;
+    bot.until(
+      () => !g.boss || !g.boss.alive,
+      420,
+      () => {
+        const b = g.boss,
+          p = g.player;
+        if (!b?.active) return bot.send({});
+        const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
+        const hot = R.barnFire.find((f) => f.s.on && Math.hypot(f.x - p.pos.x, f.z - p.pos.z) < 1.5);
+        if (hot && p.act === 'none') {
+          const y = Math.atan2(4 - p.pos.x, -134 - p.pos.z) - g.cam.yaw;
+          return bot.send({ mx: -Math.sin(y), my: Math.cos(y) });
+        }
+        if (
+          p.act === 'grab' ||
+          (!b.kneeling &&
+            b.act !== 'charge' &&
+            g.enemies.some((e) => e.alive && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 3.4))
+        ) {
+          if (bot.fightAdds()) return;
+        }
+        if (p.hp < 50 && d > 5 && !p.over && (g.inv.has('salve') || g.inv.has('cloth')))
+          return bot.send({ down: bot.alt() ? ['heal'] : [] });
+        if (b.fallen) {
+          const L = R.press.lever;
+          if (
+            Math.hypot(b.pos.x - R.press.x, b.pos.z - R.press.z) < 1.5 &&
+            !R.press.drop &&
+            Math.hypot(L.x - p.pos.x, L.z - p.pos.z) < 1.5
+          )
+            return bot.send({ ...bot.lookAt(L.x, L.z ? 1 : 1, L.z, 0.4), down: bot.alt() ? ['interact'] : [] });
+          if (['charge', 'sweep', 'slam'].includes(b.act) && d < 4 && p.act === 'none' && p.stam > 20 && Math.random() < 0.3)
+            return bot.send({ mx: Math.random() < 0.5 ? 1 : -1, down: ['dodge'] });
+        }
+        if (b.kneeling) {
+          if (d > 2) {
+            const y = Math.atan2(b.pos.x - p.pos.x, b.pos.z - p.pos.z) - g.cam.yaw;
+            return bot.send({
+              ...bot.lookAt(b.pos.x, b.pos.y + 1, b.pos.z, 0.4),
+              mx: -Math.sin(y),
+              my: Math.cos(y),
+              down: ['sprint'],
+            });
+          }
+          return bot.send({ ...bot.lookAt(b.pos.x, b.pos.y + 1, b.pos.z, 0.4), down: bot.alt() ? ['heavy'] : [] });
+        } // stand with a post behind and let it charge
+        let best = null,
+          bs = 1e9;
+        for (const q of R.posts) {
+          const vx = q.x - b.pos.x,
+            vz = q.z - b.pos.z,
+            l = Math.hypot(vx, vz);
+          if (l < 5) continue;
+          const x = q.x + (vx / l) * 1.5,
+            z = q.z + (vz / l) * 1.5;
+          if (!g.world.nav.ok(x, z)) continue;
+          const s = Math.hypot(x - p.pos.x, z - p.pos.z);
+          if (s < bs) {
+            bs = s;
+            best = [x, z];
+          }
+        }
+        if (b.fallen) {
+          const vx = R.press.x - b.pos.x,
+            vz = R.press.z - b.pos.z,
+            l = Math.hypot(vx, vz) || 1;
+          best = [R.press.lever.x + 0.2, R.press.lever.z + 0.7];
+          bs = 9;
+        }
+        if (b.act === 'charge' && d < 3.2 && p.act === 'none' && p.stam > 18)
+          return bot.send({ ...bot.lookAt(b.pos.x, 1.3, b.pos.z, 0.4), mx: 1, my: 0, down: ['dodge'] });
+        if (d < 3.2 && ['sweep', 'slam'].includes(b.act) && p.act === 'none' && p.stam > 20)
+          return bot.send({ ...bot.lookAt(b.pos.x, 1.3, b.pos.z, 0.4), my: -1, down: ['dodge'] });
+        if (best && Math.hypot(best[0] - p.pos.x, best[1] - p.pos.z) > 0.7) {
+          const pa = g.world.nav.path(p.pos.x, p.pos.z, best[0], best[1]) || [best];
+          const n = pa[0];
+          const y = Math.atan2(n[0] - p.pos.x, n[1] - p.pos.z) - g.cam.yaw;
+          return bot.send({
+            ...bot.lookAt(b.pos.x, 1.4, b.pos.z, 0.25),
+            mx: -Math.sin(y),
+            my: Math.cos(y),
+            down: p.stam > 30 ? ['sprint'] : [],
+          });
+        }
+        return bot.send(bot.lookAt(b.pos.x, 1.4, b.pos.z, 0.3));
+      },
+    );
+    return bot.until(() => g.ch.stage === 'bayou' && g.mode === 'play', 40);
+  },
+  bayou() {
+    const g = G();
+    bot.go(2, -155.5);
+    bot.go(-3, -164);
+    bot.go(-10, -179);
+    bot.use('knock');
+    return bot.until(() => g.ch.stage === 'safe' && g.mode === 'play', 60);
+  },
+  safe() {
+    const g = G();
+    bot.wait(1);
+    bot.use('cel');
+    const b = [...document.querySelectorAll('.page .btn.big')].find((x) => /ready/.test(x.textContent));
+    b?.click();
+    return bot.until(
+      () => g.ch.stage === 'end',
+      160,
+      () => {
+        bot.send({});
+      },
+    );
+  },
+};
+function G() {
+  return game.G;
+}
+/** play from wherever the game is until the end or a limit; returns a report */
+window.playthrough = (opt = {}) => {
+  const g = game.G;
+  bot.choice = opt.choice ?? 0;
+  const T = [];
+  const lim = opt.limit || 3000;
+  let tries = 0;
+  while (g.ch.stage !== 'end' && bot.time() < lim && tries < (opt.tries || 40)) {
+    const s = g.ch.stage;
+    if (opt.until && s === opt.until) break;
+    if (s === 'open') {
+      bot.until(() => g.ch.stage !== 'open', 90);
+      T.push(['open', bot.time()]);
+      continue;
+    }
+    bot.reloaded = false;
+    const ok = play[s](opt);
+    if (g.ch.stage !== s) {
+      T.push([s, Math.round(bot.time())]);
+      tries = 0;
+    } else {
+      tries++;
+      if (!ok && !bot.reloaded) bot.say(`stage ${s} incomplete, try ${tries}`);
+    }
+  }
+  return {
+    end: g.ch.stage,
+    stages: T,
+    seconds: Math.round(bot.time()),
+    deaths: bot.deaths,
+    stuck: bot.stuck,
+    stats: { ...g.stats },
+    hp: Math.round(g.player.hp),
+    log: bot.log,
+  };
+};

@@ -1,0 +1,643 @@
+import * as T from 'three';
+import { G, later } from '../game/ctx';
+import { Character, type CastName } from './character';
+import { sound } from '../audio/audio';
+import { bus } from '../core/events';
+import { diff } from '../core/settings';
+import { clamp, damp, dampAngle, dist2, rnd, turnTo, wrap, yawOf } from '../core/math';
+import { RANK, type Alert, type Track } from '../game/pursuit';
+import { WATER } from '../world/terrain';
+import { spineTwist } from './pose';
+import type { Player } from './player';
+export interface HitInfo {
+  dmg: number;
+  part: string;
+  x: number;
+  y: number;
+  z: number;
+  dx: number;
+  dz: number;
+  stagger: number;
+  kind: 'melee' | 'shot' | 'fire' | 'world';
+  heavy: boolean;
+  weapon: string;
+  pod?: any;
+}
+const A = new T.Vector3(),
+  B = new T.Vector3(),
+  C = new T.Vector3();
+/** closest approach of a ray to a segment; returns ray distance or -1 */
+export function rayCapsule(o: T.Vector3, d: T.Vector3, a: T.Vector3, b: T.Vector3, r: number) {
+  const ux = b.x - a.x,
+    uy = b.y - a.y,
+    uz = b.z - a.z;
+  const wx = o.x - a.x,
+    wy = o.y - a.y,
+    wz = o.z - a.z;
+  const bb = ux * d.x + uy * d.y + uz * d.z,
+    c = ux * ux + uy * uy + uz * uz,
+    dd = d.x * wx + d.y * wy + d.z * wz,
+    e = ux * wx + uy * wy + uz * wz,
+    D = c - bb * bb;
+  let s = c > 1e-9 && D > 1e-9 ? clamp((e - bb * dd) / D) : 0;
+  let t = s * bb - dd;
+  if (t < 0) t = 0;
+  s = c > 1e-9 ? clamp((e + t * bb) / c) : 0;
+  const x = wx + d.x * t - ux * s,
+    y = wy + d.y * t - uy * s,
+    z = wz + d.z * t - uz * s;
+  return x * x + y * y + z * z < r * r ? t : -1;
+}
+export interface EnemyOpt {
+  id: string;
+  x: number;
+  z: number;
+  yaw?: number;
+  route?: number[][];
+  still?: boolean;
+  dormant?: boolean;
+  armored?: boolean;
+  sleep?: boolean;
+}
+/** Shared mind: perception feeds an awareness meter, the meter walks a seven-state ladder, and each kind decides what to do on each rung. */
+export abstract class Enemy {
+  ch: Character;
+  pos = new T.Vector3();
+  yaw = 0;
+  vel = new T.Vector3();
+  hp = 80;
+  maxHp = 80;
+  alive = true;
+  alert: Alert = 'unaware';
+  aware = 0;
+  know = { x: 0, z: 0, t: -99 };
+  radius = 0.35;
+  solid = true;
+  isBoss = false;
+  dark = false;
+  kneeling = false;
+  locked = 0;
+  act = 'none';
+  actT = 0;
+  actDur = 1;
+  poise = 100;
+  private path: number[][] = [];
+  private pathT = 0;
+  protected goal = { x: 0, z: 0 };
+  speed = 0;
+  stepP = 0;
+  routeI = 0;
+  waitT = 0;
+  searchN = 0;
+  stateT = 0;
+  cd = 0;
+  lastTrack = -1;
+  home = { x: 0, z: 0, yaw: 0 };
+  sight = 17;
+  fov = 1.0;
+  hearing = 1;
+  seen = false;
+  visT = 0;
+  hiddenFoe = false;
+  stuckT = 0;
+  id: string;
+  opt: EnemyOpt;
+  look = 0;
+  private lx = 0;
+  private lz = 0;
+  onFire = 0;
+  deadT = 0;
+  gone = false;
+  marks = 0;
+  strides: Record<string, number> = {};
+  private far = 0;
+  private acc = 0;
+  constructor(cast: CastName, o: EnemyOpt, scale = 1) {
+    this.opt = o;
+    this.id = o.id;
+    this.ch = new Character(cast, G.scene, scale);
+    this.pos.set(o.x, G.world.floorAt(o.x, o.z), o.z);
+    this.yaw = o.yaw ?? rnd.range(-3, 3);
+    this.home = { x: o.x, z: o.z, yaw: this.yaw };
+    this.ch.g.position.copy(this.pos);
+  }
+  abstract think(dt: number): void;
+  abstract animate(dt: number): void;
+  name = 'enemy';
+  chest(v: T.Vector3) {
+    return this.ch.bonePos('spine_003', v);
+  }
+  setAlert(a: Alert) {
+    if (a === this.alert) return;
+    const was = this.alert;
+    this.alert = a;
+    this.stateT = 0;
+    if (RANK[a] >= 5 && RANK[was] < 5) {
+      G.stats.alerts++;
+      bus.emit('spotted', this);
+    }
+    bus.emit('alert', { e: this, a, was });
+    this.onAlert(a, was);
+  }
+  onAlert(_a: Alert, _w: Alert) {}
+  hear(x: number, z: number, l: number, kind: string, by: string) {
+    if (!this.alive || this.opt.dormant || this.act === 'dead') return;
+    l *= this.hearing;
+    if (kind === 'iron' && RANK[this.alert] < 5) {
+      this.aware = Math.max(this.aware, 0.55);
+      this.interest(x + rnd.range(-1, 1), z + rnd.range(-1, 1), 'investigating');
+      return;
+    }
+    this.aware = Math.min(1.2, this.aware + l * (kind === 'shot' ? 1.4 : kind === 'step' ? 0.34 : 0.7));
+    if (RANK[this.alert] >= 5) {
+      this.know = { x, z, t: G.time };
+      return;
+    }
+    if (this.aware > 0.75 || kind === 'shot' || kind === 'bell')
+      this.interest(x + rnd.range(-2, 2), z + rnd.range(-2, 2), kind === 'shot' ? 'searching' : 'investigating');
+    else if (this.aware > 0.3) {
+      this.know = { x, z, t: G.time };
+      if (RANK[this.alert] < 2) this.setAlert('suspicious');
+    }
+    void by;
+  }
+  interest(x: number, z: number, a: Alert) {
+    this.know = { x, z, t: G.time };
+    if (RANK[a] > RANK[this.alert] || this.alert === 'recovering') this.setAlert(a);
+    this.goal = { x, z };
+    this.path = [];
+  }
+  told(x: number, z: number) {
+    if (this.opt.dormant || !this.alive) return;
+    if (RANK[this.alert] < 5) {
+      this.interest(x + rnd.range(-2, 2), z + rnd.range(-2, 2), 'searching');
+      this.aware = Math.max(this.aware, 0.7);
+    }
+  }
+  /** eyes: distance, cone, light, crouch, cover and walls */
+  perceive(dt: number) {
+    const p = G.player;
+    const dx = p.pos.x - this.pos.x,
+      dz = p.pos.z - this.pos.z,
+      d = Math.hypot(dx, dz);
+    this.seen = false;
+    const engaged = RANK[this.alert] >= 5;
+    if (!p.alive || G.mode !== 'play') return;
+    const v = G.pursuit.exposure;
+    const range = this.sight * diff().sense * (engaged ? 1.5 : 0.35 + 0.95 * v) * (1 - 0.18 * G.pursuit.rainK());
+    if (d < range || d < 1.6) {
+      const a = Math.abs(wrap(yawOf(dx, dz) - this.yaw - this.look));
+      if (a < this.fov * (engaged ? 1.6 : 1) || d < (p.crouching ? 0.9 : 1.7)) {
+        const eye = this.pos.y + 1.6,
+          ty = p.pos.y + (p.crouching ? 0.85 : 1.45);
+        if (G.world.col.clear(this.pos.x, eye, this.pos.z, p.pos.x, ty, p.pos.z)) {
+          const near = 1 - d / Math.max(range, 1.7);
+          const rate = engaged ? 9 : (0.35 + 2.6 * near * near) * (0.35 + v) * (a < 0.45 ? 1.25 : 0.7) * diff().aggro;
+          this.aware = Math.min(1.2, this.aware + rate * dt);
+          if (this.aware > 0.35) this.seen = true;
+          if (this.aware >= 1 || engaged) {
+            this.know = { x: p.pos.x, z: p.pos.z, t: G.time };
+            G.pursuit.lastSeen = { x: p.pos.x, z: p.pos.z, t: G.time };
+            if (!engaged) {
+              this.setAlert('hunting');
+              this.shout();
+            }
+          } else if (this.aware > 0.4 && RANK[this.alert] < 2) {
+            this.know = { x: p.pos.x, z: p.pos.z, t: G.time };
+            this.setAlert('suspicious');
+          }
+        }
+      }
+    }
+    if (!this.seen) this.aware = Math.max(0, this.aware - dt * (engaged ? 0.05 : 0.11));
+  }
+  /** things out of place: an open door, a body */
+  notice() {
+    if (RANK[this.alert] >= 3) return;
+    for (const d of G.pursuit.disturbed) {
+      if (
+        dist2(d.x, d.z, this.pos.x, this.pos.z) < 9 &&
+        Math.abs(wrap(yawOf(d.x - this.pos.x, d.z - this.pos.z) - this.yaw)) < 0.9 &&
+        G.world.col.clear(this.pos.x, this.pos.y + 1.6, this.pos.z, d.x, G.world.H(d.x, d.z) + 1.0, d.z)
+      ) {
+        G.pursuit.disturbed.splice(G.pursuit.disturbed.indexOf(d), 1);
+        this.aware = Math.max(this.aware, 0.6);
+        this.interest(d.x, d.z, 'investigating');
+        bus.emit('noticed', { e: this, d });
+        return;
+      }
+    }
+  }
+  shout() {}
+  moveTo(x: number, z: number, sp: number, dt: number, stop = 0.4): boolean {
+    const W = G.world;
+    const d = dist2(x, z, this.pos.x, this.pos.z);
+    if (d < stop) {
+      this.brake(dt);
+      return true;
+    }
+    this.pathT -= dt;
+    const n = this.path[this.path.length - 1];
+    if (!this.path.length || (this.pathT <= 0 && n && dist2(n[0], n[1], x, z) > 0.8)) {
+      this.path = W.nav.path(this.pos.x, this.pos.z, x, z) || [];
+      this.pathT = 0.35 + rnd.next() * 0.35 + Math.min(1, d / 40);
+      if (!this.path.length) {
+        this.brake(dt);
+        return d < 2.5;
+      }
+    }
+    while (this.path.length > 1 && dist2(this.path[0][0], this.path[0][1], this.pos.x, this.pos.z) < 0.5) this.path.shift();
+    let [tx, tz] = this.path[0];
+    if (this.path.length === 1 && dist2(tx, tz, this.pos.x, this.pos.z) < 0.35) {
+      this.path = [];
+      this.brake(dt);
+      return true;
+    }
+    const dx = tx - this.pos.x,
+      dz = tz - this.pos.z,
+      l = Math.hypot(dx, dz) || 1;
+    const want = yawOf(dx, dz);
+    this.yaw = dampAngle(this.yaw, want, sp > 2.5 ? 8 : 5, dt);
+    const k = clamp(Math.cos(wrap(want - this.yaw)), 0.15, 1) * (this.pos.y < WATER ? 0.6 : 1);
+    this.vel.x = damp(this.vel.x, (dx / l) * sp * k, 8, dt);
+    this.vel.z = damp(this.vel.z, (dz / l) * sp * k, 8, dt); // unstick
+    if (dist2(this.lx, this.lz, this.pos.x, this.pos.z) > 0.3) {
+      this.lx = this.pos.x;
+      this.lz = this.pos.z;
+      this.stuckT = 0;
+    } else {
+      this.stuckT += dt;
+      if (this.stuckT > 1.4) {
+        this.stuckT = 0;
+        this.path = [];
+        const a = rnd.range(0, 6.28);
+        this.vel.x += Math.sin(a) * 2;
+        this.vel.z += Math.cos(a) * 2;
+      }
+    }
+    return false;
+  }
+  brake(dt: number) {
+    this.vel.x = damp(this.vel.x, 0, 10, dt);
+    this.vel.z = damp(this.vel.z, 0, 10, dt);
+  }
+  face(x: number, z: number, k: number, dt: number) {
+    this.yaw = turnTo(this.yaw, yawOf(x - this.pos.x, z - this.pos.z), k * dt);
+  }
+  begin(act: string, clip: string, o: { rate?: number; fade?: number; loop?: boolean } = {}) {
+    this.act = act;
+    this.actT = 0;
+    this.marks = 0;
+    this.actDur = this.ch.an.dur(clip) / (o.rate ?? 1);
+    this.ch.an.set('both', clip, { rate: o.rate ?? 1, loop: o.loop ?? false, fade: o.fade ?? 13, restart: true });
+  }
+  mark(n: number, at: number) {
+    if (!(this.marks & (1 << n)) && this.actT >= at) {
+      this.marks |= 1 << n;
+      return true;
+    }
+    return false;
+  }
+  update(dt: number) {
+    this.far = dist2(this.pos.x, this.pos.z, G.player.pos.x, G.player.pos.z);
+    if (!this.alive) {
+      this.deadT += dt;
+      if (this.deadT < 4) this.ch.update(dt);
+      this.afterDeath(dt);
+      return;
+    } // distant minds tick slowly
+    if (this.far > 48 && RANK[this.alert] < 4) {
+      this.acc += dt;
+      if (this.acc < 0.12) return;
+      dt = Math.min(0.2, this.acc);
+      this.acc = 0;
+    }
+    this.stateT += dt;
+    this.actT += dt;
+    this.cd = Math.max(0, this.cd - dt);
+    this.locked = Math.max(0, this.locked - dt);
+    if (!this.opt.dormant) {
+      this.perceive(dt);
+      this.notice();
+    }
+    if (this.poise < 100) this.poise = Math.min(100, this.poise + dt * 16);
+    if (this.onFire > 0) {
+      this.onFire -= dt;
+      this.hp -= 14 * dt;
+      if (Math.random() < dt * 14) G.stage.fx.embers(this.pos.x, this.pos.y + rnd.range(0.3, 1.5), this.pos.z, 0.25);
+      if (this.hp <= 0) {
+        this.die({ part: 'fire', kind: 'fire' } as any);
+        return;
+      }
+    }
+    this.think(dt);
+    this.integrate(dt);
+    this.animate(dt);
+  }
+  integrate(dt: number) {
+    const W = G.world.col;
+    if (this.act !== 'grabhold') {
+      this.pos.x += this.vel.x * dt;
+      this.pos.z += this.vel.z * dt;
+      for (const e of G.enemies)
+        if (e !== this && e.alive && e.solid) {
+          const dx = this.pos.x - e.pos.x,
+            dz = this.pos.z - e.pos.z,
+            d = Math.hypot(dx, dz),
+            m = this.radius + e.radius + 0.12;
+          if (d < m && d > 1e-4) {
+            const k = ((m - d) / d) * 0.4;
+            this.pos.x += dx * k;
+            this.pos.z += dz * k;
+          }
+        }
+      W.resolve(this.pos, this.radius, 1.6);
+    }
+    const f = W.floor(this.pos.x, this.pos.z, this.pos.y, 0.55);
+    this.pos.y = Math.abs(f.h - this.pos.y) < 0.8 ? damp(this.pos.y, f.h, 14, dt) : f.h;
+    this.speed = damp(this.speed, Math.hypot(this.vel.x, this.vel.z), 12, dt);
+    this.ch.g.position.copy(this.pos);
+    this.ch.g.rotation.y = this.yaw;
+  }
+  /** walk/run gait locked to distance covered */
+  gaits(
+    dt: number,
+    idle: string,
+    walk: string,
+    sw: number,
+    run: string,
+    sr: number,
+    runAt: number,
+    layer: 'lo' | 'both' = 'both',
+  ) {
+    const s = this.speed;
+    const wk = clamp(s / 0.5),
+      rn = clamp((s - runAt * 0.75) / (runAt * 0.4));
+    this.ch.an.phase += (s / (sw + (sr - sw) * rn)) * dt;
+    if (wk < 0.05) this.ch.an.set(layer, idle, { fade: 7 });
+    else
+      this.ch.an.gait(layer, [
+        [idle, 1 - wk],
+        [walk, wk * (1 - rn)],
+        [run, wk * rn],
+      ]);
+    const st = Math.floor(this.ch.an.phase * 2);
+    if (st !== this.stepP && s > 0.3) {
+      this.stepP = st;
+      this.footstep(s);
+    }
+  }
+  footstep(s: number) {
+    if (this.far > 26) return;
+    const f = G.world.surf(this.pos.x, this.pos.z, this.pos.y);
+    sound.play(
+      f === 'water'
+        ? 'step_water'
+        : f === 'wood'
+          ? 'step_wood'
+          : f === 'leaf' || f === 'grass'
+            ? 'step_leaf'
+            : f === 'dirt'
+              ? 'step_dirt'
+              : 'step_mud',
+      { x: this.pos.x, y: this.pos.y, z: this.pos.z, v: s > 2.4 ? 0.9 : 0.5, ref: 2.4 },
+    );
+    if (f === 'water') G.stage.fx.splash(this.pos.x, WATER, this.pos.z, 4);
+  }
+  say(n: string, v = 1, gap = 0) {
+    sound.play(n, { x: this.pos.x, y: this.pos.y + 1.6, z: this.pos.z, v, ref: 4, gap });
+  }
+  rayHit(o: T.Vector3, d: T.Vector3, max: number): { t: number; part: string; pod?: any } | null {
+    const dx = this.pos.x - o.x,
+      dz = this.pos.z - o.z;
+    const L = Math.hypot(d.x, d.z) || 1e-6,
+      along = (dx * d.x + dz * d.z) / L;
+    if (along < -1 || along / L > max + 2) return null;
+    if (Math.abs(dx * d.z - dz * d.x) / L > 1.2) return null;
+    this.ch.g.updateMatrixWorld();
+    const c = this.ch;
+    let best: any = null;
+    const t = (n: number, part: string) => {
+      if (n >= 0 && n < max && (!best || n < best.t)) best = { t: n, part };
+    };
+    c.bonePos('head', A);
+    const up = 0.09;
+    B.copy(A);
+    B.y += up;
+    t(rayCapsule(o, d, A, B, 0.135), 'head');
+    t(rayCapsule(o, d, c.bonePos('hips', A), c.bonePos('neck', B), 0.215), 'body');
+    for (const s of ['L', 'R']) {
+      t(rayCapsule(o, d, c.bonePos('thigh_' + s, A), c.bonePos('shin_' + s, B), 0.12), 'legs');
+      t(rayCapsule(o, d, B, c.bonePos('foot_' + s, C), 0.1), 'legs');
+      t(rayCapsule(o, d, c.bonePos('upper_arm_' + s, A), c.bonePos('hand_' + s, B), 0.085), 'body');
+    }
+    return best;
+  }
+  hit(h: HitInfo) {
+    if (!this.alive) return;
+    this.opt.dormant = false;
+    if (h.part === 'head') G.stats.heads++;
+    this.hp -= h.dmg / diff().enemyHp;
+    this.poise -= h.stagger;
+    const fx = G.stage.fx;
+    if (h.kind === 'melee') {
+      fx.blood(h.x, h.y, h.z, h.dx, h.dz, h.heavy ? 16 : 9, this.dark);
+      sound.play(h.weapon === 'knife' ? 'flesh' : 'hit', { x: h.x, y: h.y, z: h.z, v: 1 });
+      if (h.part === 'head') sound.play('bone', { x: h.x, y: h.y, z: h.z, v: 0.7 });
+    } else sound.play('flesh', { x: h.x, y: h.y, z: h.z, v: 0.8 });
+    this.know = { x: G.player.pos.x, z: G.player.pos.z, t: G.time };
+    this.aware = 1.1;
+    const was = this.alert;
+    if (RANK[was] < 5) this.setAlert('hunting');
+    if (this.hp <= 0) {
+      this.die(h);
+      return;
+    }
+    this.vel.x += h.dx * (h.heavy ? 3.4 : 1.6);
+    this.vel.z += h.dz * (h.heavy ? 3.4 : 1.6);
+    this.react(h);
+  }
+  react(h: HitInfo) {
+    if (this.act === 'grabhold') {
+      G.player.release(false);
+    }
+    if (this.poise <= 0) {
+      this.poise = 100;
+      this.kneel(h.part === 'head' || h.heavy ? 3.4 : 2.6);
+      this.hurtSound();
+      return;
+    }
+    if (h.stagger > 25 || h.part === 'head' || h.part === 'legs') {
+      this.begin('stagger', h.part === 'legs' ? 'stagger_leg' : 'stagger', { rate: 1.1, fade: 22 });
+      this.hurtSound();
+    }
+  }
+  hurtSound() {}
+  kneelFor = 3;
+  kneel(t: number) {
+    this.kneelFor = t;
+    this.kneeling = true;
+    this.begin('kneel', 'kneel_in', { fade: 18 });
+    bus.emit('kneel', this);
+  }
+  /** common stagger/kneel upkeep; true while busy */
+  busyTick(dt: number): boolean {
+    if (this.act === 'none') return false;
+    if (this.act === 'stagger') {
+      this.brake(dt);
+      if (this.actT > this.actDur * 0.85) this.act = 'none';
+      return true;
+    }
+    if (this.act === 'kneel') {
+      this.brake(dt);
+      if (this.actT > this.actDur && !(this.marks & 1)) {
+        this.marks |= 1;
+        this.ch.an.set('both', 'kneel_loop', { fade: 14 });
+      }
+      if (this.actT > this.kneelFor && this.locked <= 0) {
+        this.kneeling = false;
+        this.begin('rise', 'kneel_out');
+      }
+      return true;
+    }
+    if (this.act === 'rise') {
+      this.brake(dt);
+      if (this.actT > this.actDur * 0.9) this.act = 'none';
+      return true;
+    }
+    if (this.act === 'pushed') {
+      this.brake(dt);
+      if (this.actT > this.actDur * 0.9) this.act = 'none';
+      return true;
+    }
+    return false;
+  }
+  shoved() {
+    this.act = 'none';
+    const p = G.player;
+    const dx = this.pos.x - p.pos.x,
+      dz = this.pos.z - p.pos.z,
+      l = Math.hypot(dx, dz) || 1;
+    this.vel.x += (dx / l) * 5;
+    this.vel.z += (dz / l) * 5;
+    this.begin('pushed', 'stagger', { rate: 0.95, fade: 24 });
+    this.cd = 1.6;
+  }
+  canTakedown(x: number, z: number) {
+    return this.alive && RANK[this.alert] < 5 && Math.abs(wrap(yawOf(x - this.pos.x, z - this.pos.z) - this.yaw)) > 1.5;
+  }
+  takenDown(p: Player) {
+    this.locked = 3;
+    const fx = Math.sin(p.yaw),
+      fz = Math.cos(p.yaw);
+    this.yaw = p.yaw;
+    this.pos.x = p.pos.x + fx * 0.55;
+    this.pos.z = p.pos.z + fz * 0.55;
+    this.vel.set(0, 0, 0);
+    this.act = 'taken';
+    this.solid = false;
+    this.ch.an.set('both', 'grappled', { fade: 18 });
+    later(() => sound.play('bone', { x: this.pos.x, y: 1, z: this.pos.z, v: 0.9 }), 620);
+    this.takeT = 1.0;
+  }
+  takeT = 0;
+  finish(p: Player) {
+    this.hp = 0;
+    G.stage.fx.blood(this.pos.x, this.pos.y + 1.2, this.pos.z, Math.sin(p.yaw), Math.cos(p.yaw), 26, this.dark);
+    sound.play('hit', { v: 1, r: 0.8 });
+    sound.play('bone', { v: 1 });
+    sound.play('splat', { v: 0.8 });
+    this.die({ part: 'head', kind: 'melee', heavy: true, finisher: true } as any);
+  }
+  die(h: any) {
+    if (!this.alive) return;
+    this.alive = false;
+    this.hp = 0;
+    this.deadT = 0;
+    this.solid = false;
+    if (G.player.grabber === this) G.player.release(false);
+    G.stats.kills++;
+    const k = this.kneeling;
+    this.kneeling = false;
+    this.act = 'dead';
+    this.ch.an.set('both', k ? 'kneel_death' : 'death', { loop: false, rate: k ? 1 : 1.35, fade: 16, restart: true });
+    this.onDeath(h);
+    bus.emit('killed', { e: this, h });
+    G.pursuit.disturb(this.pos.x, this.pos.z);
+    later(() => {
+      if (this.gone) return;
+      G.stage.fx.decals.put(this.pos.x, this.pos.z, 0.42, this.dark ? 'scorch' : 'pool');
+      sound.play('ov_die', { v: 0 });
+    }, 900);
+  }
+  onDeath(_h: any) {}
+  afterDeath(_dt: number) {}
+  dispose() {
+    this.gone = true;
+    this.ch.dispose();
+  }
+  /** shared tick for the finishing hold; true if handled */
+  takenTick(dt: number) {
+    if (this.act !== 'taken') return false;
+    this.takeT -= dt;
+    if (this.takeT <= 0) {
+      this.hp = 0;
+      this.die({ part: 'neck', kind: 'melee', silent: true });
+    }
+    return true;
+  }
+  /** follow whatever sign the player left; returns the point to walk to */
+  follow(mode: 'scent' | 'eyes', r: number): Track | null {
+    const q = G.pursuit.trail(this.pos.x, this.pos.z, r, mode, this.lastTrack);
+    if (q) this.lastTrack = q.id;
+    return q;
+  }
+  /** pick somewhere sensible to look near the last known place */
+  searchPoint() {
+    for (let i = 0; i < 8; i++) {
+      const a = rnd.range(0, 6.28),
+        d = rnd.range(2.5, 6 + this.searchN * 1.6);
+      const x = this.know.x + Math.sin(a) * d,
+        z = this.know.z + Math.cos(a) * d;
+      if (G.world.nav.ok(x, z)) return { x, z };
+    }
+    return { x: this.know.x, z: this.know.z };
+  }
+  patrol(dt: number, sp: number) {
+    const r = this.opt.route;
+    if (!r || r.length < 2) {
+      if (this.opt.still || dist2(this.home.x, this.home.z, this.pos.x, this.pos.z) < 1) {
+        this.brake(dt);
+        this.yaw = dampAngle(this.yaw, this.home.yaw, 2, dt);
+      } else this.moveTo(this.home.x, this.home.z, sp, dt, 0.8);
+      return;
+    }
+    if (this.waitT > 0) {
+      this.waitT -= dt;
+      this.brake(dt);
+      return;
+    }
+    const p = r[this.routeI % r.length];
+    if (this.moveTo(p[0], p[1], sp, dt, 0.7)) {
+      this.routeI++;
+      this.waitT = p[2] ?? rnd.range(1.2, 3.5);
+    }
+  }
+  aimSpine(yaw: number, pitch: number) {
+    spineTwist(this.ch.an, yaw, pitch, this.yaw);
+  }
+}
+/** only so many may commit at once, so a crowd presses without piling on */
+export const Tokens = {
+  max: 2,
+  held: new Set<Enemy>(),
+  take(e: Enemy) {
+    if (this.held.has(e)) return true;
+    if (this.held.size >= this.max) return false;
+    this.held.add(e);
+    return true;
+  },
+  drop(e: Enemy) {
+    this.held.delete(e);
+  },
+};

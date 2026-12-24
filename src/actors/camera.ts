@@ -1,0 +1,133 @@
+import * as T from 'three';
+import { G } from '../game/ctx';
+import { clamp, damp, dampAngle, noise2, wrap } from '../core/math';
+import { settings } from '../core/settings';
+/** Over-the-shoulder rig: spring arm with wall avoidance, shoulder swap, aim zoom, recoil, shake and a cinematic override. */
+export class CameraRig {
+  yaw = Math.PI;
+  pitch = -0.05;
+  side = 1;
+  sideL = 1;
+  dist = 2.3;
+  pos = new T.Vector3();
+  aimK = 0;
+  trauma = 0;
+  kickP = 0;
+  kickY = 0;
+  fov = 62;
+  cine: { p: T.Vector3; l: T.Vector3; fov: number; roll?: number } | null = null;
+  blend = 0;
+  private cp = new T.Vector3();
+  private cl = new T.Vector3();
+  private py = 0;
+  private arm = 2.3;
+  frame: { x: number; y: number; z: number; w: number } | null = null;
+  fwd = new T.Vector3(0, 0, -1);
+  low = 0;
+  shot0(a: number[]) {
+    this.cine = { p: new T.Vector3(a[0], a[1], a[2]), l: new T.Vector3(a[3], a[4], a[5]), fov: a[6] };
+  }
+  look(dx: number, dy: number) {
+    this.yaw = wrap(this.yaw - dx);
+    this.pitch = clamp(this.pitch - dy, -1.05, 1.12);
+  }
+  shake(k: number) {
+    this.trauma = Math.min(1, this.trauma + k * settings.shake);
+  }
+  kick(p: number, y = 0) {
+    this.kickP += p;
+    this.kickY += y;
+  }
+  snap() {
+    const p = G.player;
+    this.py = p.pos.y;
+    this.arm = 0.4;
+    this.trauma = 0;
+    this.kickP = this.kickY = 0;
+  }
+  update(dt: number) {
+    const c = G.stage.cam,
+      p = G.player;
+    this.trauma = Math.max(0, this.trauma - dt * 1.5);
+    this.kickP = damp(this.kickP, 0, 9, dt);
+    this.kickY = damp(this.kickY, 0, 9, dt);
+    this.sideL = damp(this.sideL, this.side, 9, dt);
+    this.aimK = damp(this.aimK, p.aiming ? 1 : 0, 12, dt);
+    this.low = damp(this.low, p.crouching ? 1 : 0, 8, dt);
+    this.py = Math.abs(p.pos.y - this.py) > 1.5 ? p.pos.y : damp(this.py, p.pos.y, 12, dt);
+    const a = this.aimK;
+    const yaw = this.yaw + this.kickY,
+      pitch = clamp(this.pitch + this.kickP, -1.2, 1.25);
+    const fx = Math.sin(yaw) * Math.cos(pitch),
+      fy = Math.sin(pitch),
+      fz = Math.cos(yaw) * Math.cos(pitch);
+    this.fwd.set(fx, fy, fz);
+    const rx = -Math.cos(yaw),
+      rz = Math.sin(yaw);
+    const sp = p.speed > 4.2 ? 1 : 0;
+    const side = (0.46 - 0.04 * a) * this.sideL,
+      up = 1.56 - 0.44 * this.low - 0.04 * a,
+      far = (2.35 + 0.35 * sp) * (1 - a) + 1.08 * a;
+    const ox = p.pos.x,
+      oy = this.py + up,
+      oz = p.pos.z;
+    const W = G.world.col; // arm out to the shoulder, then back
+    let s = Math.abs(side);
+    const sd = Math.sign(side) || 1;
+    const h = W.ray(ox, oy, oz, rx * sd, 0, rz * sd, s + 0.2, 'shot', false);
+    if (h) s = Math.max(0, h.t - 0.2);
+    const sx = ox + rx * s * sd,
+      sz = oz + rz * s * sd;
+    let d = far;
+    for (const [ux, uy] of [
+      [0, 0],
+      [0.17, 0.1],
+      [-0.17, 0.1],
+      [0, -0.14],
+    ]) {
+      const h2 = W.ray(sx + rx * ux, oy + uy, sz + rz * ux, -fx, -fy, -fz, far + 0.22, 'shot');
+      if (h2) d = Math.min(d, Math.max(0.12, h2.t - 0.22));
+    }
+    this.arm = d < this.arm ? damp(this.arm, d, 30, dt) : damp(this.arm, d, 5, dt);
+    if (this.arm > d + 0.35) this.arm = d + 0.05;
+    this.pos.set(sx - fx * this.arm, oy - fy * this.arm, sz - fz * this.arm);
+    const g = G.world.H(this.pos.x, this.pos.z) + 0.16;
+    if (this.pos.y < g) this.pos.y = g;
+    p.fadeNear(this.arm);
+    const fov = settings.fov + (a ? -14 * a : 0) + sp * 4;
+    this.fov = damp(this.fov, fov, 8, dt);
+    const t = G.time * 22,
+      q = this.trauma * this.trauma;
+    const breathe = p.alive ? 0.0016 * Math.sin(G.time * 1.6) * (1 + 2 * (1 - p.stam / 100)) : 0;
+    this.cp.copy(this.pos);
+    this.cl.set(this.pos.x + fx, this.pos.y + fy + breathe, this.pos.z + fz);
+    if (this.cine) {
+      this.blend = Math.min(1, this.blend + dt * 1000);
+      this.cp.copy(this.cine.p);
+      this.cl.copy(this.cine.l);
+      this.fov = this.cine.fov;
+    } else this.blend = 0;
+    c.position.copy(this.cp);
+    c.up.set(0, 1, 0);
+    c.lookAt(this.cl);
+    if (q > 0.0001) {
+      c.rotateX((noise2(t, 1) - 0.5) * 0.09 * q);
+      c.rotateY((noise2(t, 9) - 0.5) * 0.09 * q);
+      c.rotateZ((noise2(t, 17) - 0.5) * 0.12 * q);
+    }
+    if (this.cine?.roll) c.rotateZ(this.cine.roll);
+    if (Math.abs(c.fov - this.fov) > 0.02) {
+      c.fov = this.fov;
+      c.updateProjectionMatrix();
+    }
+    c.updateMatrixWorld();
+  }
+  arm0() {
+    return this.arm * 0.7;
+  }
+  /** ease the view toward a heading, used for soft framing and aim assist */
+  ease(yaw: number, pitch: number, k: number, dt: number) {
+    this.yaw = dampAngle(this.yaw, yaw, k, dt);
+    this.pitch = damp(this.pitch, pitch, k, dt);
+  }
+}

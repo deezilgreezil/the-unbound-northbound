@@ -1,0 +1,805 @@
+import * as T from 'three';
+import { G, later } from '../game/ctx';
+import { Enemy, Tokens, rayCapsule, type EnemyOpt, type HitInfo } from './enemy';
+import { sound } from '../audio/audio';
+import { bus } from '../core/events';
+import { clamp, damp, dampAngle, dist2, rnd, wrap, yawOf } from '../core/math';
+import { RANK, type Alert } from '../game/pursuit';
+import { WATER } from '../world/terrain';
+import { diff } from '../core/settings';
+const V = new T.Vector3(),
+  V2 = new T.Vector3();
+/** THE HOLLOW: people hollowed out by the Root. Poor eyes, good ears. They get up again unless the growth at the skull is broken, and they learn to shield it. */
+export class Hollow extends Enemy {
+  name = 'Hollow';
+  risen = false;
+  twitch = 0;
+  growth: T.Mesh | null = null;
+  shield = 0;
+  moan = rnd.range(2, 7);
+  private lunge = 0;
+  private jx = 0;
+  private wx = 0;
+  private wz = 0;
+  private glow = 0;
+  riseAt = 0;
+  carried = '';
+  constructor(o: EnemyOpt & { cast?: 'hollow_a' | 'hollow_b' | 'josiah' }) {
+    super(o.cast || (rnd.next() < 0.5 ? 'hollow_a' : 'hollow_b'), o, rnd.range(0.97, 1.04));
+    this.maxHp = this.hp = 92;
+    this.dark = true;
+    this.sight = 10;
+    this.fov = 0.95;
+    this.hearing = 1.25;
+    this.ch.ownMats();
+    if (o.armored) this.armor();
+    if (o.dormant) {
+      this.ch.an.set('both', 'death', { loop: false, t: this.ch.an.dur('death') - 0.01, fade: 99 });
+      this.act = 'lie';
+      this.solid = false;
+      this.hiddenFoe = true;
+    }
+  }
+  /** the Root answers what keeps killing it: a crust of growth over the skull that only heavy iron breaks */
+  armor() {
+    this.shield = 70;
+    this.growth = new T.Mesh(G.world.at.works.geo.rootmass, G.world.at.works.mat);
+    this.growth.scale.setScalar(0.17);
+    this.growth.position.set(0, 0.12, 0);
+    this.ch.head.add(this.growth);
+    this.growth.castShadow = true;
+  }
+  wake() {
+    if (this.act !== 'lie') return;
+    this.opt.dormant = false;
+    this.hiddenFoe = false;
+    this.solid = true;
+    this.begin('getup', 'h_rise', { fade: 8 });
+    this.say('hollow', 0.9);
+    this.know = { x: G.player.pos.x, z: G.player.pos.z, t: G.time };
+    this.aware = 0.8;
+    if (RANK[this.alert] < 4) this.setAlert('searching');
+  }
+  shout() {
+    this.say('hollow_scream', 0.8, 1);
+    G.pursuit.alarm(this.pos.x, this.pos.z, 11, this.know.x, this.know.z, this);
+  }
+  hurtSound() {
+    this.say('hollow_hurt', 0.8, 0.3);
+  }
+  think(dt: number) {
+    const p = G.player;
+    if (this.takenTick(dt)) return;
+    if (this.act === 'lie') {
+      this.brake(dt);
+      if (this.opt.dormant && dist2(p.pos.x, p.pos.z, this.pos.x, this.pos.z) < 2.6 && !p.crouching) this.wake();
+      return;
+    }
+    this.moan -= dt;
+    if (this.moan < 0) {
+      this.moan = rnd.range(4, 9);
+      this.say('hollow', RANK[this.alert] >= 5 ? 0.9 : 0.5);
+    }
+    if (this.act === 'getup') {
+      this.brake(dt);
+      if (this.actT > this.actDur * 0.92) this.act = 'none';
+      return;
+    }
+    if (this.busyTick(dt)) {
+      Tokens.drop(this);
+      return;
+    }
+    const dx = p.pos.x - this.pos.x,
+      dz = p.pos.z - this.pos.z,
+      d = Math.hypot(dx, dz);
+    if (this.act === 'grab') {
+      const reach = 0.6;
+      this.face(p.pos.x, p.pos.z, this.actT < reach ? 3.2 : 0.4, dt);
+      const s = this.actT < 0.28 ? 0.5 : this.actT < reach ? clamp((d - 0.72) * 6, 0, 4.6) : 0;
+      this.vel.x = damp(this.vel.x, Math.sin(this.yaw) * s, 14, dt);
+      this.vel.z = damp(this.vel.z, Math.cos(this.yaw) * s, 14, dt);
+      if (this.mark(0, reach) && d < 1.12 && Math.abs(wrap(yawOf(dx, dz) - this.yaw)) < 0.7) {
+        if (p.grab(this)) {
+          this.act = 'grabhold';
+          this.actT = 0;
+          this.marks = 0;
+          this.ch.an.set('both', 'h_hold', { fade: 14 });
+          this.yaw = yawOf(dx, dz);
+          this.pos.x = p.pos.x - (dx / d) * 0.78;
+          this.pos.z = p.pos.z - (dz / d) * 0.78;
+          return;
+        }
+      }
+      if (this.actT > this.actDur) {
+        this.act = 'none';
+        this.cd = rnd.range(1.4, 2.6) / diff().aggro;
+        Tokens.drop(this);
+      }
+      return;
+    }
+    if (this.act === 'grabhold') {
+      this.vel.set(0, 0, 0);
+      this.lunge += dt;
+      if (this.lunge > 0.75) {
+        this.lunge = 0;
+        p.hit(5.5, this.pos.x, this.pos.z, { bleed: 0.3, through: true });
+        this.say('hollow', 1);
+      }
+      if (p.grabber !== this) {
+        this.act = 'none';
+        Tokens.drop(this);
+      }
+      if (this.actT > 4.5 && p.grabber === this) {
+        p.hit(10, this.pos.x, this.pos.z, { bleed: 0.6, through: true });
+        p.release(false);
+        p.inv = 1.4;
+        this.shoved();
+        Tokens.drop(this);
+      }
+      return;
+    }
+    if (this.act === 'swipe') {
+      this.face(p.pos.x, p.pos.z, this.actT < 0.45 ? 3 : 0.3, dt);
+      const s = this.actT < 0.5 ? clamp((d - 1) * 3, 0, 2.6) : 0;
+      this.vel.x = damp(this.vel.x, Math.sin(this.yaw) * s, 12, dt);
+      this.vel.z = damp(this.vel.z, Math.cos(this.yaw) * s, 12, dt);
+      if (this.mark(0, 0.36)) sound.play('whoosh', { x: this.pos.x, y: 1.3, z: this.pos.z, v: 0.6, r: 0.85 });
+      if (this.mark(1, 0.5) && d < 1.55 && Math.abs(wrap(yawOf(dx, dz) - this.yaw)) < 0.85)
+        p.hit(13, this.pos.x, this.pos.z, { bleed: 0.35 });
+      if (this.actT > this.actDur * 0.95) {
+        this.act = 'none';
+        this.cd = rnd.range(0.9, 1.9) / diff().aggro;
+        Tokens.drop(this);
+      }
+      return;
+    }
+    switch (this.alert) {
+      case 'unaware':
+        this.waitT -= dt;
+        if (this.opt.route) this.patrol(dt, 0.62);
+        else if (this.opt.still) this.patrol(dt, 0.6);
+        else {
+          if (this.waitT < 0) {
+            this.waitT = rnd.range(4, 10);
+            this.wx = this.home.x + rnd.range(-4, 4);
+            this.wz = this.home.z + rnd.range(-4, 4);
+          }
+          if (this.wx) this.moveTo(this.wx, this.wz, 0.55, dt, 0.8);
+        }
+        break;
+      case 'suspicious':
+        this.brake(dt);
+        this.face(this.know.x, this.know.z, 1.8, dt);
+        if (this.stateT > 2.6) this.setAlert(this.aware > 0.4 ? 'investigating' : 'recovering');
+        break;
+      case 'investigating':
+        if (this.moveTo(this.know.x, this.know.z, 0.95, dt, 1.1)) {
+          if (this.stateT > 3) this.setAlert('searching');
+        }
+        if (this.stateT > 16) this.setAlert('recovering');
+        break;
+      case 'searching': {
+        this.waitT -= dt;
+        if (this.waitT < 0) {
+          if (this.moveTo(this.goal.x, this.goal.z, 1.05, dt, 0.8)) {
+            this.waitT = rnd.range(0.8, 2);
+            this.searchN++;
+            this.goal = this.searchPoint();
+          }
+        } else this.brake(dt);
+        if (this.stateT > 17) {
+          this.searchN = 0;
+          this.setAlert('recovering');
+        }
+        break;
+      }
+      case 'recovering':
+        this.moveTo(this.home.x, this.home.z, 0.7, dt, 1.2);
+        if (this.stateT > 7) this.setAlert('unaware');
+        break;
+      default: {
+        if (G.time - this.know.t > 5.5) {
+          this.setAlert('searching');
+          this.goal = { x: this.know.x, z: this.know.z };
+          break;
+        }
+        this.setAlert(d < 7 && this.seen ? 'engaged' : 'hunting');
+        const tx = this.seen || G.time - this.know.t < 0.8 ? p.pos.x : this.know.x,
+          tz = this.seen || G.time - this.know.t < 0.8 ? p.pos.z : this.know.z;
+        const fast =
+          (d > 3.4 && d < 13 && this.hp < this.maxHp * 0.72) ||
+          (d > 5 && d < 11 && (this.pos.x * 7 + this.id.length) % 3 < 1.2) ||
+          this.risen;
+        if (d < 2.0 && this.cd <= 0 && this.seen && Math.abs(wrap(yawOf(dx, dz) - this.yaw)) < 0.6 && Tokens.take(this)) {
+          if (rnd.next() < 0.52 && !p.grabber && !this.nograb) this.begin('grab', 'h_grab');
+          else this.begin('swipe', 'h_swipe');
+          this.say('hollow', 1);
+          break;
+        }
+        if (d < 1.25) {
+          this.brake(dt);
+          this.face(p.pos.x, p.pos.z, 3.5, dt);
+        } else if (this.cd > 0 && d < 2.6) {
+          this.brake(dt);
+          this.face(p.pos.x, p.pos.z, 2.6, dt);
+        } else this.moveTo(tx, tz, (fast ? 3.9 : 1.35) * (0.9 + 0.1 * diff().aggro), dt, 0.9);
+        if (this.know.t < G.time - 2 && dist2(this.pos.x, this.pos.z, this.know.x, this.know.z) < 1.2) {
+          this.setAlert('searching');
+          this.goal = this.searchPoint();
+        }
+      }
+    }
+  }
+  nograb = false;
+  animate(dt: number) {
+    if (this.act === 'none') {
+      this.gaits(dt, 'h_idle', 'h_walk', 1.41, 'h_run', 5.0, 2.8);
+    }
+    if (this.act === 'grabhold' && G.player.grabber === this) {
+      this.ch.g.position.copy(this.pos);
+    }
+    this.twitch = damp(this.twitch, 0, 6, dt);
+    if (rnd.next() < dt * 0.35) this.twitch = 1;
+    this.ch.update(dt);
+    if (this.twitch > 0.05 && this.act === 'none') this.aimSpine(this.twitch * 0.35 * Math.sin(G.time * 31), this.twitch * 0.12);
+  }
+  hit(h: HitInfo) {
+    if (this.act === 'lie') this.wake();
+    if (this.shield > 0 && h.part === 'head') {
+      const k = h.kind === 'melee' ? (h.heavy ? 80 : 26) : h.weapon === 'shotgun' ? h.dmg * 0.8 : 12;
+      this.shield -= k;
+      h.dmg *= 0.2;
+      h.part = 'body';
+      sound.play('bone', { x: h.x, y: h.y, z: h.z, v: 0.9 });
+      G.stage.fx.splinters(h.x, h.y, h.z, 9, [0.1, 0.05, 0.03]);
+      if (this.shield <= 0 && this.growth) {
+        this.growth.removeFromParent();
+        this.growth = null;
+        bus.emit('crustbroken', this);
+        h.stagger = 120;
+      }
+    }
+    super.hit(h);
+  }
+  onDeath(h: any) {
+    this.say('hollow_die', 1);
+    Tokens.drop(this);
+    const clean = h.part === 'head' || h.finisher || h.kind === 'fire' || h.silent || this.risen || this.opt.id === 'josiah';
+    if (!clean && rnd.next() < 0.6 && this.riseAt >= 0) this.riseAt = rnd.range(6.5, 10);
+    if (this.growth) {
+      this.growth.removeFromParent();
+      this.growth = null;
+    }
+  }
+  afterDeath(dt: number) {
+    if (this.riseAt <= 0) return;
+    const t = this.riseAt - this.deadT;
+    if (t < 3.2) {
+      this.glow += dt;
+      const m = this.ch.mats.skin as any;
+      if (m?.emissive) {
+        m.emissive.setRGB(0.32, 0.05, 0.015);
+        m.emissiveIntensity = (0.4 + 0.4 * Math.sin(G.time * 9)) * clamp((3.2 - t) / 1.5);
+      }
+      this.ch.update(dt);
+      if (rnd.next() < dt * 5) {
+        this.ch.g.position.x = this.pos.x + rnd.range(-0.02, 0.02);
+        G.stage.fx.embers(this.pos.x, this.pos.y + 0.2, this.pos.z, 0.3);
+      }
+      sound.play('bone', { x: this.pos.x, y: 0.3, z: this.pos.z, v: 0.5, gap: 0.7 });
+      bus.emit('stirring', this);
+    }
+    if (t <= 0) this.rise();
+  }
+  /** a burst of force into the skull keeps it down: stamp or swing at the twitching body */
+  crush() {
+    if (this.riseAt > 0) {
+      this.riseAt = -1;
+      const m = this.ch.mats.skin as any;
+      if (m?.emissive) m.emissiveIntensity = 0;
+      G.stage.fx.blood(this.pos.x, this.pos.y + 0.2, this.pos.z, 0, 0, 16, true);
+      sound.play('splat', { x: this.pos.x, y: 0.3, z: this.pos.z, v: 1 });
+      return true;
+    }
+    return false;
+  }
+  rise() {
+    this.riseAt = -1;
+    this.risen = true;
+    this.alive = true;
+    this.hp = 58;
+    this.solid = true;
+    this.kneeling = false;
+    this.poise = 100;
+    this.alert = 'hunting';
+    this.know = { x: G.player.pos.x, z: G.player.pos.z, t: G.time };
+    this.aware = 1.1;
+    const m = this.ch.mats.skin as any;
+    if (m?.emissive) m.emissiveIntensity = 0.35;
+    this.begin('getup', 'h_rise', { rate: 1.25, fade: 6 });
+    this.say('hollow_scream', 1);
+    G.stats.kills = Math.max(0, G.stats.kills - 1);
+    bus.emit('risen', this);
+  }
+  dispose() {
+    super.dispose();
+    Tokens.drop(this);
+  }
+}
+/** OVERSEERS: men with guns who talk to each other. They read footprints, check open doors, raise the alarm and shoot from the hip of the law. */
+export class Overseer extends Enemy {
+  name = 'Overseer';
+  gun: T.Mesh;
+  loaded = 2;
+  aimT = 0;
+  lamp: any;
+  barkT = 0;
+  private strafe = 1;
+  private strafeT = 0;
+  lampK = 1;
+  flank = rnd.range(-1, 1);
+  sawBody = false;
+  private fired = 0;
+  barks = true;
+  constructor(o: EnemyOpt) {
+    super('overseer', o, 1);
+    this.maxHp = this.hp = 100;
+    this.sight = 21;
+    this.fov = 0.98;
+    const a = G.world.at.guns;
+    this.gun = new T.Mesh(a.geo.shotgun, a.mat);
+    this.gun.castShadow = true;
+    this.ch.hold(this.gun, 'long');
+    const l = G.world.one('props', 'lantern', 0, 0, 0, 0, 0.42);
+    l.removeFromParent();
+    this.ch.an.bones.hips.add(l);
+    l.position.set(-0.24, -0.22, 0.02);
+    const g = new T.Mesh(new T.SphereGeometry(0.03, 8, 6), G.world.mats.glow);
+    g.position.y = 0.17;
+    l.add(g);
+    this.lamp = G.world.lights.add(0, 0, 0, 0xffa050, 8, 12, { flicker: 0.1, prio: 1.6 });
+  }
+  bark(k: string, min = 6) {
+    if (G.time - this.barkT < min || !this.barks) return;
+    this.barkT = G.time;
+    bus.emit('bark', { e: this, k });
+    this.say('ov', 0.8);
+  }
+  onAlert(a: Alert, was: Alert) {
+    if (a === 'suspicious') this.bark('what', 3);
+    else if (a === 'investigating') this.bark('look', 4);
+    else if (a === 'searching' && RANK[was] >= 5) this.bark('lost', 2);
+    else if (a === 'recovering') this.bark('nothing', 4);
+  }
+  shout() {
+    this.say('ov_shout', 1, 1);
+    this.bark('there', 0);
+    this.ch.an.set('hi', 'shout', { loop: false, restart: true });
+    this.barkT = G.time;
+    G.pursuit.alarm(this.pos.x, this.pos.z, 27, this.know.x, this.know.z, this);
+    G.pursuit.noise(this.pos.x, this.pos.z, 22, 'voice', 'world');
+  }
+  hurtSound() {
+    this.say('ov_hurt', 0.9, 0.4);
+  }
+  think(dt: number) {
+    const p = G.player;
+    if (this.takenTick(dt)) {
+      this.lamp.on = false;
+      return;
+    }
+    if (this.busyTick(dt)) {
+      this.aimT = 0;
+      return;
+    }
+    const dx = p.pos.x - this.pos.x,
+      dz = p.pos.z - this.pos.z,
+      d = Math.hypot(dx, dz);
+    if (this.act === 'butt') {
+      this.face(p.pos.x, p.pos.z, 4, dt);
+      this.brake(dt);
+      if (this.mark(0, 0.34) && d < 1.6) p.hit(15, this.pos.x, this.pos.z, { heavy: true });
+      if (this.actT > this.actDur * 0.95) {
+        this.act = 'none';
+        this.cd = 1.3;
+      }
+      return;
+    }
+    if (this.act === 'reload') {
+      const away = d < 8;
+      if (away && G.world.nav.ok(this.pos.x - (dx / d) * 1.5, this.pos.z - (dz / d) * 1.5)) {
+        this.vel.x = damp(this.vel.x, (-dx / d) * 1.2, 5, dt);
+        this.vel.z = damp(this.vel.z, (-dz / d) * 1.2, 5, dt);
+      } else this.brake(dt);
+      this.face(p.pos.x, p.pos.z, 3, dt);
+      if (this.actT > this.actDur) {
+        this.loaded = 2;
+        this.act = 'none';
+      }
+      return;
+    }
+    switch (this.alert) {
+      case 'unaware':
+        this.patrol(dt, 1.15);
+        this.look = Math.sin(G.time * 0.7 + this.home.x) * 0.35;
+        break;
+      case 'suspicious':
+        this.brake(dt);
+        this.face(this.know.x, this.know.z, 2.4, dt);
+        if (this.stateT > 2.2) this.setAlert(this.aware > 0.3 ? 'investigating' : 'recovering');
+        break;
+      case 'investigating':
+        if (this.moveTo(this.know.x, this.know.z, 1.5, dt, 1.2)) {
+          this.look = Math.sin(this.stateT * 1.8) * 0.9;
+          if (this.stateT > 3.5) {
+            this.setAlert('searching');
+            this.goal = this.searchPoint();
+          }
+        }
+        if (this.stateT > 22) this.setAlert('recovering');
+        break;
+      case 'searching': {
+        const q = this.follow('eyes', 4.5);
+        if (q) {
+          this.goal = { x: q.x, z: q.z };
+          this.waitT = 0;
+          if (q.blood) this.bark('blood', 14);
+          else this.bark('prints', 14);
+          this.stateT = Math.min(this.stateT, 9);
+        }
+        this.waitT -= dt;
+        if (this.waitT > 0) {
+          this.brake(dt);
+          this.look = Math.sin(this.stateT * 2) * 0.9;
+        } else if (this.moveTo(this.goal.x, this.goal.z, 1.9, dt, 0.9)) {
+          this.waitT = rnd.range(0.7, 1.7);
+          this.searchN++;
+          this.goal = this.searchPoint();
+        }
+        if (this.stateT > 24) {
+          this.searchN = 0;
+          this.setAlert('recovering');
+        }
+        break;
+      }
+      case 'recovering':
+        this.patrol(dt, 1.2);
+        if (this.stateT > 5) this.setAlert('unaware');
+        break;
+      default: {
+        this.look = 0;
+        if (G.time - this.know.t > 6.5) {
+          this.setAlert('searching');
+          this.goal = { x: this.know.x, z: this.know.z };
+          this.aimT = 0;
+          break;
+        }
+        this.setAlert(this.seen ? 'engaged' : 'hunting');
+        if (d < 1.55 && this.cd <= 0 && this.seen) {
+          this.begin('butt', 'shove', { rate: 0.95 });
+          this.say('ov', 0.9);
+          this.aimT = 0;
+          break;
+        }
+        if (this.loaded <= 0) {
+          this.begin('reload', 'long_reload', { rate: 0.95 });
+          sound.play('ram', { x: this.pos.x, y: 1.2, z: this.pos.z, v: 0.8, delay: 1 });
+          this.bark('reload', 5);
+          break;
+        }
+        if (this.seen && d < 19 && (this.aimT > 0 || Tokens.held.size < 2)) {
+          this.face(p.pos.x, p.pos.z, 3.4, dt);
+          this.strafeT -= dt;
+          if (this.strafeT < 0) {
+            this.strafeT = rnd.range(1, 2.4);
+            this.strafe = rnd.pick([-1, 0, 1]);
+          }
+          const s = this.aimT > 0.25 ? 0 : this.strafe * 1.1;
+          const sx = Math.cos(this.yaw) * s,
+            sz = -Math.sin(this.yaw) * s;
+          if (G.world.nav.ok(this.pos.x + sx * 0.7, this.pos.z + sz * 0.7)) {
+            this.vel.x = damp(this.vel.x, sx, 6, dt);
+            this.vel.z = damp(this.vel.z, sz, 6, dt);
+          } else this.brake(dt);
+          if (this.cd <= 0) {
+            this.aimT += dt;
+            if (this.aimT === dt) sound.play('cock', { x: this.pos.x, y: 1.4, z: this.pos.z, v: 1, ref: 5 });
+            const tel = 1.15 / diff().aggro;
+            if (this.aimT > tel) this.shoot(d);
+          }
+        } else {
+          this.aimT = 0;
+          const a = yawOf(-dx, -dz) + this.flank * 0.8;
+          const R = this.seen ? 8 : 0;
+          this.moveTo(R ? p.pos.x + Math.sin(a) * R : this.know.x, R ? p.pos.z + Math.cos(a) * R : this.know.z, 3.2, dt, 1);
+        }
+      }
+    }
+  }
+  private shoot(d: number) {
+    this.aimT = 0;
+    this.loaded--;
+    this.cd = this.loaded ? 1.0 : 0.6;
+    const p = G.player;
+    const m = this.gun.localToWorld(V.set(0, 0.03, 0.95)).clone();
+    const tx = p.pos.x - m.x,
+      ty = p.pos.y + (p.crouching ? 0.75 : 1.15) - m.y,
+      tz = p.pos.z - m.z,
+      L = Math.hypot(tx, ty, tz);
+    G.stage.fx.muzzle(m.x, m.y, m.z, tx / L, ty / L, tz / L, 1.6);
+    sound.play('shotgun', { x: m.x, y: m.y, z: m.z, v: 1, ref: 9, wet: 0.35 });
+    const Lt = G.world.lights.add(m.x, m.y, m.z, 0xffc070, 26, 13, { prio: 99, flicker: 0 });
+    later(() => G.world.lights.remove(Lt), 70);
+    this.ch.an.set('hi', 'long_fire', { loop: false, restart: true, fade: 22 });
+    this.fired = 0.45;
+    const off = Math.abs(wrap(yawOf(tx, tz) - this.yaw));
+    const clear = G.world.col.clear(m.x, m.y, m.z, p.pos.x, p.pos.y + (p.crouching ? 0.75 : 1.15), p.pos.z, 'shot');
+    const hitK = clear && off < 0.25 ? clamp(1.12 - d / 21, 0.1, 1) * clamp(1 - p.speed * 0.085, 0.45, 1) : 0;
+    const n = Math.round(9 * hitK * rnd.range(0.65, 1.15));
+    if (n > 0) p.hit(n * 3.1, this.pos.x, this.pos.z, { bleed: 0.5, heavy: n > 5 });
+    G.pursuit.noise(this.pos.x, this.pos.z, 55, 'shot', 'world');
+  }
+  animate(dt: number) {
+    this.fired = Math.max(0, this.fired - dt);
+    if (this.act === 'none') {
+      this.gaits(dt, 'idle', 'walk', 1.4, 'jog', 3.9, 2.4, 'lo');
+      if (this.fired <= 0 && !(this.ch.an.hi.cur === 'shout' && !this.ch.an.done('hi')))
+        this.ch.an.set('hi', RANK[this.alert] >= 5 && (this.aimT > 0 || this.seen) ? 'long_aim' : 'long_idle', {
+          fade: this.aimT > 0 ? 9 : 5,
+        });
+    }
+    this.ch.update(dt);
+    if (this.alert !== 'unaware' && this.act === 'none') {
+      const p = G.player;
+      const pitch = this.seen
+        ? clamp(Math.atan2(p.pos.y + 1.1 - this.pos.y - 1.4, dist2(p.pos.x, p.pos.z, this.pos.x, this.pos.z)), -0.6, 0.6)
+        : 0;
+      this.aimSpine(this.look * 0.5, pitch);
+    }
+    if (this.lamp.on) {
+      this.ch.bonePos('hips', V);
+      this.lamp.x = V.x + Math.sin(this.yaw) * 0.7;
+      this.lamp.y = V.y + 0.1;
+      this.lamp.z = V.z + Math.cos(this.yaw) * 0.7;
+    }
+  }
+  onDeath() {
+    this.say('ov_die', 1);
+    this.lamp.on = false;
+    this.gun.visible = true;
+  }
+  dispose() {
+    super.dispose();
+    G.world.lights.remove(this.lamp);
+  }
+}
+/** HOUNDS: scent first. They run the actual path you ran, lose it at water, and howl it to the men behind them. */
+export class Hound extends Enemy {
+  name = 'Hound';
+  handler: Enemy | null = null;
+  howled = -99;
+  private leap = 0;
+  private circ = rnd.sign();
+  private sniffT = 0;
+  trailing = false;
+  constructor(o: EnemyOpt) {
+    super('hound', o, 1);
+    this.maxHp = this.hp = 46;
+    this.radius = 0.4;
+    this.sight = 13;
+    this.fov = 1.2;
+    this.hearing = 1.4;
+    this.poise = 60;
+  }
+  chest(v: T.Vector3) {
+    return this.ch.bonePos('chest', v);
+  }
+  begin(act: string, clip: string, o: any = {}) {
+    this.act = act;
+    this.actT = 0;
+    this.marks = 0;
+    this.actDur = this.ch.an.dur(clip) / (o.rate ?? 1);
+    this.ch.an.set('both', clip, { rate: o.rate ?? 1, loop: false, fade: o.fade ?? 16, restart: true });
+  }
+  kneel() {
+    this.begin('stagger', 'hit');
+  }
+  hurtSound() {
+    this.say('dog_yelp', 1, 0.3);
+  }
+  canTakedown() {
+    return false;
+  }
+  shout() {
+    this.howl();
+  }
+  howl() {
+    if (G.time - this.howled < 14) return;
+    this.howled = G.time;
+    this.begin('howl', 'howl');
+    this.say('dog_howl', 1);
+    G.pursuit.alarm(this.pos.x, this.pos.z, 42, G.player.pos.x, G.player.pos.z, this);
+    bus.emit('howl', this);
+  }
+  react(h: HitInfo) {
+    if (h.stagger > 18) {
+      this.begin('stagger', 'hit');
+      this.hurtSound();
+      this.cd = 0.8;
+    }
+  }
+  think(dt: number) {
+    const p = G.player;
+    const dx = p.pos.x - this.pos.x,
+      dz = p.pos.z - this.pos.z,
+      d = Math.hypot(dx, dz);
+    if (this.act === 'howl') {
+      this.brake(dt);
+      if (this.actT > this.actDur * 0.95) this.act = 'none';
+      return;
+    }
+    if (this.act === 'stagger') {
+      this.brake(dt);
+      if (this.actT > this.actDur) this.act = 'none';
+      return;
+    }
+    if (this.act === 'bite') {
+      if (this.actT < 0.4) {
+        this.brake(dt);
+        this.face(p.pos.x, p.pos.z, 6, dt);
+      } else if (this.actT < 0.72) {
+        this.vel.x = Math.sin(this.yaw) * 7.4;
+        this.vel.z = Math.cos(this.yaw) * 7.4;
+        if (!this.leap && d < 1.05) {
+          this.leap = 1;
+          p.hit(12, this.pos.x, this.pos.z, { bleed: 0.65 });
+          this.say('dog_snarl', 1);
+        }
+      } else this.brake(dt);
+      if (this.actT > this.actDur) {
+        this.act = 'none';
+        this.leap = 0;
+        this.cd = rnd.range(1.5, 2.8) / diff().aggro;
+        this.circ = rnd.sign();
+        Tokens.drop(this);
+      }
+      return;
+    }
+    this.trailing = false;
+    if (RANK[this.alert] >= 5) {
+      if (G.time - this.know.t > 4) {
+        this.setAlert('searching');
+        return;
+      }
+      this.setAlert(d < 8 ? 'engaged' : 'hunting');
+      if (this.seen && d < 4.6 && d > 1.4 && this.cd <= 0 && Tokens.take(this)) {
+        this.begin('bite', 'attack', { rate: 1 });
+        this.say('dog_snarl', 1);
+        this.leap = 0;
+        return;
+      }
+      if (this.cd > 0 && d < 5) {
+        const a = yawOf(-dx, -dz) + this.circ * 0.9;
+        this.moveTo(p.pos.x + Math.sin(a) * 4.2, p.pos.z + Math.cos(a) * 4.2, 3.6, dt, 0.5);
+        if (rnd.next() < dt) this.say('dog_growl', 0.8, 1);
+      } else this.moveTo(this.know.x, this.know.z, 5.9, dt, 1.0);
+      if (rnd.next() < dt * 0.9) this.say('dog_bark', 1, 0.4);
+      return;
+    }
+    // nose down
+    if (this.alert !== 'recovering') {
+      const q = this.follow('scent', RANK[this.alert] >= 2 ? 7 : 3.2);
+      if (q && RANK[this.alert] < 4) {
+        this.aware = Math.max(this.aware, 0.6);
+        this.interest(q.x, q.z, 'searching');
+        this.say('dog_bark', 0.9, 1);
+        bus.emit('scent', this);
+      } else if (q) {
+        this.goal = { x: q.x, z: q.z };
+        this.stateT = 0;
+      }
+      if (this.alert === 'searching') {
+        const next = G.pursuit.tracks.find((t) => t.id > this.lastTrack && dist2(t.x, t.z, this.pos.x, this.pos.z) < 9);
+        if (dist2(this.goal.x, this.goal.z, this.pos.x, this.pos.z) < 0.9 && next) {
+          this.lastTrack = next.id;
+          this.goal = { x: next.x, z: next.z };
+          this.stateT = 0;
+        }
+        this.trailing = true;
+        if (this.moveTo(this.goal.x, this.goal.z, 3.0, dt, 0.8) && !next) {
+          this.sniffT += dt;
+          if (this.sniffT > 3) {
+            this.sniffT = 0;
+            const s = this.searchPoint();
+            this.goal = s;
+            if (this.pos.y < WATER + 0.5) bus.emit('lostscent', this);
+          }
+        }
+        if (this.stateT > 13) {
+          this.setAlert('recovering');
+          this.say('dog_growl', 0.6);
+        }
+        return;
+      }
+    }
+    if (this.alert === 'suspicious' || this.alert === 'investigating') {
+      if (this.moveTo(this.know.x, this.know.z, 2.4, dt, 1) && this.stateT > 3) this.setAlert('searching');
+      this.goal = { x: this.know.x, z: this.know.z };
+      return;
+    }
+    if (this.alert === 'recovering' && this.stateT > 6) this.setAlert('unaware');
+    if (this.handler?.alive) {
+      const h = this.handler,
+        a = h.yaw + 0.8;
+      this.moveTo(h.pos.x + Math.sin(a) * 1.7, h.pos.z + Math.cos(a) * 1.7, Math.max(1.3, h.speed * 1.25), dt, 0.7);
+      if (h.speed < 0.2 && dist2(h.pos.x, h.pos.z, this.pos.x, this.pos.z) < 2.6) this.brake(dt);
+    } else this.patrol(dt, 1.4);
+  }
+  animate(dt: number) {
+    const an = this.ch.an;
+    if (this.act === 'none') {
+      const s = this.speed;
+      if (s < 0.15) an.set('lo', this.alert === 'unaware' ? 'idle' : 'sniff', { fade: 8 });
+      else {
+        const rn = clamp((s - 1.8) / 1.4);
+        an.phase += (s / (1.25 + (2.7 - 1.25) * rn)) * dt;
+        an.gait(
+          'lo',
+          this.trailing && rn < 0.9
+            ? [
+                ['sniff', 0.35 * (1 - rn)],
+                ['walk', 0.65 * (1 - rn)],
+                ['run', rn],
+              ]
+            : [
+                ['walk', 1 - rn],
+                ['run', rn],
+              ],
+        );
+        const st = Math.floor(an.phase * 2);
+        if (st !== this.stepP) {
+          this.stepP = st;
+          this.footstep(s * 0.6);
+        }
+      }
+    }
+    this.ch.update(dt);
+  }
+  rayHit(o: T.Vector3, d: T.Vector3, max: number) {
+    const dx = this.pos.x - o.x,
+      dz = this.pos.z - o.z,
+      L = Math.hypot(d.x, d.z) || 1e-6;
+    if (Math.abs(dx * d.z - dz * d.x) / L > 1.4) return null;
+    this.ch.g.updateMatrixWorld();
+    const c = this.ch;
+    let b: any = null;
+    const t = (n: number, part: string) => {
+      if (n >= 0 && n < max && (!b || n < b.t)) b = { t: n, part };
+    };
+    t(rayCapsule(o, d, c.bonePos('neck', V), c.bonePos('head', V2), 0.16), 'head');
+    t(rayCapsule(o, d, c.bonePos('hips', V), c.bonePos('chest', V2), 0.24), 'body');
+    V.copy(this.pos);
+    V.y += 0.15;
+    t(rayCapsule(o, d, V, c.bonePos('chest', V2), 0.16), 'legs');
+    return b;
+  }
+  die(h: any) {
+    if (!this.alive) return;
+    this.alive = false;
+    this.hp = 0;
+    this.solid = false;
+    this.act = 'dead';
+    this.deadT = 0;
+    G.stats.kills++;
+    Tokens.drop(this);
+    this.ch.an.set('lo', 'death', { loop: false, restart: true, fade: 16 });
+    this.say('dog_yelp', 1);
+    bus.emit('killed', { e: this, h });
+    G.pursuit.disturb(this.pos.x, this.pos.z);
+  }
+  dispose() {
+    super.dispose();
+    Tokens.drop(this);
+  }
+}
+void dampAngle;

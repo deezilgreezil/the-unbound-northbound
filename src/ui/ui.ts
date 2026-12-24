@@ -1,0 +1,1387 @@
+import '@fontsource/im-fell-english/latin-400.css';
+import '@fontsource/im-fell-english/latin-400-italic.css';
+import '@fontsource/im-fell-english-sc/latin-400.css';
+import './style.css';
+import { G } from '../game/ctx';
+import { bus } from '../core/events';
+import { settings, saveSettings, resetSettings, defaultBinds } from '../core/settings';
+import { ITEMS, RECIPES, WEAPONS } from '../game/items';
+import { DOCS, HISTORY } from '../game/story';
+import * as save from '../core/save';
+import { sound } from '../audio/audio';
+import { keyName, type Act } from '../input/input';
+import { drawMap, nearText, sheetNow } from './map';
+import { Icons } from './icons';
+import { clamp, wrap, yawOf } from '../core/math';
+import type { SaveState } from '../game/chapter1';
+type Kid = Node | string | null | undefined | false;
+const h = (tag: string, cls = '', kids: Kid[] | string = [], on: Record<string, any> = {}) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (typeof kids === 'string') e.textContent = kids;
+  else for (const k of kids) if (k) e.append(k as any);
+  for (const k in on) k.startsWith('on') ? e.addEventListener(k.slice(2), on[k]) : e.setAttribute(k, on[k]);
+  return e;
+};
+const btn = (t: string, f: () => void, cls = '') =>
+  h('button', 'btn ' + cls, t, {
+    onclick: () => {
+      sound.play('paper', { v: 0.35 });
+      f();
+    },
+  }) as HTMLButtonElement;
+const STAGE: Record<string, string> = {
+  open: 'The forge',
+  fight: 'The forge',
+  forge: 'The forge',
+  yard: 'The quarters',
+  gate: 'The north gate',
+  field: 'The cotton',
+  forest: 'The wood',
+  gin: 'The gin house',
+  boss: 'The gin house',
+  bayou: 'The causeway',
+  safe: 'Celestine\u2019s house',
+  end: 'Chapter complete',
+};
+/** Everything drawn over the world: ink on paper, iron at the edges. */
+export class Ui {
+  root: HTMLElement;
+  hud: HTMLElement;
+  el: Record<string, HTMLElement> = {};
+  menu: HTMLElement;
+  private stack: { el: HTMLElement; back: () => void; name: string }[] = [];
+  icons!: Icons;
+  private tipT = 0;
+  private tips: string[] = [];
+  private subT = 0;
+  private objT = 0;
+  private hitT = 0;
+  private invSel = 0;
+  private spinT = 0;
+  private spinC: HTMLCanvasElement | null = null;
+  private spinId = '';
+  bossCard = 0;
+  open = '';
+  private dirs: HTMLElement[] = [];
+  private lastSub = '';
+  choiceOpen = false;
+  constructor() {
+    const r = (this.root = document.getElementById('ui')!);
+    const E = this.el;
+    const mk = (id: string, cls = id, kids: Kid[] | string = []) => (E[id] = h('div', cls, kids));
+    this.hud = h('div', 'hud', [
+      mk('vit', 'vit', [h('div', 'bar hp', [h('i'), h('b')]), h('div', 'bar st', [h('i')]), h('span', 'cond')]),
+      mk('obj', 'obj'),
+      mk('eye', 'eye', [h('i'), h('span')]),
+      mk('wpn', 'wpn', [h('img'), h('div', 'am', [h('b'), h('small')]), h('span', 'wn'), h('div', 'wear', [h('i')])]),
+      mk('ret', 'ret', [h('i'), h('i'), h('i'), h('i'), h('em')]),
+      mk('hit', 'hitm'),
+      mk('prompt', 'prompt', [h('kbd'), h('span'), h('u', '', [h('i')])]),
+      mk('meter', 'meter', [h('span'), h('div', '', [h('i')])]),
+      mk('beat', 'beat', [h('i'), h('em'), h('span')]),
+      mk('got', 'got'),
+      mk('dirs', 'dirs'),
+      mk('nav', 'nav', [h('i'), h('span')]),
+    ]);
+    for (let i = 0; i < 6; i++) {
+      const d = h('i');
+      E.dirs.append(d);
+      this.dirs.push(d);
+    }
+    r.append(
+      this.hud,
+      mk('sub', 'sub'),
+      mk('tip', 'tip'),
+      mk('lines', 'lines'),
+      mk('title', 'ttl', [h('small', '', 'Deezil Greezil Entertainment'), h('h1', '', 'The Unbound'), h('h2', '', 'Northbound')]),
+      mk('card', 'card', [h('b'), h('span')]),
+      mk('fade', 'fade'),
+      (this.menu = h('div', 'menu')),
+      mk('bars', 'bars', [h('i'), h('i')]),
+      mk('skip', 'skip', 'Hold to skip'),
+      mk('dbg', 'dbg'),
+    );
+    this.wire();
+    this.apply();
+  }
+  apply() {
+    const d = document.documentElement;
+    d.style.setProperty('--ts', String(settings.textSize));
+    d.style.setProperty('--tc', String(settings.touchScale));
+    d.classList.toggle('contrast', settings.contrast);
+    d.classList.toggle('lefty', settings.leftHanded);
+  }
+  private wire() {
+    const E = this.el,
+      on = bus.on.bind(bus);
+    on('settings', () => this.apply());
+    on('sub', (s: any) => {
+      if (!s) {
+        E.sub.className = 'sub';
+        this.subT = 0;
+        return;
+      }
+      if (!settings.subtitles && !s.force) {
+        return;
+      }
+      E.sub.replaceChildren(h('b', '', s.who), document.createTextNode(s.t));
+      E.sub.className = 'sub on' + (s.dim ? ' dim' : '');
+      this.subT = s.d;
+      this.lastSub = s.t;
+    });
+    on('objective', (t: string) => {
+      E.obj.replaceChildren(h('small', '', 'Now'), h('span', '', t));
+      E.obj.classList.toggle('on', !!t);
+      this.objT = 7;
+      if (t) sound.play('paper', { v: 0.4 });
+    });
+    on('toast', (t: string) => this.toast(t));
+    on('got', ({ item, n }: any) => this.toast(`${ITEMS[item].name}${n > 1 ? ' \u00d7' + n : ''}`, item));
+    on('doc', (id: string) => {
+      later0(() => this.reader(DOCS[id].t, DOCS[id].by, DOCS[id].b));
+    });
+    on('learned', (id: string) => this.toast('Journal: ' + HISTORY[id].t));
+    on('tip', (t: string) => this.tip(t));
+    on('fade', ({ to, d }: any) => {
+      E.fade.style.transition = `opacity ${d}s linear`;
+      E.fade.style.opacity = String(1 - to);
+    });
+    on('lines', (l: string[] | null) => {
+      E.lines.classList.toggle('on', !!l);
+      if (l) {
+        E.lines.replaceChildren(...l.map((t) => h('p', '', t)));
+      }
+    });
+    on('title', (v: boolean) => E.title.classList.toggle('on', v));
+    on('card', ({ a, b }: any) => {
+      (E.card.children[0] as any).textContent = a;
+      (E.card.children[1] as any).textContent = b;
+      E.card.classList.add('on');
+      setTimeout(() => E.card.classList.remove('on'), 5200);
+    });
+    on('cine', (v: boolean) => {
+      document.documentElement.classList.toggle('cine', v);
+    });
+    on('hurt', () => {
+      E.vit.classList.remove('jolt');
+      void E.vit.offsetWidth;
+      E.vit.classList.add('jolt');
+    });
+    on('hitmark', (c: boolean) => {
+      this.hitT = 0.16;
+      E.hit.classList.toggle('crit', c);
+    });
+    on('struggle', (v: number) => this.meter(v, 'Break free', 'interact', true));
+    on('crank', (v: number) => this.meter(v, 'Gate', 'interact'));
+    on('star', (v: number) => this.meter(v, 'Hold your gaze', 'aim'));
+    on('forge', (v: number) => this.meter(v >= 1 ? -1 : v, 'Heat', 'interact'));
+    on('beat', (b: any) => {
+      E.beat.classList.toggle('on', !!b);
+      if (b) (E.beat.children[2] as any).textContent = `Strike as the ring closes  ${b.hits}/4`;
+    });
+    on('evaded', () => this.toast('Slipped it'));
+    on('empty', () => this.toast('No cartridges left'));
+    on('broke', () => this.toast('The hatchet head has come off'));
+    on('saved', ({ slot, ok }: any) =>
+      this.toast(ok ? (slot === 'auto' ? 'Progress kept' : 'Saved') : 'Could not save in this browser'),
+    );
+    on('open', (n: string) => {
+      if (n === 'forge') this.forge();
+      else if (n === 'celestine') this.celestine();
+      else if (n === 'dinah') this.dinah();
+    });
+    on('died', () => setTimeout(() => this.dead(), 2600));
+    on('chapterend', () => this.ending());
+    on('unlock', () => {
+      if (G.mode === 'play' && !this.open) this.pause();
+    });
+    on('hidden', () => {
+      if (G.mode === 'play' && !this.open) this.pause();
+    });
+    on('device', () => this.lab());
+    on('tipnow', () => {});
+  }
+  private lab() {
+    this.root.dataset.dev = G.input?.device;
+  }
+  toast(t: string, icon?: string) {
+    const e = h('div', 'gi', [
+      icon && this.icons?.url[icon] ? h('img', '', [], { src: this.icons.url[icon] }) : null,
+      h('span', '', t),
+    ]);
+    this.el.got.append(e);
+    if (this.el.got.children.length > 4) this.el.got.firstChild!.remove();
+    setTimeout(() => e.classList.add('out'), 2600);
+    setTimeout(() => e.remove(), 3100);
+  }
+  /** control hints use whatever the player is holding */
+  tip(k: string) {
+    const L = (a: Act) => `[${G.input.label(a)}]`;
+    const t = G.input.device === 'touch';
+    const M: Record<string, string> = {
+      melee: t
+        ? 'Tap the hammer to strike. Hold off, then use the heavy strike to stagger. Roll out of its reach.'
+        : `Strike ${L('fire')}. Heavy blow ${L('heavy')}. Dodge ${L('dodge')}.`,
+      finish: t ? 'It is on its knees. Strike now to finish it.' : `It is on its knees. Strike ${L('melee')} to finish it.`,
+      bleed: t
+        ? 'You are bleeding, and leaving a trail. Tap the cross to bind the wound.'
+        : `You are bleeding, and leaving a trail. Bind it ${L('heal')}.`,
+      stealth: t
+        ? 'Crouch to move quietly. Strike an unaware enemy from behind to put him down.'
+        : `Crouch ${L('crouch')} to move quietly. Strike an unaware enemy from behind to put him down. Strike iron ${L('lure')} to draw them somewhere else.`,
+    };
+    this.tips.push(M[k] || k);
+    if (this.tipT <= 0) this.nextTip();
+  }
+  private nextTip() {
+    const t = this.tips.shift();
+    this.el.tip.classList.toggle('on', !!t);
+    if (t) {
+      this.el.tip.textContent = t;
+      this.tipT = 3 + t.length * 0.055;
+    }
+  }
+  private meter(v: number, t: string, a: Act, mash = false) {
+    const m = this.el.meter;
+    m.classList.toggle('on', v >= 0 && v < 1.001);
+    if (v < 0) return;
+    m.classList.toggle('mash', mash);
+    (m.children[0] as any).textContent = mash
+      ? G.input.device === 'touch'
+        ? 'Tap the hand to break free'
+        : `Press [${G.input.label(a)}] to break free`
+      : t;
+    (m.children[1].firstChild as HTMLElement).style.width = clamp(v) * 100 + '%';
+    this.meterT = 0.5;
+  }
+  private meterT = 0;
+  update(dt: number) {
+    const E = this.el,
+      p = G.player;
+    if (this.subT > 0) {
+      this.subT -= dt;
+      if (this.subT <= 0) E.sub.className = 'sub';
+    }
+    if (this.tipT > 0) {
+      this.tipT -= dt;
+      if (this.tipT <= 0) this.nextTip();
+    }
+    if (this.meterT > 0 && G.player.act !== 'grab') {
+      this.meterT -= dt;
+      if (this.meterT <= 0) E.meter.classList.remove('on');
+    }
+    if (this.objT > 0) {
+      this.objT -= dt;
+      if (this.objT <= 0) E.obj.classList.add('small');
+      else E.obj.classList.remove('small');
+    }
+    this.hitT -= dt;
+    E.hit.classList.toggle('on', this.hitT > 0);
+    const show = G.mode === 'play';
+    this.hud.classList.toggle('on', show && !this.open);
+    if (!p || !show) return;
+    const S = (e: Element, k: string, v: string) => {
+      const q = e as any;
+      if (q['_' + k] !== v) {
+        q['_' + k] = v;
+        (q as HTMLElement).style.setProperty(k, v);
+      }
+    };
+    const T = (e: Element, v: string) => {
+      if ((e as any)._t !== v) {
+        (e as any)._t = v;
+        e.textContent = v;
+      }
+    };
+    S(E.vit.children[0].children[0], 'width', p.hp.toFixed(0) + '%');
+    S(E.vit.children[1].children[0], 'width', p.stam.toFixed(0) + '%');
+    T(E.vit.children[2], p.bleeding ? 'Bleeding' : p.hp < 28 ? 'Badly hurt' : '');
+    E.vit.classList.toggle('low', p.hp < 34);
+    const w = p.weapon,
+      im = E.wpn.children[0] as HTMLImageElement;
+    const u = this.icons?.url[w.id];
+    if (u && (im as any)._u !== w.id) {
+      (im as any)._u = w.id;
+      im.src = u;
+    }
+    T(E.wpn.children[1].children[0], w.kind === 'gun' ? String(p.mag()) : '');
+    T(E.wpn.children[1].children[1], w.kind === 'gun' ? '/ ' + G.inv.count(w.ammo!) : '');
+    T(E.wpn.children[2], w.name);
+    const wr = E.wpn.children[3] as HTMLElement;
+    const dd = G.inv.s.dur[w.id];
+    wr.style.display = w.wear ? '' : 'none';
+    S(wr.children[0], 'width', (dd ?? 100) + '%');
+    const aim = p.aiming;
+    E.ret.classList.toggle('on', aim);
+    if (aim) {
+      const sp = 7 + (w.spread! * (1 + p.speed * 0.5) + p.spread) * 620;
+      S(E.ret, '--s', sp.toFixed(1) + 'px');
+    } // what they know about you
+    const L = G.pursuit.level;
+    const st =
+      L >= 6
+        ? 'Fighting'
+        : L === 5
+          ? 'Hunted'
+          : L === 4
+            ? 'They are searching'
+            : L === 3
+              ? 'Someone is coming to look'
+              : L === 2
+                ? 'Something heard you'
+                : p.crouching
+                  ? G.pursuit.exposure < 0.22
+                    ? 'Hidden'
+                    : 'Low'
+                  : '';
+    let aw = 0;
+    let near: any = null;
+    for (const e of G.enemies)
+      if (e.alive && !e.hiddenFoe && e.aware > aw) {
+        aw = e.aware;
+        near = e;
+      }
+    void near;
+    E.eye.className = 'eye on l' + L + (st || aw > 0.1 ? '' : ' quiet');
+    T(E.eye.children[1], G.boss?.active ? '' : st);
+    S(E.eye.children[0], '--a', clamp(aw).toFixed(2));
+    let di = 0;
+    for (const e of G.enemies) {
+      if (di >= 6) break;
+      if (!e.alive || e.hiddenFoe || e.aware < 0.25) continue;
+      const a = -wrap(yawOf(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - G.cam.yaw);
+      const d = this.dirs[di++];
+      d.style.transform = `rotate(${a}rad)`;
+      d.style.opacity = String(clamp(e.aware) * 0.9);
+      d.className = e.alert === 'engaged' || e.alert === 'hunting' ? 'hot' : '';
+    }
+    for (; di < 6; di++) this.dirs[di].style.opacity = '0';
+    const c = G.use.cur,
+      pr = E.prompt;
+    pr.classList.toggle('on', !!c && !p.busy && G.ch.beat === null);
+    if (c) {
+      T(pr.children[0], G.input.device === 'touch' ? '' : G.input.label('interact'));
+      T(pr.children[1], G.use.label());
+    }
+    if (G.ch.beat) {
+      const b = G.ch.beat;
+      S(E.beat, '--r', String(clamp(2.6 - 1.6 * b.t, 0.72, 2.6)));
+      E.beat.classList.toggle('good', Math.abs(b.t - 1) < 0.17);
+    }
+    const nv = settings.simpleNav && G.ch.mk;
+    E.nav.classList.toggle('on', !!nv);
+    if (nv) {
+      const m = G.ch.mk!;
+      const a = -wrap(yawOf(m.x - p.pos.x, m.z - p.pos.z) - G.cam.yaw);
+      (E.nav.children[0] as HTMLElement).style.transform = `rotate(${a}rad)`;
+      T(E.nav.children[1], Math.round(Math.hypot(m.x - p.pos.x, m.z - p.pos.z)) + ' paces');
+    }
+    G.touch.state({
+      interact: !!c || p.act === 'grab' || !!G.ch.beat,
+      reload: w.kind === 'gun',
+      aim: w.kind === 'gun',
+      heavy: w.kind !== 'gun',
+      heal: p.hp < 97 || p.bleeding,
+      next: G.inv.s.quick.filter(Boolean).length > 1,
+    });
+  }
+  // ---- menus
+  private push(name: string, el: HTMLElement, back: () => void) {
+    this.menu.replaceChildren(el);
+    this.menu.className = 'menu on ' + name;
+    this.open = name;
+    this.stack.push({ el, back, name });
+    G.input.ui = true;
+    G.input.unlock();
+    G.input.clear();
+    G.touch?.show(false);
+    if (G.input.device !== 'touch')
+      requestAnimationFrame(() => (el.querySelector('button:not([disabled])') as HTMLElement)?.focus({ preventScroll: true }));
+  }
+  private pop() {
+    this.stack.pop();
+    const t = this.stack[this.stack.length - 1];
+    if (t) {
+      this.menu.replaceChildren(t.el);
+      this.menu.className = 'menu on ' + t.name;
+      this.open = t.name;
+    } else this.close();
+  }
+  close() {
+    this.stack = [];
+    this.menu.replaceChildren();
+    this.menu.className = 'menu';
+    this.open = '';
+    this.spinC = null;
+    G.input.ui = G.mode !== 'play';
+    G.input.clear();
+    if (G.mode === 'play' || G.mode === 'cine') {
+      G.touch.show(G.input.device === 'touch' && G.mode === 'play');
+      if (G.mode === 'play') G.input.lock();
+    }
+  }
+  back() {
+    const t = this.stack[this.stack.length - 1];
+    t?.back();
+  }
+  private page(title: string, body: Kid[], cls = '', tabs?: [string, () => void, boolean][]) {
+    return h('div', 'page ' + cls, [
+      h('header', '', [
+        h('h3', '', title),
+        tabs
+          ? h(
+              'nav',
+              '',
+              tabs.map(([t, f, on]) => btn(t, f, 'tab' + (on ? ' on' : ''))),
+            )
+          : null,
+        btn('Close', () => this.back(), 'x'),
+      ]),
+      h('section', '', body),
+    ]);
+  }
+  private swap(name: string, el: HTMLElement, back: () => void) {
+    if (this.stack.length) this.stack.pop();
+    this.push(name, el, back);
+  }
+  async title() {
+    G.mode = 'title';
+    const s = await save.list();
+    if ((G.mode as string) !== 'title') return;
+    const has = Object.values(s).filter(Boolean) as SaveState[];
+    const last = has.sort((a, b) => b.when - a.when)[0];
+    const el = h('div', 'titlep', [
+      h('div', 'tw', [
+        h('small', '', 'Deezil Greezil Entertainment presents'),
+        h('h1', '', 'The Unbound'),
+        h('h2', '', 'Northbound'),
+        h('p', 'tag', 'Freedom is worth surviving for.'),
+      ]),
+      h('div', 'tm', [
+        last ? btn('Continue', () => this.start(() => G.ch.load(last)), 'big') : null,
+        btn(last ? 'New game' : 'Begin', () => this.difficulty(), last ? '' : 'big'),
+        last ? btn('Load', () => this.saves('load')) : null,
+        btn('Settings', () => this.settings()),
+        btn('About this story', () =>
+          this.reader(
+            HISTORY.about.t,
+            'Read this first',
+            HISTORY.about.b +
+              '\n\nThis is a horror game for adults. It shows violence, blood and the machinery of slavery. It does not use slurs. Blood can be reduced in Settings.\n\nChapter One: The Breaking. About twenty minutes.',
+          ),
+        ),
+        btn('Credits', () => this.credits()),
+      ]),
+      h('p', 'ver', 'Chapter One, version ' + __VER__),
+    ]);
+    this.stack = [];
+    this.push('title', el, () => {});
+  }
+  private start(f: () => void) {
+    sound.unlock();
+    this.goFull();
+    this.stack = [];
+    this.menu.replaceChildren();
+    this.menu.className = 'menu';
+    this.open = '';
+    bus.emit('fade', { to: 0, d: 0 });
+    setTimeout(() => {
+      f();
+      G.input.ui = G.mode !== 'play';
+      if (G.mode === 'play') {
+        bus.emit('fade', { to: 1, d: 1.2 });
+        G.input.lock();
+        G.touch.show(G.input.device === 'touch');
+      }
+    }, 60);
+  }
+  goFull() {
+    if (G.input.device !== 'touch') return;
+    try {
+      const e: any = document.documentElement;
+      (e.requestFullscreen || e.webkitRequestFullscreen)
+        ?.call(e)
+        ?.then?.(() => (screen.orientation as any)?.lock?.('landscape')?.catch?.(() => {}))
+        ?.catch?.(() => {});
+    } catch {
+      /* iPhone Safari has no page fullscreen */
+    }
+  }
+  private difficulty() {
+    const D: [string, any, string][] = [
+      ['A story to walk through', 'story', 'Enemies are fewer and softer. Supplies are plentiful.'],
+      ['As intended', 'standard', 'Every cartridge matters. Running is often right.'],
+      ['Harrowing', 'harrowing', 'More of them, sharper senses, less of everything.'],
+    ];
+    this.push(
+      'small',
+      this.page(
+        'How hard should it be?',
+        D.map(([t, k, d]) =>
+          h('button', 'btn opt', [h('b', '', t), h('span', '', d)], {
+            onclick: () => {
+              settings.difficulty = k;
+              saveSettings();
+              this.start(() => G.ch.newGame());
+            },
+          }),
+        ),
+      ),
+      () => this.pop(),
+    );
+  }
+  pause() {
+    if (G.mode !== 'play') return;
+    G.mode = 'pause';
+    const el = h('div', 'page pausep', [
+      h('header', '', [h('h3', '', 'Paused')]),
+      h('section', '', [
+        h('p', 'now', G.ch.objective),
+        btn('Return', () => this.resume(), 'big'),
+        btn('Satchel', () => this.satchel()),
+        btn('Journal', () => this.journal()),
+        btn('Map', () => this.map()),
+        btn('Save', () => this.saves('save')),
+        btn('Load', () => this.saves('load')),
+        btn('Settings', () => this.settings()),
+        btn('Controls', () => this.controls()),
+        btn('Quit to title', () =>
+          this.ask('Leave for the title? Progress since the last save will be lost.', () => {
+            bus.emit('quit');
+          }),
+        ),
+      ]),
+    ]);
+    this.push('pause', el, () => this.resume());
+    sound.mute(false);
+  }
+  resume() {
+    G.mode = 'play';
+    this.close();
+  }
+  private paused(f: () => void) {
+    if (G.mode === 'play') G.mode = 'pause';
+    f();
+  }
+  private fin = () => {
+    if (this.stack.length > 1) this.pop();
+    else this.resume();
+  };
+  ask(t: string, yes: () => void) {
+    this.push(
+      'small',
+      h('div', 'page ask', [
+        h('section', '', [h('p', '', t), h('div', 'row', [btn('Yes', yes), btn('No', () => this.pop(), 'big')])]),
+      ]),
+      () => this.pop(),
+    );
+  }
+  reader(t: string, by: string, b: string) {
+    const was = G.mode;
+    if (was === 'play') G.mode = 'pause';
+    sound.play('paper', { v: 0.8 });
+    this.push(
+      'read',
+      h('div', 'page paper', [
+        h('header', '', [h('h3', '', t), h('em', '', by), btn('Close', () => this.back(), 'x')]),
+        h(
+          'section',
+          '',
+          b.split('\n\n').map((p) =>
+            h(
+              'p',
+              '',
+              p.split('\n').flatMap((l, i) => (i ? [h('br'), l] : [l])),
+            ),
+          ),
+        ),
+      ]),
+      () => {
+        this.fin();
+      },
+    );
+  }
+  private saves(mode: 'save' | 'load') {
+    save.list().then((s) => {
+      const calm = G.pursuit?.level < 3;
+      const rows = save.SLOTS.map((k, i) => {
+        const v = s[k] as SaveState | null;
+        const lab = i ? 'Slot ' + i : 'Checkpoint';
+        const dis = mode === 'save' ? k === 'auto' || !calm : !v;
+        return h(
+          'button',
+          'btn opt',
+          [
+            h('b', '', lab),
+            h(
+              'span',
+              '',
+              v
+                ? `${STAGE[v.stage]}. ${Math.round(v.p.hp)} health. ${new Date(v.when).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+                : 'Empty',
+            ),
+          ],
+          {
+            ...(dis ? { disabled: '' } : {}),
+            onclick: async () => {
+              if (mode === 'save') {
+                await G.ch.checkpoint(k);
+                this.pop();
+              } else if (v) this.start(() => G.ch.load(v));
+            },
+          },
+        );
+      });
+      this.push(
+        'small',
+        this.page(mode === 'save' ? 'Save' : 'Load', [
+          mode === 'save' && !calm ? h('p', '', 'Not while they are looking for you.') : null,
+          ...rows,
+        ]),
+        () => this.pop(),
+      );
+    });
+  }
+  controls() {
+    const t = G.input.device === 'touch';
+    const L = (a: Act) => G.input.label(a);
+    const rows: [string, string][] = t
+      ? [
+          ['Left thumb', 'Move. Push past the ring to sprint.'],
+          ['Right side, drag', 'Look around'],
+          ['Hammer', 'Strike or fire'],
+          ['Crosshair', 'Aim (guns)'],
+          ['Curved arrow', 'Dodge, or vault when facing a low fence'],
+          ['Hand', 'Use, pick up, break free'],
+          ['Chevron', 'Crouch'],
+          ['Double tap, right side', 'Swap shoulder'],
+        ]
+      : [
+          [G.input.device === 'pad' ? 'Left stick' : 'W A S D', 'Move'],
+          [L('sprint'), 'Sprint'],
+          [L('crouch'), 'Crouch'],
+          [L('dodge'), 'Dodge, or vault a low fence'],
+          [L('fire'), 'Strike or fire'],
+          [L('aim'), 'Aim'],
+          [L('melee'), 'Hammer strike'],
+          ['Heavy: ' + L('heavy'), 'Heavy blow'],
+          [L('reload'), 'Reload'],
+          [L('heal'), 'Treat wounds'],
+          [L('interact'), 'Use, pick up, break free'],
+          [L('lure'), 'Strike iron to lure'],
+          [L('lantern'), 'Lantern'],
+          [L('shoulder'), 'Swap shoulder'],
+          [L('command'), 'Dinah: wait or follow'],
+          [L('inventory'), 'Satchel'],
+        ];
+    this.push(
+      'small',
+      this.page('Controls', [
+        h(
+          'dl',
+          'keys',
+          rows.flatMap(([a, b]) => [h('dt', '', a), h('dd', '', b)]),
+        ),
+      ]),
+      () => this.pop(),
+    );
+  }
+  settings(tab = 0) {
+    const S = settings as any;
+    const row = (t: string, c: HTMLElement, note = '') =>
+      h('label', 'srow', [h('span', '', [t, note ? h('small', '', note) : null]), c]);
+    const rng = (k: string, a: number, b: number, st: number) => {
+      const o = h('output', '', String(Math.round(S[k] * 100) / 100));
+      const i = h('input', '', [], {
+        type: 'range',
+        min: a,
+        max: b,
+        step: st,
+        value: S[k],
+        oninput: (e: any) => {
+          S[k] = +e.target.value;
+          o.textContent = String(S[k]);
+          saveSettings();
+        },
+      });
+      return h('div', 'rng', [i, o]);
+    };
+    const sw = (k: string) => {
+      const b = btn(
+        S[k] ? 'On' : 'Off',
+        () => {
+          S[k] = !S[k];
+          b.textContent = S[k] ? 'On' : 'Off';
+          b.classList.toggle('on', S[k]);
+          saveSettings();
+        },
+        'sw' + (S[k] ? ' on' : ''),
+      );
+      return b;
+    };
+    const sel = (k: string, o: [string, string][]) => {
+      const w = h('div', 'seg');
+      const draw = () =>
+        w.replaceChildren(
+          ...o.map(([v, t]) =>
+            btn(
+              t,
+              () => {
+                S[k] = v;
+                saveSettings();
+                draw();
+              },
+              'tab' + (S[k] === v ? ' on' : ''),
+            ),
+          ),
+        );
+      draw();
+      return w;
+    };
+    const pages: [string, () => Kid[]][] = [
+      [
+        'Picture',
+        () => [
+          row(
+            'Detail',
+            sel('quality', [
+              ['auto', 'Auto'],
+              ['low', 'Low'],
+              ['medium', 'Medium'],
+              ['high', 'High'],
+            ]),
+            'Auto lowers sharpness to protect frame rate. Changes apply after a reload.',
+          ),
+          row('Brightness', rng('brightness', 0.6, 1.8, 0.05)),
+          row('Field of view', rng('fov', 50, 85, 1)),
+          row('Camera shake', rng('shake', 0, 1, 0.1)),
+          row('Blood', sw('gore')),
+        ],
+      ],
+      [
+        'Sound',
+        () => [
+          row('Everything', rng('master', 0, 1, 0.05)),
+          row('Music', rng('music', 0, 1, 0.05)),
+          row('Effects', rng('sfx', 0, 1, 0.05)),
+          row('Rain and night', rng('ambience', 0, 1, 0.05)),
+        ],
+      ],
+      [
+        'Play',
+        () => [
+          row(
+            'Difficulty',
+            sel('difficulty', [
+              ['story', 'Story'],
+              ['standard', 'Intended'],
+              ['harrowing', 'Harrowing'],
+            ]),
+          ),
+          row('Look speed', rng('sens', 0.2, 3, 0.05)),
+          row('Touch look speed', rng('touchSens', 0.3, 2.5, 0.05)),
+          row('Invert up and down', sw('invertY')),
+          row('Aim help', rng('aimAssist', 0, 1, 0.05)),
+          row('Hold to aim', sw('holdAim')),
+          row('Vibration', sw('vibration')),
+          row('Touch button size', rng('touchScale', 0.7, 1.4, 0.05)),
+          row('Left-handed touch', sw('leftHanded')),
+        ],
+      ],
+      [
+        'Access',
+        () => [
+          row('Subtitles', sw('subtitles')),
+          row('Text size', rng('textSize', 0.85, 1.6, 0.05)),
+          row('High contrast', sw('contrast')),
+          row('Simplified navigation', sw('simpleNav'), 'Shows where you are on the map and points to the objective.'),
+          btn('Put everything back', () => {
+            resetSettings();
+            this.settings(tab);
+          }),
+        ],
+      ],
+      [
+        'Keys',
+        () => [
+          h(
+            'div',
+            'binds',
+            Object.keys(defaultBinds).flatMap((k) => {
+              const b = btn(keyName(S.binds[k]), () => {
+                b.textContent = 'Press a key';
+                G.input.capture = (c) => {
+                  if (c !== 'Escape') {
+                    for (const q in S.binds) if (S.binds[q] === c) S.binds[q] = S.binds[k];
+                    S.binds[k] = c;
+                    saveSettings();
+                  }
+                  this.settings(tab);
+                };
+              });
+              return [
+                h(
+                  'span',
+                  '',
+                  ({ lure: 'Strike iron', command: 'Dinah: wait or follow', melee: 'Hammer strike', heavy: 'Heavy blow' } as any)[
+                    k
+                  ] || k.replace('slot', 'Quick slot ').replace(/^./, (c) => c.toUpperCase()),
+                ),
+                b,
+              ];
+            }),
+          ),
+        ],
+      ],
+    ];
+    const el = this.page(
+      'Settings',
+      pages[tab][1](),
+      'wide',
+      pages.map(([t], i) => [t, () => this.settings(i), i === tab]),
+    );
+    this.open === 'settings' ? this.swap('settings', el, () => this.pop()) : this.push('settings', el, () => this.pop());
+  }
+  credits() {
+    this.push(
+      'read',
+      this.page(
+        'Credits',
+        [
+          h('p', '', 'The Unbound: Northbound. Created by Deezil Greezil. A Deezil Greezil Entertainment production.'),
+          h(
+            'p',
+            '',
+            'Characters, story, buildings, weapons, machinery, music, the plantation bell and most movement were made for this game. Human body base from MakeHuman, some movement from the Quaternius Universal Animation Library, surface photographs from Poly Haven, and many sounds from OpenGameArt contributors, all released to the public domain (CC0). Type set in IM Fell by Igino Marini (SIL Open Font License). Built with three.js.',
+          ),
+          h('p', '', 'The full list of sources and licences is in the project repository.'),
+        ],
+        'paper',
+      ),
+      () => this.pop(),
+    );
+  }
+  // satchel
+  satchel(sel = this.invSel) {
+    this.paused(() => {
+      this.invSel = clamp(sel, 0, Math.max(0, G.inv.s.slots.length - 1));
+      const s = G.inv.s;
+      const cells: HTMLElement[] = [];
+      for (let i = 0; i < s.size; i++) {
+        const q = s.slots[i];
+        cells.push(
+          h(
+            'button',
+            'cell' + (i === this.invSel && q ? ' on' : '') + (q ? '' : ' none'),
+            q
+              ? [
+                  h('img', '', [], { src: this.icons.url[q.id], alt: ITEMS[q.id].name }),
+                  q.n > 1 ? h('i', '', String(q.n)) : null,
+                  s.quick.includes(q.id) ? h('u', '', String(s.quick.indexOf(q.id) + 1)) : null,
+                ]
+              : [],
+            {
+              onclick: () => {
+                if (q) this.satchel(i);
+              },
+              'aria-label': q ? ITEMS[q.id].name : 'Empty pocket',
+            },
+          ),
+        );
+      }
+      const it = s.slots[this.invSel],
+        d = it && ITEMS[it.id];
+      const c = h('canvas', 'spin') as HTMLCanvasElement;
+      const acts: Kid[] = [];
+      if (d) {
+        if (d.cat === 'weapon') {
+          acts.push(
+            btn(s.equip === it.id ? 'In hand' : 'Take in hand', () => {
+              G.player.equip(it.id);
+              this.satchel();
+            }),
+          );
+          for (let k = 0; k < 4; k++)
+            acts.push(
+              btn(
+                String(k + 1),
+                () => {
+                  const j = s.quick.indexOf(it.id);
+                  if (j >= 0) s.quick[j] = s.quick[k];
+                  s.quick[k] = it.id;
+                  this.satchel();
+                },
+                'q' + (s.quick[k] === it.id ? ' on' : ''),
+              ),
+            );
+        }
+        if (d.heal)
+          acts.push(
+            btn(d.cat === 'food' ? 'Eat' : 'Use', () => {
+              this.resume();
+              G.player.startHeal(it.id);
+            }),
+          );
+        if (it.id !== 'hammer')
+          acts.push(
+            btn('Leave it here', () => {
+              const o = G.inv.drop(this.invSel);
+              if (o)
+                G.use.item(
+                  'drop' + Date.now(),
+                  o.id,
+                  o.n,
+                  G.player.pos.x + Math.sin(G.player.yaw) * 0.6,
+                  G.player.pos.y,
+                  G.player.pos.z + Math.cos(G.player.yaw) * 0.6,
+                  true,
+                );
+              this.satchel();
+            }),
+          );
+      }
+      const quest = s.quest.map((q) => h('span', 'qi', [h('img', '', [], { src: this.icons.url[q] }), ITEMS[q].name]));
+      const craft = RECIPES.filter((r) => r.at === 'field').map((r) => this.recipe(r, () => this.satchel()));
+      const el = this.page(
+        'Satchel',
+        [
+          h('div', 'inv', [
+            h('div', 'left', [
+              h('div', 'grid', cells as any),
+              h('div', 'row', [
+                btn('Tidy', () => {
+                  G.inv.sort();
+                  this.satchel(0);
+                }),
+                h('span', 'dimt', `${s.slots.length} of ${s.size} pockets`),
+              ]),
+              quest.length ? h('div', 'quest', [h('small', '', 'Kept close'), ...quest]) : null,
+              h('div', 'crafts', [h('small', '', 'By hand'), ...craft]),
+            ]),
+            h(
+              'div',
+              'right',
+              d
+                ? [c, h('h4', '', d.name), d.id in WEAPONS ? this.stats(d.id) : null, h('p', '', d.desc), h('div', 'row', acts)]
+                : [h('p', '', 'Empty.')],
+            ),
+          ]),
+        ],
+        'wide',
+        this.tabs('Satchel'),
+      );
+      this.show('satchel', el);
+      if (d) {
+        this.spinC = c;
+        this.spinId = it.id;
+      }
+    });
+  }
+  private stats(id: string) {
+    const w = WEAPONS[id];
+    const b = (t: string, v: number) =>
+      h('div', 'stat', [h('span', '', t), h('div', '', [Object.assign(h('i'), { style: `width:${clamp(v) * 100}%` })])]);
+    return h('div', 'stats', [
+      b('Harm', (w.dmg * (w.pellets || 1)) / 135),
+      b('Reach', w.kind === 'gun' ? w.range / 45 : w.range / 8),
+      b('Aim', w.accuracy),
+      b('Quiet', 1 - w.noise / 70),
+      b('Stagger', (w.stagger * (w.pellets || 1)) / 110),
+      w.wear ? b('Condition', (G.inv.s.dur[id] ?? 100) / 100) : b('Speed', w.kind === 'gun' ? 0.42 / w.rate : w.rate / 1.4),
+    ]);
+  }
+  private recipe(r: any, again: () => void) {
+    const own = r.once && G.inv.up(r.id);
+    const need = Object.entries(r.need)
+      .map(([k, v]) => `${v} ${ITEMS[k].name.toLowerCase()} (${G.inv.count(k)})`)
+      .join(', ');
+    return h(
+      'button',
+      'btn opt' + (own ? ' own' : ''),
+      [h('b', '', r.name + (own ? ': done' : '')), h('span', '', `${r.desc} ${own ? '' : 'Needs ' + need + '.'}`)],
+      {
+        ...(G.inv.can(r) ? {} : { disabled: '' }),
+        onclick: () => {
+          if (G.inv.craft(r.id)) {
+            sound.play(r.at === 'forge' ? 'anvil' : 'cloth', { v: 0.8 });
+            this.toast(r.name);
+          } else this.toast('No room in the satchel.');
+          again();
+        },
+      },
+    );
+  }
+  private tabs(cur: string): [string, () => void, boolean][] {
+    return [
+      ['Satchel', () => this.satchel(), cur === 'Satchel'],
+      ['Journal', () => this.journal(), cur === 'Journal'],
+      ['Map', () => this.map(), cur === 'Map'],
+    ];
+  }
+  private show(n: string, el: HTMLElement) {
+    this.spinC = null;
+    if (['satchel', 'journal', 'map', 'forge', 'barter'].includes(this.open)) this.swap(n, el, this.fin);
+    else this.push(n, el, this.fin);
+  }
+  journal(tab = 0) {
+    this.paused(() => {
+      const docs = G.inv.s.docs;
+      const T: [string, () => Kid[]][] = [
+        [
+          'Now',
+          () => [
+            h('p', 'now', G.ch.objective || 'Survive.'),
+            ...(G.ch.flags.dinah
+              ? [
+                  h(
+                    'p',
+                    '',
+                    G.ch.flags.dinah === 'with'
+                      ? 'Dinah is with me.'
+                      : G.ch.flags.dinah === 'ahead'
+                        ? 'Dinah went ahead. She will wait at the hush harbor.'
+                        : 'I left Dinah where I found her.',
+                  ),
+                ]
+              : G.ch.flags.heardDinah
+                ? [h('p', '', 'Dinah is locked in the smokehouse. The key hangs in Crewe\u2019s house.')]
+                : []),
+            h('p', '', 'Abigail. Samuel. Three weeks gone.'),
+          ],
+        ],
+        [
+          'Papers',
+          () => {
+            const l = docs.filter((d) => !d.startsWith('h:') && DOCS[d]);
+            return l.length
+              ? l.map((d) =>
+                  h('button', 'btn opt', [h('b', '', DOCS[d].t), h('span', '', DOCS[d].by)], {
+                    onclick: () => this.reader(DOCS[d].t, DOCS[d].by, DOCS[d].b),
+                  }),
+                )
+              : [h('p', '', 'Nothing yet.')];
+          },
+        ],
+        [
+          'The record',
+          () => {
+            const l = ['about', ...docs.filter((d) => d.startsWith('h:')).map((d) => d.slice(2))];
+            return [
+              h('p', 'dimt', 'What is true, as far as the record goes. Everything else here is invented.'),
+              ...l.map((d) => h('details', '', [h('summary', '', HISTORY[d].t), h('p', '', HISTORY[d].b)])),
+            ];
+          },
+        ],
+      ];
+      this.show(
+        'journal',
+        this.page(
+          'Journal',
+          [
+            h(
+              'div',
+              'seg',
+              T.map(([t], i) => btn(t, () => this.journal(i), 'tab' + (i === tab ? ' on' : ''))),
+            ),
+            ...T[tab][1](),
+          ],
+          'wide paper',
+          this.tabs('Journal'),
+        ),
+      );
+    });
+  }
+  map(k = sheetNow()) {
+    this.paused(() => {
+      const c = h('canvas', 'mapc') as HTMLCanvasElement;
+      const names = ['Harrow Hall', 'Cotton and wood', 'Gin and water'];
+      this.show(
+        'map',
+        this.page(
+          'Map',
+          [
+            h('div', 'seg', [
+              ...names.map((n, i) => btn(n, () => this.map(i), 'tab' + (i === k ? ' on' : ''))),
+              h('span', 'dimt', nearText()),
+            ]),
+            c,
+          ],
+          'wide paper mapp',
+          this.tabs('Map'),
+        ),
+      );
+      requestAnimationFrame(() => drawMap(c, k));
+    });
+  }
+  forge() {
+    this.paused(() => {
+      this.show(
+        'forge',
+        this.page(
+          'At the anvil',
+          [
+            h(
+              'p',
+              'dimt',
+              `Iron ${G.inv.count('iron')}. Lead ${G.inv.count('lead')}. Powder ${G.inv.count('powder')}. Leather ${G.inv.count('leather')}. Hammer condition ${Math.round(G.inv.s.dur.hammer)}.`,
+            ),
+            ...RECIPES.map((r) => this.recipe(r, () => this.forge())),
+          ],
+          'wide',
+        ),
+      );
+    });
+  }
+  celestine() {
+    this.paused(() => {
+      const B: [string, Record<string, number>, [string, number]][] = [
+        ['Pine salve', { silver: 1 }, ['salve', 1]],
+        ['Pistol cartridges', { silver: 1 }, ['ball', 6]],
+        ['Shot charges', { silver: 1 }, ['shell', 4]],
+        ['Harness leather', { silver: 1 }, ['leather', 1]],
+        ['Iron scrap', { yarrow: 1 }, ['iron', 2]],
+        ['Ash cake', { yarrow: 1 }, ['bread', 1]],
+      ];
+      const rows = B.map(([t, need, give]) => {
+        const k = Object.keys(need)[0];
+        return h(
+          'button',
+          'btn opt',
+          [
+            h('b', '', t + (give[1] > 1 ? ' \u00d7' + give[1] : '')),
+            h('span', '', `For ${need[k]} ${ITEMS[k].name.toLowerCase()}. You have ${G.inv.count(k)}.`),
+          ],
+          {
+            ...(G.inv.has(k, need[k]) ? {} : { disabled: '' }),
+            onclick: () => {
+              G.inv.take(k, need[k]);
+              const left = G.inv.add(give[0], give[1]);
+              if (left === give[1]) {
+                G.inv.add(k, need[k]);
+                this.toast('No room in the satchel.');
+              } else sound.play('pick', { v: 0.7 });
+              this.celestine();
+            },
+          },
+        );
+      });
+      this.show(
+        'barter',
+        this.page(
+          'Celestine Baptiste',
+          [
+            h(
+              'p',
+              '',
+              '\u201cI don\u2019t sell. I\u2019ll trade you silver for what I can spare, because I know who\u2019ll need the silver. Mend what you need to. When you\u2019re ready, tell me, and I\u2019ll tell you what I know.\u201d',
+            ),
+            btn(
+              '\u201cI\u2019m ready. Tell me.\u201d',
+              () => {
+                this.resume();
+                G.ch.finale();
+              },
+              'big',
+            ),
+            h('div', 'two', rows),
+          ],
+          'wide',
+        ),
+      );
+    });
+  }
+  dinah() {
+    this.choice('Dinah is waiting for an answer.', [
+      [
+        '\u201cTogether.\u201d',
+        'She comes with you. She can turn the crank while you keep them off her.',
+        () => this.setDinah('with'),
+      ],
+      [
+        '\u201cGo quick. I\u2019ll meet you at the hush harbor.\u201d',
+        'She slips away alone, and leaves what she finds under the pot.',
+        () => this.setDinah('ahead'),
+      ],
+      [
+        '\u201cStay hid. I can\u2019t look after anyone.\u201d',
+        'She will not beg. You will do the rest without her.',
+        () => this.setDinah('left'),
+      ],
+    ]);
+  }
+  private setDinah(k: string) {
+    const F = G.ch.flags,
+      d = G.ch.dinah!;
+    F.dinah = k;
+    if (k === 'with') {
+      d.follow();
+      G.ch.say('Dinah', 'Good. Don\u2019t walk so loud.');
+      bus.emit(
+        'tip',
+        G.input.device === 'touch'
+          ? 'Dinah keeps low when you do.'
+          : `Dinah keeps low when you do. [${G.input.label('command')}] asks her to wait or follow.`,
+      );
+    } else if (k === 'ahead') {
+      G.ch.say('Dinah', 'Don\u2019t be long.');
+      d.walk(-40, 40, true, () => {
+        d.put(0, -300, 0);
+        d.dispose();
+      });
+      G.npcs.splice(G.npcs.indexOf(d), 1, d);
+    } else {
+      G.ch.say('Dinah', 'I didn\u2019t ask you to look after me. I asked you which way.');
+      d.idle = 'idle';
+    }
+    if (!G.inv.s.docs.includes('lots') && G.inv.has('lotbook')) G.inv.s.docs.push('lots');
+    if (G.ch.stage === 'yard') G.ch.goal('Reach the north gate.', { x: 0, z: 29 });
+    G.ch.checkpoint();
+  }
+  choice(t: string, o: [string, string, () => void][]) {
+    G.mode = 'pause';
+    this.choiceOpen = true;
+    this.push(
+      'choice',
+      h('div', 'page choicep', [
+        h('section', '', [
+          h('p', '', t),
+          ...o.map(([a, b, f]) =>
+            h('button', 'btn opt', [h('b', '', a), h('span', '', b)], {
+              onclick: () => {
+                this.choiceOpen = false;
+                this.resume();
+                f();
+              },
+            }),
+          ),
+        ]),
+      ]),
+      () => {},
+    );
+  }
+  dead() {
+    if (G.player.alive) return;
+    G.mode = 'dead';
+    const l = [
+      'They will say he ran. They will be right.',
+      'The rain goes on without him.',
+      'Somewhere north, a lamp stays lit a little longer.',
+      'Nobody rings the bell for him.',
+    ];
+    this.stack = [];
+    this.push(
+      'deadm',
+      h('div', 'deadp', [
+        h('h2', '', 'Isaiah is dead'),
+        h('p', '', l[(Math.random() * l.length) | 0]),
+        btn('Get up', () => this.start(() => G.ch.retry()), 'big'),
+        btn('Load', () => this.saves('load')),
+        btn('Quit to title', () => bus.emit('quit')),
+      ]),
+      () => {},
+    );
+  }
+  ending() {
+    const s = G.stats,
+      F = G.ch.flags,
+      m = Math.floor(s.time / 60),
+      D = F.dinah;
+    const row = (a: string, b: string) => [h('dt', '', a), h('dd', '', b)];
+    const el = h('div', 'page endp', [
+      h('header', '', [h('h3', '', 'Chapter One: The Breaking')]),
+      h('section', '', [
+        h(
+          'p',
+          'now',
+          D === 'with' || D === 'ahead'
+            ? F.book
+              ? 'Dinah is copying sixty names by lamplight.'
+              : 'Dinah is walking to Mobile.'
+            : F.heardDinah || F.smoke
+              ? 'Someone has been sent back for Dinah. Nobody has heard yet.'
+              : 'You never learned who was in the smokehouse.',
+        ),
+        h('dl', 'keys', [
+          ...row('Time', `${m} min`),
+          ...row('Put down', String(s.kills)),
+          ...row('Times hunted', String(s.alerts)),
+          ...row('Shots that told', s.shots ? Math.round((s.hits / s.shots) * 100) + '%' : 'none fired'),
+          ...row('Deaths', String(s.deaths)),
+          ...row('Papers found', `${G.inv.s.docs.filter((d) => !d.startsWith('h:')).length} of ${Object.keys(DOCS).length}`),
+        ]),
+        h('p', 'dimt', 'Isaiah\u2019s story continues in Chapter Two: The Hunt. It is not made yet.'),
+        h(
+          'p',
+          'dimt',
+          'Abigail and Samuel are fictional. Something over a million people were sold away in the domestic slave trade, and most families never found each other again.',
+        ),
+        btn('Return to the title', () => bus.emit('quit'), 'big'),
+        btn('Journal', () => this.journal(2)),
+      ]),
+    ]);
+    this.stack = [];
+    this.push('end', el, () => {});
+  }
+  /** gamepad and keyboard focus for menus */
+  nav(dt: number) {
+    if (this.spinC && this.spinId) {
+      this.spinT += dt;
+      if (((this.spinT * 30) | 0) % 2 === 0) this.icons.shot(this.spinId, this.spinC, this.spinT * 0.8, 0.12);
+    }
+    if (!this.open) return;
+    const H = G.input.hit;
+    if (H.has('back') && this.open !== 'title') {
+      this.back();
+      return;
+    }
+    if (
+      (this.open === 'satchel' && H.has('inventory')) ||
+      (this.open === 'map' && H.has('map')) ||
+      (this.open === 'journal' && H.has('journal'))
+    ) {
+      this.back();
+      return;
+    }
+    const dir = H.has('up') ? [0, -1] : H.has('down') ? [0, 1] : H.has('left') ? [-1, 0] : H.has('right') ? [1, 0] : null;
+    const cur = document.activeElement as HTMLElement;
+    if (H.has('ok') && G.input.device === 'pad') {
+      cur?.click?.();
+      return;
+    }
+    if (!dir) return;
+    if (cur?.tagName === 'INPUT' && dir[0]) {
+      const i = cur as HTMLInputElement;
+      i.value = String(+i.value + dir[0] * +i.step);
+      i.dispatchEvent(new Event('input'));
+      return;
+    }
+    const all = Array.from(this.menu.querySelectorAll('button:not([disabled]),input,summary')) as HTMLElement[];
+    if (!all.length) return;
+    if (!all.includes(cur)) {
+      all[0].focus();
+      return;
+    }
+    const a = cur.getBoundingClientRect();
+    let best: HTMLElement | null = null,
+      bs = 1e9;
+    for (const e of all) {
+      if (e === cur) continue;
+      const b = e.getBoundingClientRect();
+      const dx = b.left + b.width / 2 - a.left - a.width / 2,
+        dy = b.top + b.height / 2 - a.top - a.height / 2;
+      const al = dx * dir[0] + dy * dir[1],
+        ac = Math.abs(dx * dir[1]) + Math.abs(dy * dir[0]);
+      if (al < 4) continue;
+      const s = al + ac * 2.2;
+      if (s < bs) {
+        bs = s;
+        best = e;
+      }
+    }
+    best?.focus();
+    best?.scrollIntoView({ block: 'nearest' });
+  }
+}
+const later0 = (f: () => void) => setTimeout(f, 30);
+declare const __VER__: string;

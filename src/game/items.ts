@@ -1,0 +1,303 @@
+export type Cat = 'weapon' | 'ammo' | 'medicine' | 'food' | 'material' | 'valuable' | 'quest';
+export interface Item {
+  id: string;
+  name: string;
+  cat: Cat;
+  max: number;
+  desc: string;
+  model?: [string, string, number];
+  heal?: number;
+  stop?: boolean;
+  quest?: boolean;
+}
+const I = (id: string, name: string, cat: Cat, max: number, desc: string, o: Partial<Item> = {}): Item => ({
+  id,
+  name,
+  cat,
+  max,
+  desc,
+  ...o,
+});
+export const ITEMS: Record<string, Item> = Object.fromEntries(
+  [
+    I(
+      'hammer',
+      'Forge hammer',
+      'weapon',
+      1,
+      'Four pounds of steel on a hickory haft worn to the shape of one hand. It never belonged to the smithy. Isaiah made it.',
+      { model: ['tools', 'hammer', 1.6] },
+    ),
+    I('knife', 'Bowie knife', 'weapon', 1, 'Quick and quiet. Cuts loose a grab without a struggle.', {
+      model: ['guns', 'bowie', 1.4],
+    }),
+    I('hatchet', 'Hatchet', 'weapon', 1, 'Bites deeper than the hammer, but the head will not hold for long.', {
+      model: ['tools', 'hatchet', 1.5],
+    }),
+    I(
+      'revolver',
+      'Navy revolver',
+      'weapon',
+      1,
+      'A six-shot .36 percussion revolver, 1851 pattern. The overseer kept it clean. That was the only thing he kept clean.',
+      { model: ['guns', 'revolver', 1.3] },
+    ),
+    I('shotgun', 'Double-barrel shotgun', 'weapon', 1, 'Two barrels, two caps, two chances.', {
+      model: ['guns', 'shotgun', 0.42],
+    }),
+    I('ball', 'Pistol cartridges', 'ammo', 24, 'Paper cartridges of ball and black powder for the revolver, with caps.', {
+      model: ['guns', 'pouch', 2.2],
+    }),
+    I('shell', 'Shot charges', 'ammo', 12, 'Buckshot, wad and powder, measured out for the shotgun.', {
+      model: ['guns', 'pouch', 2.2],
+    }),
+    I(
+      'salve',
+      'Pine salve and binding',
+      'medicine',
+      3,
+      'Pine resin, yarrow and clean cloth. Closes a wound and stops the bleeding.',
+      { heal: 45, stop: true, model: ['guns', 'medicine', 2.2] },
+    ),
+    I('cloth', 'Clean cloth', 'medicine', 6, 'Torn homespun. Stops bleeding in a pinch. Better with yarrow.', {
+      heal: 10,
+      stop: true,
+      model: ['props', 'basket', 1],
+    }),
+    I(
+      'bread',
+      'Ash cake',
+      'food',
+      4,
+      'Cornmeal baked in the coals, wrapped in a cabbage leaf. Someone gave up their own supper for this.',
+      { heal: 18, model: ['props', 'basket', 1.1] },
+    ),
+    I('yarrow', 'Yarrow', 'material', 6, 'Grows at the field edges. The older women use it to stop blood.', {
+      model: ['props', 'basket', 1],
+    }),
+    I('iron', 'Iron scrap', 'material', 12, 'Nails, a broken hinge, links of chain. Everything is something else, given heat.', {
+      model: ['works', 'shackles', 1.2],
+    }),
+    I('powder', 'Black powder', 'material', 8, 'Keep it dry.', { model: ['guns', 'pouch', 2.2] }),
+    I('lead', 'Lead', 'material', 8, 'Soft, heavy, easily cast.', { model: ['guns', 'pouch', 2] }),
+    I('leather', 'Harness leather', 'material', 4, 'Cut from a plough harness.', { model: ['guns', 'pouch', 2.4] }),
+    I(
+      'silver',
+      'Silver button',
+      'valuable',
+      9,
+      'Stamped with a serpent eating its own tail around a barred gate. Good silver. Bad company.',
+      { model: ['guns', 'key', 1.6] },
+    ),
+    I('punch', 'Drift punch', 'quest', 1, 'A tapered steel pin, forged tonight. It will drive a hinge pin clean out.', {
+      quest: true,
+      model: ['guns', 'key', 1.6],
+    }),
+    I('gear', 'Drum gear', 'quest', 1, 'The missing wheel from the gate drum.', { quest: true, model: ['works', 'gear', 0.7] }),
+    I('smokekey', 'Smokehouse key', 'quest', 1, 'Tagged in the overseer\u2019s hand: SMOKE H.', {
+      quest: true,
+      model: ['guns', 'key', 1.6],
+    }),
+    I(
+      'lotbook',
+      'Overseer\u2019s lot book',
+      'quest',
+      1,
+      'Names, ages, prices, buyers. Proof, if anyone would look at it. Dinah wants it for the names.',
+      { quest: true, model: ['guns', 'paper', 1.4] },
+    ),
+  ].map((i) => [i.id, i]),
+);
+export interface Weapon {
+  id: string;
+  name: string;
+  kind: 'melee' | 'gun';
+  dmg: number;
+  heavy?: number;
+  range: number;
+  rate: number;
+  noise: number;
+  stagger: number;
+  wear?: number;
+  ammo?: string;
+  mag?: number;
+  reload?: number;
+  spread?: number;
+  pellets?: number;
+  kick?: number;
+  head: number;
+  grip: string;
+  model: [string, string];
+  accuracy: number;
+}
+export const WEAPONS: Record<string, Weapon> = {
+  hammer: {
+    id: 'hammer',
+    name: 'Forge hammer',
+    kind: 'melee',
+    dmg: 30,
+    heavy: 68,
+    range: 1.75,
+    rate: 1,
+    noise: 6,
+    stagger: 34,
+    wear: 1,
+    head: 1.25,
+    grip: 'haft',
+    model: ['tools', 'hammer'],
+    accuracy: 1,
+  },
+  knife: {
+    id: 'knife',
+    name: 'Bowie knife',
+    kind: 'melee',
+    dmg: 22,
+    heavy: 44,
+    range: 1.5,
+    rate: 1.4,
+    noise: 2.5,
+    stagger: 16,
+    wear: 0,
+    head: 1.5,
+    grip: 'pistol',
+    model: ['guns', 'bowie'],
+    accuracy: 1,
+  },
+  hatchet: {
+    id: 'hatchet',
+    name: 'Hatchet',
+    kind: 'melee',
+    dmg: 44,
+    heavy: 92,
+    range: 1.7,
+    rate: 1.05,
+    noise: 5,
+    stagger: 42,
+    wear: 6,
+    head: 1.4,
+    grip: 'haft',
+    model: ['tools', 'hatchet'],
+    accuracy: 1,
+  },
+  revolver: {
+    id: 'revolver',
+    name: 'Navy revolver',
+    kind: 'gun',
+    dmg: 34,
+    range: 45,
+    rate: 0.42,
+    noise: 55,
+    stagger: 22,
+    ammo: 'ball',
+    mag: 6,
+    reload: 1.95,
+    spread: 0.011,
+    kick: 0.045,
+    head: 2.7,
+    grip: 'pistol',
+    model: ['guns', 'revolver'],
+    accuracy: 0.8,
+  },
+  shotgun: {
+    id: 'shotgun',
+    name: 'Double-barrel shotgun',
+    kind: 'gun',
+    dmg: 15,
+    range: 24,
+    rate: 0.55,
+    noise: 70,
+    stagger: 12,
+    ammo: 'shell',
+    mag: 2,
+    reload: 2.5,
+    spread: 0.055,
+    pellets: 9,
+    kick: 0.11,
+    head: 1.5,
+    grip: 'long',
+    model: ['guns', 'shotgun'],
+    accuracy: 0.45,
+  },
+};
+export interface Recipe {
+  id: string;
+  name: string;
+  need: Record<string, number>;
+  give?: [string, number];
+  at: 'forge' | 'field';
+  act?: string;
+  desc: string;
+  once?: boolean;
+  req?: string;
+}
+export const RECIPES: Recipe[] = [
+  {
+    id: 'salve',
+    name: 'Pine salve and binding',
+    need: { cloth: 1, yarrow: 1 },
+    give: ['salve', 1],
+    at: 'field',
+    desc: 'Pound the yarrow, wrap the wound.',
+  },
+  {
+    id: 'balls',
+    name: 'Cast pistol cartridges',
+    need: { lead: 1, powder: 1 },
+    give: ['ball', 6],
+    at: 'forge',
+    desc: 'Six rounds for the revolver.',
+  },
+  {
+    id: 'shells',
+    name: 'Measure shot charges',
+    need: { lead: 1, powder: 1, cloth: 1 },
+    give: ['shell', 4],
+    at: 'forge',
+    desc: 'Four charges for the shotgun.',
+  },
+  {
+    id: 'repair',
+    name: 'Dress and reseat the hammer',
+    need: { iron: 1 },
+    at: 'forge',
+    act: 'repair',
+    desc: 'Restores the hammer\u2019s condition.',
+  },
+  {
+    id: 'reinforce',
+    name: 'Weld a steel face',
+    need: { iron: 3 },
+    at: 'forge',
+    act: 'reinforce',
+    desc: 'The hammer strikes a quarter harder and wears half as fast.',
+    once: true,
+  },
+  {
+    id: 'collar',
+    name: 'Iron-bound haft',
+    need: { iron: 2, leather: 1 },
+    at: 'forge',
+    act: 'collar',
+    desc: 'Heavy blows break an enemy\u2019s footing sooner.',
+    once: true,
+    req: 'reinforce',
+  },
+  {
+    id: 'trigger',
+    name: 'Stone the revolver\u2019s sear',
+    need: { iron: 2 },
+    at: 'forge',
+    act: 'trigger',
+    desc: 'A lighter trigger. Steadier shots.',
+    once: true,
+  },
+  {
+    id: 'satchel',
+    name: 'Stitch a second pocket',
+    need: { leather: 2 },
+    at: 'forge',
+    act: 'satchel',
+    desc: 'The satchel holds four more things.',
+    once: true,
+  },
+];
