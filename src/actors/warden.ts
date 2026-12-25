@@ -1,11 +1,13 @@
 import * as T from 'three';
 import { G, later } from '../game/ctx';
+import type { Player } from './player';
 import { Character } from './character';
 import { rayCapsule, type HitInfo } from './enemy';
 import { sound } from '../audio/audio';
 import { bus } from '../core/events';
 import { clamp, damp, dist2, rnd, turnTo, wrap, yawOf } from '../core/math';
 import { diff } from '../core/settings';
+import { ChainLine } from '../render/strike';
 const A = new T.Vector3(),
   B = new T.Vector3(),
   C = new T.Vector3();
@@ -15,13 +17,13 @@ interface Pod {
   alive: boolean;
   bone: string;
 }
-/** SILAS CREWE, THE WARDEN. Once the overseer of Harrow Hall, now grown into his own irons. Iron turns lead; the Root beneath does not. Bring him to his knees with his own weight, then break what is holding him together. */
+/** SILAS RUSK, THE WARDEN. Once the overseer of Harrow Hall, now grown into his own irons. Iron turns lead; the Root beneath does not. Bring him to his knees with his own weight, then break what is holding him together. */
 export class Warden {
   ch: Character;
   pos = new T.Vector3();
   yaw = 0;
   vel = new T.Vector3();
-  radius = 0.62;
+  radius = 0.7;
   alive = true;
   active = false;
   isBoss = true;
@@ -56,8 +58,10 @@ export class Warden {
   tellT = 0;
   tellRed = false;
   private turned = 0;
+  private line: ChainLine;
+  private reach = 0;
   constructor(x: number, z: number, yaw: number) {
-    this.ch = new Character('warden', G.scene, 1.12);
+    this.ch = new Character('warden', G.scene, 1.3);
     this.pos.set(x, G.world.floorAt(x, z), z);
     this.yaw = yaw;
     this.ch.ownMats();
@@ -75,7 +79,13 @@ export class Warden {
     add('spine_003', [-0.13, 0, -0.19], 1.35);
     add('upper_arm_L', [0.05, 0.1, 0.05], 1.45);
     add('spine_002', [0.03, 0.1, 0.13], 1.35);
-    this.lamp = G.world.lights.add(x, 1.5, z, 0xff4a18, 0, 6, { prio: 2, flicker: 0.4 });
+    this.lamp = G.world.lights.add(x, 1.5, z, 0xff8a48, 0, 9, { prio: 6, flicker: 0.15 });
+    // hot from the fire, so the eye can follow it
+    const hot = (w.mat as any).clone();
+    hot.emissive = new T.Color(1, 0.26, 0.04);
+    hot.emissiveIntensity = 1.5;
+    this.line = new ChainLine(G.scene, hot, 56);
+    this.line.scale = 3;
     this.ch.an.set('both', 'w_idle');
     this.place();
   }
@@ -150,6 +160,7 @@ export class Warden {
     return this.kneeling || this.phase === 3 ? 'pod' : hv ? 'head' : 'body';
   }
   update(dt: number) {
+    if (this.act !== 'lash') this.line.hide();
     if (!this.active) {
       this.ch.update(dt);
       return;
@@ -202,12 +213,19 @@ export class Warden {
               this.tell(1.12 / (spd * 0.95), true);
             }
             this.say('warden_grunt', 1);
+          } else if (this.phase >= 2 && d > 3 && d < 7.4 && Math.abs(ang) < 0.45 && this.lashes < 2 && rnd.next() < 0.6 && this.open(p)) {
+            this.lashes++;
+            this.begin('lash', 'w_lash', { rate: spd * 0.92 });
+            this.tell(0.95 / (spd * 0.92));
+            this.say('warden_grunt', 1);
+            sound.play('chain', { x: this.pos.x, y: 1.5, z: this.pos.z, v: 1 });
           } else if (
             d > 4 &&
             Math.abs(ang) < 0.5 &&
             (d > 5.5 || rnd.next() < 0.5) &&
             G.world.col.clear(this.pos.x, 1.2 + this.pos.y, this.pos.z, p.pos.x, 1.2 + this.pos.y, p.pos.z, 'sight') !== undefined
           ) {
+            this.lashes = 0;
             this.begin('wind', 'w_roar', { rate: 1.7 });
             this.tell(1.4, true);
             this.say('warden_roar', 1);
@@ -230,11 +248,81 @@ export class Warden {
           const r = this.phase >= 2 ? 3.35 : 2.85;
           if (d < r && Math.abs(ang) < 1.35) {
             this.marks |= 2;
+            const hp = p.hp;
             p.hit(24 * G.mercy, this.pos.x, this.pos.z, { heavy: true, bleed: 0.4, by: this });
+            // one that landed is enough; the second is for a man who slipped the first
+            if (p.hp < hp - 5) this.marks |= 4;
           }
           this.hitWorld(r);
         }
+        // from the second chain on, the arm that went out comes back
+        if (t > 1.24 && !(this.marks & 4)) {
+          this.marks |= 4;
+          if (d < 3.7 && rnd.next() < (this.phase >= 3 ? 0.7 : this.phase === 2 ? 0.45 : 0)) {
+            this.begin('back', 'w_back', { rate: spd * 0.95, fade: 14 });
+            this.tell(0.5 / (spd * 0.95));
+            break;
+          }
+        }
         this.fin(1.45 / agg);
+        break;
+      }
+      case 'back': {
+        const t = this.actT * spd * 0.95;
+        if (t < 0.36) this.yaw = turnTo(this.yaw, yawOf(dx, dz), 1.5 * dt);
+        if (this.mark(0, 0.4 / (spd * 0.95))) {
+          this.say('whoosh', 1);
+          sound.play('chain', { x: this.pos.x, y: 1.5, z: this.pos.z, v: 1, r: 1.1 });
+        }
+        if (t > 0.48 && t < 0.68 && !(this.marks & 2)) {
+          if (d < 3.2 && Math.abs(ang) < 1.35) {
+            this.marks |= 2;
+            p.hit(20 * G.mercy, this.pos.x, this.pos.z, { heavy: true, bleed: 0.3, by: this });
+          }
+          this.hitWorld(3.2);
+        }
+        this.fin(1.75 / agg);
+        break;
+      }
+      case 'lash': {
+        const r = spd * 0.92,
+          t = this.actT * r;
+        // he picks his line early; a step to the side beats it
+        if (t < 0.7) this.yaw = turnTo(this.yaw, yawOf(dx, dz), 2.6 * dt);
+        if (this.mark(0, 0.84 / r)) this.say('whoosh', 1);
+        const L = 7.4;
+        this.reach = t < 0.86 ? 0 : t < 0.98 ? (t - 0.86) / 0.12 : t < 1.24 ? 1 : Math.max(0, 1 - (t - 1.24) / 0.26);
+        const ux = Math.sin(this.yaw),
+          uz = Math.cos(this.yaw);
+        if (this.mark(2, 0.96 / r)) {
+          const h = G.world.col.ray(this.pos.x, this.pos.y + 1.2, this.pos.z, ux, 0, uz, L, 'solid', false);
+          const far = h ? h.t : L;
+          this.far = far;
+          sound.play('slam', { x: this.pos.x + ux * far * 0.8, y: 0.4, z: this.pos.z + uz * far * 0.8, v: 0.7, r: 1.3 });
+          sound.play('chain', { x: this.pos.x + ux * 3, y: 1, z: this.pos.z + uz * 3, v: 1, r: 0.8 });
+          G.cam.shake(0.25);
+          G.stage.fx.dust(this.pos.x + ux * far * 0.9, this.pos.y + 0.1, this.pos.z + uz * far * 0.9, 10, 0.12, 0.5);
+          if (h?.col?.tag === 'post') G.stage.fx.splinters(this.pos.x + ux * far, this.pos.y + 1.3, this.pos.z + uz * far, 16);
+          const f = dx * ux + dz * uz,
+            side = Math.abs(dx * uz - dz * ux);
+          if (f > 0 && f < far + 0.3 && side < 0.62) {
+            const hp = p.hp;
+            p.hit(16 * G.mercy, this.pos.x, this.pos.z, { heavy: true, by: this });
+            // it bites and drags
+            if (p.hp < hp - 4 && p.alive) {
+              this.far = f;
+              const k = clamp((d - 1.9) * 3.4, 0, 14);
+              p.vel.x -= ux * k;
+              p.vel.z -= uz * k;
+              this.hooked = true;
+            }
+          }
+        }
+        if (this.actT > this.actDur * 0.86) {
+          this.act = 'idle';
+          this.cd = this.hooked ? 0.25 : 1.3 / agg;
+          this.hooked = false;
+        }
         break;
       }
       case 'slam': {
@@ -356,14 +444,19 @@ export class Warden {
       this.foot(Math.floor(this.ch.an.phase * 2), 0.5);
     } else if (this.act === 'charge') this.foot(Math.floor((this.actT / 1.014) * 2), 1);
     this.ch.update(dt);
+    this.throwLine();
     const pulse = 0.5 + 0.5 * Math.sin(G.time * (this.kneeling ? 9 : 3));
     for (const q of this.pods)
       if (q.alive) (q.m.material as any).emissiveIntensity = this.podOpen(q) ? 1.4 + pulse * 2.4 : 0.12 + 0.1 * pulse;
     this.lamp.on = true;
-    this.lamp.power = this.kneeling ? 7 + 6 * pulse : this.phase === 3 ? 5 : 0.6;
-    this.lamp.x = this.pos.x;
-    this.lamp.y = this.pos.y + 1.4;
-    this.lamp.z = this.pos.z;
+    // the fire finds him wherever he stands, so he is never lost against the boards
+    const cx = G.stage.cam.position.x - this.pos.x,
+      cz = G.stage.cam.position.z - this.pos.z,
+      cl = Math.hypot(cx, cz) || 1;
+    this.lamp.power = this.kneeling ? 8 + 5 * pulse : this.phase === 3 ? 7 : 5.5;
+    this.lamp.x = this.pos.x + (cx / cl) * 1.5 + (cz / cl) * 0.9;
+    this.lamp.y = this.pos.y + 2.5;
+    this.lamp.z = this.pos.z + (cz / cl) * 1.5 - (cx / cl) * 0.9;
     if (this.phase === 3 && Math.random() < dt * 20)
       G.stage.fx.embers(this.pos.x, this.pos.y + rnd.range(0.8, 2), this.pos.z, 0.35);
     this.environment(dt);
@@ -375,6 +468,23 @@ export class Warden {
     sound.play('slam', { x: this.pos.x, y: 0, z: this.pos.z, v: v * 0.5, r: 1.5, ref: 5 });
     sound.play('chain', { x: this.pos.x, y: 1, z: this.pos.z, v: 0.4 * v });
     if (d < 9) G.cam.shake(0.1 * v * (1 - d / 9));
+  }
+  private lashes = 0;
+  private far = 7;
+  private hooked = false;
+  private open(p: Player) {
+    const x = p.pos.x - this.pos.x,
+      z = p.pos.z - this.pos.z,
+      l = Math.hypot(x, z) || 1;
+    return !G.world.col.ray(this.pos.x, this.pos.y + 1.2, this.pos.z, x / l, 0, z / l, l - 0.4, 'solid', false);
+  }
+  /** the long chain, thrown from the right hand */
+  private throwLine() {
+    if (this.act !== 'lash' || this.reach <= 0.02) return this.line.hide();
+    const a = this.ch.bonePos('hand_R', A),
+      l = this.far * this.reach;
+    B.set(this.pos.x + Math.sin(this.yaw) * l, this.pos.y + 0.35 + 0.8 * (1 - this.reach), this.pos.z + Math.cos(this.yaw) * l);
+    this.line.set(a, B, null, 0.1 + 0.25 * (1 - this.reach));
   }
   private fin(cd: number) {
     if (this.actT > this.actDur * 0.94) {
@@ -495,8 +605,8 @@ export class Warden {
     }
     if (this.phase === 3 && this.fallen) {
       this.last += h.dmg * 0.6;
-      if (this.last > 240 && !this.kneeling) {
-        this.last = 120;
+      if (this.last > 150 && !this.kneeling) {
+        this.last = 60;
         this.kneel(5.5);
       }
     }
@@ -575,6 +685,7 @@ export class Warden {
     bus.emit('bossdead', { press });
   }
   dispose() {
+    this.line.mesh.removeFromParent();
     this.ch.dispose();
     G.world.lights.remove(this.lamp);
   }

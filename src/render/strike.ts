@@ -111,6 +111,7 @@ export class Glints {
 /** links strung between two hands, hanging or taut */
 export class ChainLine {
   mesh: T.InstancedMesh;
+  scale = 1;
   constructor(
     scene: T.Object3D,
     mat: T.Material,
@@ -130,7 +131,7 @@ export class ChainLine {
     const q = new T.Quaternion(),
       m = new T.Matrix4(),
       x = new T.Vector3(1, 0, 0),
-      s = new T.Vector3(1, 1, 1);
+      s = new T.Vector3(this.scale, this.scale, this.scale);
     const c = via ? via.clone().multiplyScalar(2).addScaledVector(a, -0.5).addScaledVector(b, -0.5) : a.clone().lerp(b, 0.5).add(new T.Vector3(0, -sag * 2, 0));
     const at = (t: number) =>
       a.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(c, 2 * t * (1 - t)).addScaledVector(b, t * t);

@@ -464,6 +464,8 @@ window.play = {
           hold--;
           return bot.send({ ...bot.lookAt(b.pos.x, 1.4, b.pos.z, 0.4), down: ['aim'] });
         }
+        if (b.act === 'lash' && b.tellT > 0 && b.tellT < 0.24 && p.act === 'none' && Math.random() < 0.35)
+          return bot.send({ ...bot.lookAt(b.pos.x, 1.4, b.pos.z, 0.4), mx: Math.random() < 0.5 ? 1 : -1, down: ['dodge'] });
         if (b.tellT > 0 && b.tellT < 0.2 && b.act !== 'wind' && d < 4 && !b.kneeling && Math.random() < 0.8) {
           if (!b.tellRed && p.weapon.kind === 'melee') {
             hold = 7;

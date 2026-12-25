@@ -924,6 +924,7 @@ export class Chapter {
     item('g_shell', 'shell', 4, g.x - 9.6, g.y, g.z - 6.3);
     item('g_salve', 'salve', 1, g.x + 4.1, g.y + 0.9, g.z - 7.3);
     item('g_cloth', 'cloth', 1, g.x - 3.2, g.y, g.z + 6.2);
+    item('g_salve3', 'salve', 1, g.x + 2.7, null, g.z + g.hz + 1.5);
     item('g_salve2', 'salve', 1, g.x - 10, g.y + 0.9, g.z - 7);
     U.add({
       id: 'gindoor',
@@ -1860,7 +1861,7 @@ export class Chapter {
     s.rain.u.amount.value = st === 'pro' ? 0 : damp(s.rain.u.amount.value, rain, 0.25, dt);
     const inside = s.rain.indoors(s.cam.position.x, s.cam.position.y, s.cam.position.z);
     const col = z > 28 ? 0x24303b : z > -20 ? 0x26333f : z > -112 ? 0x1f2c30 : z > -150 ? 0x2b2f36 : 0x2a3a40;
-    s.lift = damp(s.lift, inside || st === 'pro' ? 1 : z < -25 ? 3.1 : z < 28 ? 2.6 : 1.9, 1.5, dt);
+    s.lift = damp(s.lift, st === 'boss' && inside ? 1.7 : inside || st === 'pro' ? 1 : z < -25 ? 3.1 : z < 28 ? 2.7 : 2.45, 1.5, dt);
     s.fogTo.c.set(col);
     s.fogTo.d = (z > 28 ? 0.02 : z > -20 ? 0.017 : z > -112 ? 0.03 : z > -150 ? 0.02 : 0.034) * (inside ? 0.6 : 1);
     if (st === 'pro') {

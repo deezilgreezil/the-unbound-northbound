@@ -31,6 +31,8 @@ export interface Fin {
   quiet?: boolean;
   /** he does not wait for it to finish before he can move off */
   slow?: boolean;
+  /** the body rides just under the surface */
+  float?: boolean;
 }
 interface Ctx {
   at: T.Vector3;
@@ -127,7 +129,7 @@ export const FINS: Record<string, Fin> = {
   },
   /** Crewe: leg, collar, crown. Iron on iron, until what holds him together lets go */
   crewe: {
-    id: 'crewe', a: 'f_knee_a', v: 'f_knee_v', dur: 2.5, d: 1.12, kill: 1.58, cam: [1.15, 2.15, 0.02], hammer: true,
+    id: 'crewe', a: 'f_knee_a', v: 'f_knee_v', dur: 2.5, d: 1.24, kill: 1.58, cam: [1.15, 2.15, 0.02], hammer: true,
     marks: [
       [0.2, () => sound.play('whoosh', { v: 0.9, r: 0.8 })],
       [0.32, (e) => (bone(e), iron(e, 24), spray(e, 8, -1), thud(0.7, 0.13), e.say('warden_hurt', 1))],
@@ -154,14 +156,13 @@ const wet = (e: Enemy, n: number, k = 1) => {
 };
 const bang = (e: Enemy, id: string, up: boolean) => {
   const P = G.player,
-    h = P.ch.bonePos('hand_R', new T.Vector3()),
+    big = id === 'shotgun',
     fx = Math.sin(P.yaw),
     fz = Math.cos(P.yaw);
-  const big = id === 'shotgun';
-  const k = big ? 0.75 : 0.22;
-  const x = h.x + (up ? 0 : fx * k),
-    y = h.y + (up ? 0.14 : 0.04),
-    z = h.z + (up ? 0 : fz * k);
+  // from the end of the barrel, wherever the hand has taken it
+  const g = (P as any).models[id] as T.Object3D;
+  g.updateWorldMatrix(true, false);
+  const { x, y, z } = g.localToWorld(new T.Vector3(0, big ? 0.03 : 0.07, big ? 0.95 : 0.33));
   G.inv.s.mags[id] = Math.max(0, (G.inv.s.mags[id] || 0) - 1);
   bus.emit('ammo');
   G.stage.fx.muzzle(x, y, z, up ? fx * 0.2 : fx, up ? 0.95 : 0, up ? fz * 0.2 : fz, big ? 1.7 : 1);
@@ -221,7 +222,7 @@ Object.assign(FINS, {
     ],
   },
   drown: {
-    id: 'drown', a: 'f_drown_a', v: 'f_drown_v', dur: 3.5, d: 0.35, back: true, kill: 2.05, cam: [1.25, 1.7, -0.1],
+    id: 'drown', a: 'f_drown_a', v: 'f_drown_v', dur: 3.5, d: 0.35, back: true, float: true, kill: 2.05, cam: [1.3, 2.1, -0.36],
     marks: [
       [0.2, () => effort()],
       [0.72, (e: Enemy) => (wet(e, 26, 1.8), thud(0.45, 0.06))],
@@ -267,8 +268,8 @@ Object.assign(FINS, {
     ],
   },
   boom: {
-    id: 'boom', a: 'f_boom_a', v: 'f_boom_v', dur: 2.3, d: 1.12, kill: 1.18, cam: [1.35, 2.3, -0.04], tool: 'shotgun',
-    path: [[0, 0, 0], [0.4, 0, 0], [0.86, 0.12, 0], [1.18, 0.12, 0], [1.56, 1.7, 0.12], [1.78, 2.1, 0], [2.3, 2.15, 0]],
+    id: 'boom', a: 'f_boom_a', v: 'f_boom_v', dur: 2.3, d: 1.2, kill: 1.18, cam: [1.35, 2.3, -0.04], tool: 'shotgun',
+    path: [[0, 0, 0], [0.4, 0, 0], [0.8, 0.4, 0], [1.18, 0.42, 0], [1.56, 1.9, 0.12], [1.78, 2.3, 0], [2.3, 2.35, 0]],
     marks: [
       [0.3, () => sound.play('whoosh', { v: 0.9 })],
       [0.4, (e: Enemy) => (bone(e), spray(e, 14), thud(0.55, 0.12), e.say('ov_hurt', 1))],

@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.4.1 (25 December 2026)
+
+- The Warden is larger, and the fire now lights him wherever he stands
+- Two new attacks: a backhand off the end of his sweep, for anyone who slipped the first, and a red-hot chain thrown the length of the room from the second phase on. Step to the side of the chain, or turn it with the hammer. If it lands it drags you in
+- His last stand is shorter, and there is a salve by the barn doors
+- Isaiah runs a little faster, and a dodge can be left sooner by moving
+- Kill scenes have their own wide light, so none of them are lost in the dark. The shotgun is held level and fires from the end of its barrel, and the man in the ditch can be seen
+- Lamplight has a softer edge, and the yard is easier to read at night
+
+Scripted play: 12 full runs since 0.4.0 all reached the ending, with 0 to 3 deaths in all but one, which had 9. Seven Warden fights in a row were won. No hand play, no real phone, no frame rate measured.
+
 ## 0.4.0 (25 December 2026)
 
 Kill scenes that depend on where the fight is, what is in his hand, and who is in front of him.

@@ -65,7 +65,7 @@ void RE_Direct_Ink(const in IncidentLight L,const in vec3 gP,const in vec3 gN,co
  ${kind === 'hair' ? '' : 'outgoingLight+=min(iSp*.10,vec3(.5))*max(0.,.8-roughnessFactor)*(.2+iB);'}
  outgoingLight+=totalEmissiveRadiance; }`
       : `{ ${base} iAm*=.34; vec3 tot=reflectedLight.directDiffuse/iB+iAm; ${std ? 'tot=mix(tot,iOn*.3183+iAm,.6);' : ''}
- float l=max(tot.r,max(tot.g,tot.b))*inkK*.5; float wob=${std && kind === 'env' ? '(iN(vIp.xz*.9+vIp.y*1.1)-.5)*.02' : '0.'}; float x=log2(max(l,1e-3))*.72+wob+.18; float fr=fract(x),w=clamp(fwidth(x)*.8,.01,.2);
+ float l=max(tot.r,max(tot.g,tot.b))*inkK*.5; float wob=${std && kind === 'env' ? '(iN(vIp.xz*.9+vIp.y*1.1)-.5)*.02' : '0.'}; float x=log2(max(l,1e-3))*.72+wob+.18; float fr=fract(x),w=clamp(fwidth(x)*.8,${std && kind === 'env' ? '.13' : '.01'},.22);
  float q=floor(x)+smoothstep(.5-w,.5+w,fr); q=(q-wob*.35-.18)/.72; float l2=exp2(q); l2=pow(l2,1.75)*1.0;
  float br=smoothstep(.05,1.0,l2); vec3 hue=tot/max(max(tot.r,max(tot.g,tot.b)),1e-4); hue=mix(inkSh*vec3(1.15,1.45,2.0),mix(vec3(1.),hue,.70)*vec3(.98,1.19,1.0),.12+.88*br);
  float g0=dot(iB,vec3(.3,.55,.15)); iB=mix(vec3(g0),iB,.58+.27*br); outgoingLight=iB*hue*(min(l2,3.6)*1.12+.04); ${std ? 'outgoingLight+=min(iSp*.05,vec3(.35))*(1.-roughnessFactor)*(.1+iB);' : ''}

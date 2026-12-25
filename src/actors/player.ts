@@ -119,6 +119,7 @@ export class Player {
   trail: Trail;
   glints: Glints;
   chain: ChainLine;
+  private finLight: any;
   fin: { f: Fin; e: Enemy; a: Anchor; from: { x: number; z: number; yaw: number }; vf: { x: number; z: number; yaw: number }; i: number; killed: boolean } | null = null;
   cool = 0;
   over: '' | 'reload' | 'heal' | 'swap' = '';
@@ -192,6 +193,7 @@ export class Player {
     this.trail = new Trail(G.scene);
     this.glints = new Glints(G.scene);
     this.chain = new ChainLine(G.scene, G.world.mats.iron);
+    this.finLight = G.world.lights.add(0, 0, 0, 0xc9d4ff, 0, 13, { flicker: 0, prio: 60, on: false });
     this.calibrate();
   }
   /** measure where each aim pose really points, then cancel the error through the spine */
@@ -363,10 +365,10 @@ export class Player {
         : this.aiming
           ? 1.25 * an
           : sprint
-            ? 5.3
+            ? 5.8
             : an < 0.6
               ? 1.7 * clamp(an / 0.55, 0.4, 1)
-              : 3.4 * clamp(an, 0.8, 1);
+              : 3.75 * clamp(an, 0.8, 1);
       tgt *= hurt * (1 - 0.5 * water);
       if (this.over) tgt = Math.min(tgt, 1.9);
       if (this.guard) tgt = Math.min(tgt, 1.5);
@@ -886,6 +888,20 @@ export class Player {
       e.pos.z = q.vf.z + (v.z - q.vf.z) * s;
       e.yaw = q.vf.yaw + wrap(v.yaw - q.vf.yaw) * s;
     }
+    if (f.float) {
+      const up = clamp(WATER - 0.2 - e.pos.y, 0, 0.42);
+      e.ride = e.ride || new T.Vector3();
+      e.ride.set(e.pos.x, e.pos.y + up * clamp((t - 0.45) / 0.25) * (1 - 0.35 * clamp((t - f.kill) / 1.6)), e.pos.z);
+    }
+    // his lantern gutters; what light there is comes from above, wide and even
+    const lamp = (e as any).lamp;
+    if (lamp?.on && lamp.power > 0) lamp.power = Math.max(0, lamp.power - dt * 30);
+    const L = this.finLight;
+    L.on = true;
+    L.x = (a.x + v.x) / 2 - Math.sin(G.cam.yaw) * 1.1;
+    L.z = (a.z + v.z) / 2 - Math.cos(G.cam.yaw) * 1.1;
+    L.y = this.pos.y + 3;
+    L.power = (f.float ? 4 : 9) * Math.min(clamp(t / 0.3), clamp((this.actDur - t) / 0.5));
     while (q.i < f.marks.length && t >= f.marks[q.i][0]) f.marks[q.i++][1](e, { at: e.pos });
     if (!q.killed && t >= f.kill) {
       q.killed = true;
@@ -904,12 +920,12 @@ export class Player {
     if (t > this.actDur * 0.97 || (t > f.kill + (f.path ? 1.1 : 0.6) && f.id !== 'mercy' && !f.slow && !f.quiet && Math.hypot(G.input.mx, G.input.my) > 0.5)) {
       G.cam.hold = null;
       this.chain.hide();
+      L.on = false;
       if (f.path && f.path[f.path.length - 1][2] === 0) e.ride = null;
       this.fin = null;
       this.inv = 0.35;
       this.end();
     }
-    void dt;
   }
   private takedown(e: Enemy) {
     this.target = e;
@@ -1269,7 +1285,7 @@ export class Player {
         if (t > d * 0.96) this.end();
         break;
       case 'dodge':
-        if (t > d * 0.86) this.end();
+        if (t > d * 0.86 || (t > d * 0.66 && Math.hypot(G.input.mx, G.input.my) > 0.3)) this.end();
         break;
       case 'hurt':
         if (t > d * 0.8) this.end();
