@@ -390,6 +390,18 @@ function mainHouse(w: World) {
   b.wall('white', -HZ, HZ, -HX, -0.3, T2, [door(0), win(-4.2), win(-2.2), win(2.2), win(4.2), ...up, win(0, T1 + 0.2, T1 + 2.1)], { axis: 'z', horiz: true });
   b.wall('white', -HZ, HZ, HX, -0.3, T2, [door(0, 1.1), win(-3.6), win(3.4), ...up], { axis: 'z', horiz: true });
   for (const z of [-HZ, HZ]) b.wall('white', -HX, HX, z, -0.3, T2, [win(-3.2), win(3.2), ...up], { horiz: true });
+  // lamps left burning upstairs: seen from all over the yard, behind drawn blinds
+  for (const a of [-1.9, 1.9, 4.2]) {
+    b.board('pane', -HX + 0.16, T1 + 1.4, a, 0.03, 1.34, 1.04, { plank: false });
+    b.board('white', -HX + 0.1, T1 + 1.4, a, 0.05, 1.3, 0.06, { plank: false });
+    b.board('white', -HX + 0.1, T1 + 1.4, a, 0.05, 0.06, 1.0, { plank: false });
+  }
+  for (const [a, z] of [[-1.9, HZ], [1.9, HZ], [-4.2, HZ], [1.9, -HZ]]) {
+    const q = z - Math.sign(z) * 0.16;
+    b.board('pane', a, T1 + 1.4, q, 1.04, 1.34, 0.03, { plank: false });
+    b.board('white', a, T1 + 1.4, z - Math.sign(z) * 0.1, 0.06, 1.3, 0.05, { plank: false });
+    b.board('white', a, T1 + 1.4, z - Math.sign(z) * 0.1, 1.0, 0.06, 0.05, { plank: false });
+  }
   b.floor('floor', -HX, HX, -HZ, HZ, 0, { along: 'x' });
   b.board('planks', 0, T1 - 0.03, 0, 2 * HX, 0.05, 2 * HZ, { plank: false });
   b.board('planks', 0, T2 - 0.08, 0, 2 * HX, 0.05, 2 * HZ, { plank: false });

@@ -40,7 +40,7 @@ Ashcroft Plantation, Louisiana, is invented, and so are the swamp settlement and
 Ten chapters. Chapter 1 is *The Breaking*, Chapter 2 is *Blood in the Bayou*. The rest is kept out of this repository so that players can find it for themselves.
 
 ## Look
-Drawn: ink lines, flat shadow, halftone only at the edge of a light. Lantern orange against moon blue. Wet wood, rust, paper. IM Fell type. Black iron rivets on every panel. The Root glows only where it is wounded.
+Drawn: ink lines, flat shadow, halftone only at the edge of a light. Lantern orange against moon blue. Wet wood, rust, paper. Nights are blue, with stars. IM Fell small caps over Old Standard. Menus are one plain dark sheet with ember marks. The Root glows only where it is wounded.
 
 ## Rules that do not bend
 - The Underground Railroad is people, not a railway.

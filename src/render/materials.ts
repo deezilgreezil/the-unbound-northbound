@@ -5,6 +5,8 @@ export const shared = {
   time: { value: 0 },
   wind: { value: 1 },
   wet: { value: 1 },
+  /** duckweed on still water: how much, and the stretch of open river it keeps off */
+  weed: { value: new T.Vector3(1, -999, -999) },
   player: { value: new T.Vector3() },
   flash: { value: 0 },
 };
@@ -52,11 +54,12 @@ export async function loadMaterials(normals = true): Promise<Mats> {
     roughness: 0.95,
     vertexColors: true,
   });
-  M.white = std('white');
+  M.white = std('white', { color: new T.Color(1.5, 1.42, 1.3) });
   M.tin = std('iron', { metalness: 0.3, roughness: 0.6, color: 0x8a8580 });
   M.cloth = std('burlap', { side: T.DoubleSide, color: 0xb0a48c });
   M.glass = new T.MeshStandardMaterial({ color: 0x0c1013, roughness: 0.12, metalness: 0.2 });
   M.glow = new T.MeshBasicMaterial({ color: new T.Color(2.6, 1.35, 0.45) });
+  M.pane = new T.MeshBasicMaterial({ color: new T.Color(1.9, 1.15, 0.42) });
   M.coal = coalMat();
   M.dirtfloor = std('soil', { color: 0x8b7f70 });
   for (const m of Object.values(M) as any[]) {

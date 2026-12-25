@@ -4,7 +4,9 @@ import { assets } from '../core/assets';
 import { DEMO } from '../core/demo';
 import { INK, addHull, inkify, smoothNormals } from '../render/ink';
 import { Animator, type ClipSet } from './animator';
-export const CAST = ['isaiah', 'jeremiah', 'sarah', 'samuel', 'moses', 'ashcroft', 'dinah', 'amos', 'esther', 'rusk', 'hollow_a', 'hollow_b', 'overseer', 'warden', 'hound'] as const;
+export const CAST = ['isaiah', 'jeremiah', 'sarah', 'samuel', 'moses', 'ashcroft', 'dinah', 'amos', 'esther', 'rusk', 'hollow_a', 'hollow_b', 'overseer', 'warden', 'hound', 'caleb', 'lettie', 'hester', 'ruby', 'gabriel', 'ned', 'crowe', 'huntsman'] as const;
+/** people met only in Chapter Three, fetched when it starts */
+const THREE: string[] = ['caleb', 'lettie', 'hester', 'ruby', 'gabriel', 'ned', 'crowe', 'huntsman'];
 /** the forge scene on its own needs only these */
 const FORGE: string[] = ['isaiah', 'jeremiah', 'overseer'];
 const only = new URLSearchParams(location.search).get('only');
@@ -17,8 +19,21 @@ export async function loadCast() {
   const [an, at] = await Promise.all([assets.loadGlb('chars/anims.glb'), assets.json('chars/attach.json')]);
   for (const a of an.animations) clips[a.name] = a;
   attach = at as any;
+  await fetchCast(CAST.filter((n) => (only ? only.includes(n) : !THREE.includes(n) && (!DEMO || FORGE.includes(n)))));
+}
+export const loadCastThree = () => fetchCast(THREE.filter((n) => !proto.has(n)));
+/** let the graphics memory of people who are not in this chapter go; it comes back by itself if they do */
+export function restCast(keep: string[]) {
+  for (const [n, p] of proto)
+    if (!keep.includes(n))
+      for (const k in p.mats) {
+        const m = p.mats[k] as any;
+        m.map?.dispose();
+      }
+}
+async function fetchCast(names: readonly string[]) {
   await Promise.all(
-    CAST.filter((n) => (only ? only.includes(n) : !DEMO || FORGE.includes(n))).map(async (n) => {
+    names.map(async (n) => {
       const g = await assets.loadGlb(`ink/${n}.glb`);
       const mats: Record<string, T.Material> = {};
       g.scene.traverse((o: any) => {
@@ -125,7 +140,7 @@ export class Character {
     this.body.scale.multiplyScalar(scale);
     this.g.add(this.body);
     this.shade = blob();
-    const w = name === 'hound' ? 1.1 : name === 'warden' ? 1.5 : 0.95;
+    const w = name === 'hound' ? 1.1 : name === 'warden' || name === 'huntsman' ? 1.5 : name === 'lettie' ? 0.8 : 0.95;
     this.shade.scale.set(w, 1, w);
     this.shade.position.y = 0.015;
     this.g.add(this.shade);

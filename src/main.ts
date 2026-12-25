@@ -5,6 +5,8 @@ import { loadAtlas, loadMaterials, shared } from './render/materials';
 import { assets } from './core/assets';
 import { World } from './world/world';
 import { Widow, loadWidow } from './actors/widow';
+import { Character, loadCastThree } from './actors/character';
+import { Npc } from './actors/npc';
 import { standOn } from './world/lands';
 import { buildLayout } from './world/layout';
 import { loadCast } from './actors/character';
@@ -20,6 +22,7 @@ import { CineRunner } from './game/cinematic';
 import { chapterTwo, load, makeChapters, newGame, toOne } from './game/chapters';
 import { Ui } from './ui/ui';
 import { Icons } from './ui/icons';
+import { titleSet, titleTick } from './game/scenes';
 import { bus } from './core/events';
 import { isTouch, settings } from './core/settings';
 import { damp } from './core/math';
@@ -123,8 +126,7 @@ async function start() {
 function toTitle() {
   toOne();
   G.ch.stage = 'open';
-  G.player.reset(-6, 108, 2.6);
-  G.player.ch.g.visible = false;
+  titleSet();
   G.stage.sky.u.clear.value = 0.25;
   G.ui.title();
   sound.stopLoops();
@@ -172,7 +174,7 @@ export function step(dt: number) {
   }
   if (G.mode === 'cine') {
     const h =
-      I.down.has('interact') || I.down.has('dodge') || I.down.has('pause') || I.down.has('ok') || I.down.has('fire') || held;
+      I.down.has('interact') || I.down.has('dodge') || I.down.has('pause') || I.down.has('ok');
     skipT = h ? skipT + dt : 0;
     if (skipT > 0.9) {
       skipT = 0;
@@ -208,14 +210,16 @@ export function step(dt: number) {
   shared.player.value.copy(G.player.pos);
   if (G.mode === 'title') {
     titleT += dt;
-    const a = titleT * 0.035;
-    const c = G.stage.cam;
-    c.position.set(-5 + Math.sin(a) * 1.6, 1.7, 101 - Math.cos(a) * 1.2);
-    c.lookAt(-14.5, 2.0, 108.5);
-    c.fov = 46;
+    titleTick(dt);
+    const a = Math.sin(titleT * 0.09);
+    const c = G.stage.cam,
+      y = G.world.floorAt(-14, 112),
+      q = [-12.2, 1.45, 114.5, -15.4, 1.36, 114.45, 45];
+    c.position.set(q[0] + a * 0.16, y + q[1], q[2] - a * 0.1);
+    c.lookAt(q[3], y + q[4], q[5]);
+    c.fov = q[6];
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
-    if (Math.random() < dt * 0.05) G.stage.lightning();
   } else if (run) G.cam.update(dt);
   G.ui.update(dt);
 }
@@ -235,21 +239,6 @@ function cull(c: T.PerspectiveCamera) {
   for (const e of G.enemies) e.ch.g.visible = f((e.pos as any) && e.ch.g, 1.6);
   for (const n of G.npcs) if (!n.hidden) n.ch.g.visible = f(n.ch.g, 1.5);
 }
-let held = false;
-addEventListener(
-  'touchstart',
-  () => {
-    held = true;
-  },
-  { passive: true },
-);
-addEventListener(
-  'touchend',
-  (e) => {
-    held = e.touches.length > 0;
-  },
-  { passive: true },
-);
 export function draw(dt: number) {
   const S = G.stage,
     c = S.cam;
@@ -260,7 +249,7 @@ export function draw(dt: number) {
   g.hunted.value = damp(g.hunted.value, G.pursuit.level >= 5 ? 1 : G.pursuit.level >= 3 ? 0.4 : 0, 1.5, dt);
   g.aim.value = G.cam.aimK;
   g.desat.value = damp(g.desat.value, G.mode === 'dead' ? 0.1 : 0.88, 2, dt);
-  const f = G.mode === 'cine' && G.cam.cine ? G.cam.cine.l : G.mode === 'title' ? new T.Vector3(-9, 0, 105) : G.player.pos;
+  const f = G.mode === 'cine' && G.cam.cine ? G.cam.cine.l : G.mode === 'title' ? new T.Vector3(-14.5, 0, 113) : G.player.pos;
   S.frame(G.mode === 'pause' ? 0.0001 : dt, f);
   S.render();
   const fw = new T.Vector3();
@@ -295,7 +284,7 @@ if (/[?&]debug/.test(location.search)) {
   G.debug = true;
   setTimeout(() => (G.ui.el.dbg.style.display = 'block'), 500);
 }
-(window as any).game = { chapterTwo, load, newGame, standOn, Widow, loadWidow, G, step, draw, settings, sound, T };
+(window as any).game = { chapterTwo, load, newGame, standOn, Widow, loadWidow, loadCastThree, Character, Npc, G, step, draw, settings, sound, T };
 start().catch((e) => {
   console.error(e);
   msg.textContent =

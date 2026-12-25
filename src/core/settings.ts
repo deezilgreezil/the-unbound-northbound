@@ -27,6 +27,8 @@ export interface Settings {
   touchScale: number;
   leftHanded: boolean;
   binds: Record<string, string>;
+  /** how often each phone button has been pressed, so its name can fade */
+  known: Record<string, number>;
 }
 export const defaultBinds: Record<string, string> = {
   forward: 'KeyW',
@@ -84,6 +86,7 @@ const def = (): Settings => ({
   touchScale: 1,
   leftHanded: false,
   binds: { ...defaultBinds },
+  known: {},
 });
 const KEY = 'unbound.settings.v1';
 export const settings: Settings = def();

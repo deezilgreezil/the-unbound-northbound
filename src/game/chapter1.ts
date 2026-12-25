@@ -317,7 +317,7 @@ export class Chapter {
     this.fireOn = 0;
     for (const d of G.world.doors) G.world.setDoor(d, false, true);
     this.order = 9;
-    G.stage.sky.u.clear.value = 0;
+    G.stage.sky.u.clear.value = 0.4;
     G.stage.sky.u.glow.value.w = 0;
     G.player.disarm = false;
     G.player.freeze = false;
@@ -345,7 +345,7 @@ export class Chapter {
     this.pro.end();
     R.panel.g.rotation.y = 0;
     this.order = 9;
-    G.stage.sky.u.clear.value = 0;
+    G.stage.sky.u.clear.value = 0.4;
     R.forgeLight.power = 19;
     G.world.mats.coal && ((G.world.mats.coal as any).uniforms.heat.value = 0.45);
     G.world.nav.bake(-4, 24, 4, 32);
@@ -1692,7 +1692,9 @@ export class Chapter {
             ? [0.75, 0.6, 0.35, 0.7][this.flags.pro || 0]
             : near
               ? 0.45
-              : 0;
+              : this.stage === 'forest' && !F.star
+                ? 0.2
+                : 0.42;
     const u = G.stage.sky.u.clear;
     u.value = damp(u.value, want, 0.5, dt);
     if (!near || !F.pot) return;
@@ -1883,10 +1885,10 @@ export class Chapter {
               : 1;
     s.rain.u.amount.value = st === 'pro' ? 0 : damp(s.rain.u.amount.value, rain, 0.25, dt);
     const inside = s.rain.indoors(s.cam.position.x, s.cam.position.y, s.cam.position.z);
-    const col = z > 28 ? 0x24303b : z > -20 ? 0x26333f : z > -112 ? 0x1f2c30 : z > -150 ? 0x2b2f36 : 0x2a3a40;
+    const col = z > 28 ? 0x25446f : z > -20 ? 0x27497a : z > -112 ? 0x1d4052 : z > -150 ? 0x2b3a58 : 0x24505f;
     s.lift = damp(s.lift, st === 'boss' && inside ? 1.7 : inside || st === 'pro' ? 1 : z < -25 ? 3.1 : z < 28 ? 2.7 : 2.45, 1.5, dt);
     s.fogTo.c.set(col);
-    s.fogTo.d = (z > 28 ? 0.02 : z > -20 ? 0.017 : z > -112 ? 0.03 : z > -150 ? 0.02 : 0.034) * (inside ? 0.6 : 1);
+    s.fogTo.d = (z > 28 ? 0.013 : z > -20 ? 0.011 : z > -112 ? 0.02 : z > -150 ? 0.014 : 0.024) * (inside ? 0.6 : 1);
     if (st === 'pro') {
       const H = [
         [0xc9b68c, 0.0052],

@@ -1,19 +1,20 @@
 import { DEMO } from '../core/demo';
-import '@fontsource/im-fell-english/latin-400.css';
-import '@fontsource/im-fell-english/latin-400-italic.css';
+import '@fontsource/old-standard-tt/latin-400.css';
+import '@fontsource/old-standard-tt/latin-400-italic.css';
 import '@fontsource/im-fell-english-sc/latin-400.css';
 import './style.css';
 import { G, later } from '../game/ctx';
 import { bus } from '../core/events';
 import { settings, saveSettings, resetSettings, defaultBinds } from '../core/settings';
 import { ITEMS, RECIPES, WEAPONS } from '../game/items';
+import { titleGone } from '../game/scenes';
 import { DOCS, HISTORY } from '../game/story';
 import { chapterTwo, endOne, load, newGame } from '../game/chapters';
 import * as save from '../core/save';
 import { sound } from '../audio/audio';
 import { keyName, type Act } from '../input/input';
 import { drawMap, sheetNames, nearText, sheetNow } from './map';
-import { Icons } from './icons';
+import { Icons, drawn } from './icons';
 import { clamp, dist2, wrap, yawOf } from '../core/math';
 import { PARRY, heavyWord } from '../game/moves';
 import * as T3 from 'three';
@@ -34,6 +35,18 @@ const btn = (t: string, f: () => void, cls = '') =>
       f();
     },
   }) as HTMLButtonElement;
+/** a small boxed button, for things done to a thing */
+const chip = (t: string, f: () => void, cls = '') => {
+  const b = btn(t, f, '');
+  b.className = 'chip ' + cls;
+  return b;
+};
+/** a line of a list with a few quieter words after it */
+const line = (t: string, note: string, f: () => void) => {
+  const b = btn(t, f);
+  b.append(h('small', '', note));
+  return b;
+};
 const STAGE: Record<string, string> = {
   pro: 'October',
   open: 'The forge',
@@ -56,7 +69,14 @@ const STAGE: Record<string, string> = {
   widow: 'The ferry',
   far: 'The far bank',
 };
-/** Everything drawn over the world: ink on paper, iron at the edges. */
+const svg = (d: string, box: string) => {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  e.setAttribute('viewBox', box);
+  e.setAttribute('aria-hidden', 'true');
+  e.innerHTML = d;
+  return e as unknown as HTMLElement;
+};
+/** Everything drawn over the world. It says little, and gets out of the way. */
 export class Ui {
   root: HTMLElement;
   hud: HTMLElement;
@@ -85,8 +105,8 @@ export class Ui {
     this.hud = h('div', 'hud', [
       mk('vit', 'vit', [h('div', 'bar hp', [h('i'), h('b')]), h('div', 'bar st', [h('i')]), h('span', 'cond')]),
       mk('obj', 'obj'),
-      mk('eye', 'eye', [h('i'), h('span')]),
-      mk('wpn', 'wpn', [h('img'), h('div', 'am', [h('b'), h('small')]), h('span', 'wn'), h('div', 'wear', [h('i')])]),
+      mk('eye', 'eye', [svg('<path d="M3 17C13 3 53 3 63 17 53 31 13 31 3 17z"/><circle cx="33" cy="17" r="9"/>', '0 0 66 34'), h('span')]),
+      mk('wpn', 'wpn', [h('span', 'wn'), h('div', 'am', [h('b'), h('small')]), h('div', 'wear', [h('i')])]),
       mk('ret', 'ret', [h('i'), h('i'), h('i'), h('i'), h('em')]),
       mk('hit', 'hitm'),
       mk('prompt', 'prompt', [h('kbd'), h('span'), h('u', '', [h('i')])]),
@@ -112,7 +132,10 @@ export class Ui {
       mk('fade', 'fade'),
       (this.menu = h('div', 'menu')),
       mk('bars', 'bars', [h('i'), h('i')]),
-      mk('skip', 'skip', 'Hold to skip'),
+      (E.skip = h('button', 'skip', [h('span', '', 'Skip'), h('small'), svg('<path d="M0 0l9 6-9 6zM10 0l9 6-9 6z"/>', '0 0 20 12')], {
+        type: 'button',
+        onclick: () => G.cine.skip(),
+      })),
       mk('dbg', 'dbg'),
     );
     this.wire();
@@ -144,7 +167,9 @@ export class Ui {
       this.lastSub = s.t;
     });
     on('objective', (t: string) => {
-      E.obj.replaceChildren(h('small', '', 'Now'), h('span', '', t));
+      // the thing to do in large words, and the why of it under them until it has been read
+      const m = /^(.+?[a-z\u2019])[.!] (.+)$/.exec(t || '');
+      E.obj.replaceChildren(h('b', '', m ? m[1] : (t || '').replace(/\.$/, '')), h('p', '', m ? m[2] : ''));
       E.obj.classList.toggle('on', !!t);
       this.objT = 7;
       if (t) sound.play('paper', { v: 0.4 });
@@ -179,6 +204,8 @@ export class Ui {
     });
     on('cine', (v: boolean) => {
       document.documentElement.classList.toggle('cine', v);
+      E.skip.classList.toggle('no', !G.cine.skippable);
+      E.skip.children[1].textContent = G.input.device === 'touch' ? '' : `hold ${G.input.label('interact')}`;
     });
     on('hurt', () => {
       E.vit.classList.remove('jolt');
@@ -303,6 +330,7 @@ export class Ui {
     E.hit.classList.toggle('on', this.hitT > 0);
     const show = G.mode === 'play';
     this.hud.classList.toggle('on', show && !this.open);
+    this.root.classList.toggle('inmenu', !!this.open);
     if (!p || !show) return;
     const S = (e: Element, k: string, v: string) => {
       const q = e as any;
@@ -321,17 +349,11 @@ export class Ui {
     S(E.vit.children[1].children[0], 'width', p.stam.toFixed(0) + '%');
     T(E.vit.children[2], p.bleeding ? 'Bleeding' : p.hp < 28 ? 'Badly hurt' : '');
     E.vit.classList.toggle('low', p.hp < 34);
-    const w = p.weapon,
-      im = E.wpn.children[0] as HTMLImageElement;
-    const u = this.icons?.url[w.id];
-    if (u && (im as any)._u !== w.id) {
-      (im as any)._u = w.id;
-      im.src = u;
-    }
+    const w = p.weapon;
+    T(E.wpn.children[0], w.name);
     T(E.wpn.children[1].children[0], w.kind === 'gun' ? String(p.mag()) : '');
-    T(E.wpn.children[1].children[1], w.kind === 'gun' ? '/ ' + G.inv.count(w.ammo!) : '');
-    T(E.wpn.children[2], w.name);
-    const wr = E.wpn.children[3] as HTMLElement;
+    T(E.wpn.children[1].children[1], w.kind === 'gun' ? String(G.inv.count(w.ammo!)) : '');
+    const wr = E.wpn.children[2] as HTMLElement;
     const dd = G.inv.s.dur[w.id];
     wr.style.display = w.wear ? '' : 'none';
     S(wr.children[0], 'width', (dd ?? 100) + '%');
@@ -384,7 +406,7 @@ export class Ui {
       pr = E.prompt;
     pr.classList.toggle('on', !!c && !p.busy && G.ch.beat === null);
     if (c) {
-      T(pr.children[0], G.input.device === 'touch' ? '' : G.input.label('interact'));
+      T(pr.children[0], G.input.device === 'touch' ? 'Use' : G.input.label('interact'));
       T(pr.children[1], G.use.label());
     }
     if (G.ch.beat) {
@@ -433,8 +455,9 @@ export class Ui {
       x = Math.max(-0.62, Math.min(0.62, Math.sin(t) * 0.9));
       y = Math.max(low, Math.min(top, Math.cos(t) * 0.75));
     }
+    E.classList.toggle('off', !seen);
     E.style.transform = `translate(${(((x + 1) / 2) * W).toFixed(0)}px,${(((1 - y) / 2) * H).toFixed(0)}px) translate(-50%,-50%)`;
-    (E.children[0] as HTMLElement).style.transform = `rotate(${a.toFixed(0)}deg)`;
+    (E.children[0] as HTMLElement).style.transform = `rotate(${seen ? 0 : a.toFixed(0)}deg)`;
     const w = Math.round(d) + ' paces';
     if (E.children[1].textContent !== w) E.children[1].textContent = w;
   }
@@ -449,10 +472,16 @@ export class Ui {
     const now = q && q.tellT < PARRY[settings.difficulty] ? ' now' : '';
     const fin = !p.fin ? p.finishable() : null;
     if (G.input.device === 'touch') {
+      let far = 1e9;
+      for (const e of L) if (e.alive && !e.hiddenFoe) far = Math.min(far, dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z));
+      t.root.classList.toggle('peace', melee && far > 15 && !fin);
       t.mark('aim', melee ? 'guard' : 'aim', '', q && melee && !q.tellRed ? 'pale' + now : '');
       t.mark('dodge', 'dodge', '', q?.tellRed ? 'red' + now : '');
-      t.mark('heavy', fin ? 'finish' : 'heavy', (melee && p.foe) || fin ? heavyWord({ ...p.choice(true), finish: !!fin }) : '', fin ? 'gold' : '');
-      t.mark('fire', 'fire', melee && p.counterT > 0 ? 'Answer' : '', melee && p.counterT > 0 ? 'gold now' : '');
+      const hw = (melee && p.foe) || fin ? heavyWord({ ...p.choice(true), finish: !!fin }) : '';
+      t.mark('heavy', fin ? 'finish' : 'heavy', hw === 'Heavy' ? '' : hw, fin ? 'gold' : '');
+      t.mark('fire', p.weapon.id, melee && p.counterT > 0 ? 'Answer' : '', melee && p.counterT > 0 ? 'gold now' : '');
+      t.name('fire', melee ? 'Strike' : 'Fire');
+      t.name('aim', melee ? 'Guard' : 'Aim');
     }
     document.documentElement.classList.toggle('finning', !!p.fin);
     const E = this.el.fin;
@@ -505,7 +534,7 @@ export class Ui {
     const t = this.stack[this.stack.length - 1];
     t?.back();
   }
-  private page(title: string, body: Kid[], cls = '', tabs?: [string, () => void, boolean][]) {
+  private page(title: string, body: Kid[], cls = '', tabs?: [string, () => void, boolean][], shut = 'Close') {
     return h('div', 'page ' + cls, [
       h('header', '', [
         h('h3', '', title),
@@ -516,7 +545,7 @@ export class Ui {
               tabs.map(([t, f, on]) => btn(t, f, 'tab' + (on ? ' on' : ''))),
             )
           : null,
-        btn('Close', () => this.back(), 'x'),
+        btn(shut, () => this.back(), 'x'),
       ]),
       h('section', '', body),
     ]);
@@ -568,33 +597,27 @@ export class Ui {
     const has = Object.values(s).filter(Boolean) as SaveState[];
     const last = has.sort((a, b) => b.when - a.when)[0];
     const el = h('div', 'titlep', [
-      h('div', 'tw', [
-        h('small', '', 'Deezil Greezil Entertainment presents'),
-        h('h1', '', 'The Unbound'),
+      h('div', '', [
+        h('h1', '', ['The', h('br'), 'Unbound']),
         h('h2', '', 'Northbound'),
         h('p', 'tag', 'Freedom is worth surviving for.'),
       ]),
-      h('div', 'tm', [
-        last ? btn('Continue', () => this.start(() => load(last)), 'big') : null,
-        btn(last ? 'New game' : 'Begin', () => this.difficulty(), last ? '' : 'big'),
-        btn('Chapter Two', () => this.toTwo()),
+      h('div', 'list', [
+        last ? btn('Continue', () => this.start(() => load(last))) : null,
+        btn('New game', () => this.difficulty()),
         last ? btn('Load', () => this.saves('load')) : null,
         G.input.device === 'touch' ? btn('How to play', () => this.howto()) : null,
         btn('Settings', () => this.settings()),
-        btn('About this story', () =>
-          this.reader(
-            HISTORY.about.t,
-            'Read this first',
-            HISTORY.about.b +
-              '\n\nThis is a horror game for adults. It shows violence, blood and the machinery of slavery. It does not use slurs. Blood can be reduced in Settings.\n\nA prologue, Chapter One: The Breaking, and Chapter Two: Blood in the Bayou.',
-          ),
-        ),
-        btn('Credits', () => this.credits()),
+        btn('Credits and history', () => this.credits()),
       ]),
-      h('p', 'ver', 'Chapters One and Two, version ' + __VER__),
+      h('p', 'ver', `Chapters One and Two, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`),
     ]);
     this.stack = [];
     this.push('title', el, () => {});
+  }
+  /** a question asked on the title page itself */
+  private asks(q: string, l: HTMLElement[]) {
+    this.push('title asking', h('div', 'titlep', [h('h2', 'ask', q), h('div', 'list one', [...l, btn('Back', () => this.pop())])]), () => this.pop());
   }
   private start(f: () => any) {
     sound.unlock();
@@ -605,6 +628,7 @@ export class Ui {
     this.open = '';
     bus.emit('fade', { to: 0, d: 0 });
     G.mode = 'boot';
+    titleGone();
     setTimeout(() => {
       Promise.resolve(f()).then(() => {
         G.input.ui = G.mode !== 'play';
@@ -621,19 +645,6 @@ export class Ui {
       });
     }, 60);
   }
-  /** straight to the bayou, with what he had when Chapter One ended, or enough to be going on with */
-  private toTwo() {
-    save.get('ch1end').then((s) =>
-      this.push(
-        'small',
-        this.page('Chapter Two: Blood in the Bayou', [
-          h('p', '', s ? 'Isaiah brings what he carried out of Chapter One, and what he chose there.' : 'You have not finished Chapter One yet. You can still start here: Isaiah will have his hammer, two guns and a little medicine.'),
-          btn('Begin', () => this.start(() => chapterTwo()), 'big'),
-        ]),
-        () => this.pop(),
-      ),
-    );
-  }
   goFull() {
     if (G.input.device !== 'touch') return;
     try {
@@ -648,59 +659,63 @@ export class Ui {
   }
   private difficulty() {
     const D: [string, any, string][] = [
-      ['A story to walk through', 'story', 'Enemies are fewer and softer. Supplies are plentiful.'],
-      ['As intended', 'standard', 'Every cartridge matters. Running is often right.'],
-      ['Harrowing', 'harrowing', 'More of them, sharper senses, less of everything.'],
+      ['Story', 'story', 'Fewer of them, and more to find'],
+      ['Survival', 'standard', 'As intended'],
+      ['Unforgiving', 'harrowing', 'Every shot counts'],
     ];
-    this.push(
-      'small',
-      this.page(
-        'How hard should it be?',
-        D.map(([t, k, d]) =>
-          h('button', 'btn opt', [h('b', '', t), h('span', '', d)], {
-            onclick: () => {
-              settings.difficulty = k;
-              saveSettings();
-              const go = (skip: boolean) => this.start(() => newGame(skip));
-              if (G.input.device === 'touch') this.howto(go);
-              else this.where(go);
-            },
-          }),
-        ),
+    this.asks(
+      'How hard a road?',
+      D.map(([t, k, d]) =>
+        line(t, d, () => {
+          settings.difficulty = k;
+          saveSettings();
+          this.where();
+        }),
       ),
-      () => this.pop(),
+    );
+  }
+  private where() {
+    const go = (f: () => any) => (G.input.device === 'touch' ? this.howto(() => this.start(f)) : this.start(f));
+    save.get('ch1end').then((s) =>
+      this.asks('Where does it begin?', [
+        line('The prologue', 'One day in October, before all of it', () => go(() => newGame())),
+        line('The Breaking', 'Chapter One. The night it begins, in the forge', () => go(() => newGame(true))),
+        line('Blood in the Bayou', s ? 'Chapter Two. With what you carried out of Chapter One' : 'Chapter Two. With a hammer, two guns and a little medicine', () => go(() => chapterTwo())),
+      ]),
     );
   }
   pause() {
     if (G.mode !== 'play') return;
     G.mode = 'pause';
-    const el = h('div', 'page pausep', [
-      h('header', '', [h('h3', '', 'Paused')]),
-      h('section', '', [
-        h('p', 'now', G.ch.objective),
-        btn('Return', () => this.resume(), 'big'),
-        btn('Satchel', () => this.satchel()),
-        btn('Journal', () => this.journal()),
-        btn('Map', () => this.map()),
-        G.ch.stage === 'pro'
-          ? btn('Skip the prologue', () =>
-              this.ask('Go straight to the night it begins?', () => {
-                this.close();
-                G.ch.pro.out();
-              }),
-            )
-          : null,
-        btn('Save', () => this.saves('save')),
-        btn('Load', () => this.saves('load')),
-        btn('Settings', () => this.settings()),
-        btn('Controls', () => this.controls()),
-        btn('Quit to title', () =>
-          this.ask('Leave for the title? Progress since the last save will be lost.', () => {
-            bus.emit('quit');
-          }),
-        ),
-      ]),
-    ]);
+    const el = this.page(
+      'Catch your breath',
+      [
+        h('div', 'cols', [
+          btn('Resume', () => this.resume()),
+          btn('Satchel', () => this.satchel()),
+          btn('Journal', () => this.journal()),
+          btn('Map', () => this.map()),
+          btn('Save', () => this.saves('save')),
+          btn('Load', () => this.saves('load')),
+          btn('Settings', () => this.settings()),
+          btn('Controls', () => this.controls()),
+          G.ch.stage === 'pro'
+            ? btn('Skip the prologue', () =>
+                this.ask('Go straight to the night it begins?', () => {
+                  this.close();
+                  G.ch.pro.out();
+                }),
+              )
+            : null,
+          btn('Quit to title', () =>
+            this.ask('Leave for the title? Progress since the last save will be lost.', () => {
+              bus.emit('quit');
+            }),
+          ),
+        ]),
+      ],
+      'pausep',
+    );
     this.push('pause', el, () => this.resume());
     sound.mute(false);
   }
@@ -719,9 +734,7 @@ export class Ui {
   ask(t: string, yes: () => void) {
     this.push(
       'small',
-      h('div', 'page ask', [
-        h('section', '', [h('p', '', t), h('div', 'row', [btn('Yes', yes), btn('No', () => this.pop(), 'big')])]),
-      ]),
+      h('div', 'askp', [h('p', '', t), h('div', 'row', [btn('Yes', yes), btn('No', () => this.pop(), 'big')])]),
       () => this.pop(),
     );
   }
@@ -731,8 +744,8 @@ export class Ui {
     sound.play('paper', { v: 0.8 });
     this.push(
       'read',
-      h('div', 'page paper', [
-        h('header', '', [h('h3', '', t), h('em', '', by), btn('Close', () => this.back(), 'x')]),
+      h('div', 'sheetp', [
+        h('header', '', [h('div', '', [h('h3', '', t), h('em', '', by)]), btn('Close', () => this.back(), 'x')]),
         h(
           'section',
           '',
@@ -759,7 +772,7 @@ export class Ui {
         const dis = mode === 'save' ? k === 'auto' || !calm : !v;
         return h(
           'button',
-          'btn opt',
+          'opt',
           [
             h('b', '', lab),
             h(
@@ -792,31 +805,16 @@ export class Ui {
     });
   }
   /** the phone's controls, each where it will be, with its name */
-  private where(go: (skip: boolean) => void) {
-    this.push(
-      'small',
-      this.page('Where do you want to begin?', [
-        h('button', 'btn opt', [h('b', '', 'From the beginning'), h('span', '', 'The prologue: Isaiah, Sarah and Samuel, three weeks before.')], { onclick: () => go(false) }),
-        h('button', 'btn opt', [h('b', '', 'Skip to the fight'), h('span', '', 'The night it begins, in the forge.')], { onclick: () => go(true) }),
-      ]),
-      () => this.pop(),
-    );
-  }
-  howto(then?: (skip: boolean) => void) {
+  howto(then?: () => void) {
     const g = G.touch.guide();
     const el = h('div', 'howp', [
       g,
       h('div', 'howt', [
         h('h3', '', 'How to play'),
         h('p', '', 'Left thumb walks. Push past the ring to run.'),
-        h('p', '', 'Drag on the right side to look around.'),
-        h('p', '', 'Hold the screen to skip a scene.'),
-        ...(then
-          ? [
-              h('div', 'pair', [btn('Start with the prologue', () => then(false), 'big'), btn('Skip to the fight', () => then(true), 'big')]),
-              h('p', 'dimt', 'The prologue has no fighting, so the fight buttons stay hidden until it ends.'),
-            ]
-          : [btn('Back', () => this.pop(), 'big')]),
+        h('p', '', 'Drag anywhere on the right to look around.'),
+        h('p', 'dimt', 'Use, Load and Treat come up when there is something to use, load or treat. Names fade once you know the buttons.'),
+        then ? btn('Begin', then, 'big') : btn('Back', () => this.pop(), 'big'),
       ]),
     ]);
     this.push('howto', el, () => this.pop());
@@ -889,31 +887,37 @@ export class Ui {
       return h('div', 'rng', [i, o]);
     };
     const sw = (k: string) => {
-      const b = btn(
-        S[k] ? 'On' : 'Off',
-        () => {
-          S[k] = !S[k];
-          b.textContent = S[k] ? 'On' : 'Off';
-          b.classList.toggle('on', S[k]);
-          saveSettings();
-        },
-        'sw' + (S[k] ? ' on' : ''),
-      );
-      return b;
+      const w = h('div', 'seg');
+      const draw = () =>
+        w.replaceChildren(
+          ...[true, false].map((v) =>
+            chip(
+              v ? 'On' : 'Off',
+              () => {
+                S[k] = v;
+                saveSettings();
+                draw();
+              },
+              S[k] === v ? 'on' : '',
+            ),
+          ),
+        );
+      draw();
+      return w;
     };
     const sel = (k: string, o: [string, string][]) => {
       const w = h('div', 'seg');
       const draw = () =>
         w.replaceChildren(
           ...o.map(([v, t]) =>
-            btn(
+            chip(
               t,
               () => {
                 S[k] = v;
                 saveSettings();
                 draw();
               },
-              'tab' + (S[k] === v ? ' on' : ''),
+              S[k] === v ? 'on' : '',
             ),
           ),
         );
@@ -921,6 +925,27 @@ export class Ui {
       return w;
     };
     const pages: [string, () => Kid[]][] = [
+      [
+        'Play',
+        () => [
+          row(
+            'Difficulty',
+            sel('difficulty', [
+              ['story', 'Story'],
+              ['standard', 'Survival'],
+              ['harrowing', 'Unforgiving'],
+            ]),
+          ),
+          row('Look speed', rng('sens', 0.2, 3, 0.05)),
+          row('Touch look speed', rng('touchSens', 0.3, 2.5, 0.05)),
+          row('Invert up and down', sw('invertY')),
+          row('Aim help', rng('aimAssist', 0, 1, 0.05)),
+          row('Hold to aim', sw('holdAim')),
+          row('Vibration', sw('vibration')),
+          row('Touch button size', rng('touchScale', 0.7, 1.4, 0.05)),
+          row('Left-handed touch', sw('leftHanded')),
+        ],
+      ],
       [
         'Picture',
         () => [
@@ -951,27 +976,6 @@ export class Ui {
         ],
       ],
       [
-        'Play',
-        () => [
-          row(
-            'Difficulty',
-            sel('difficulty', [
-              ['story', 'Story'],
-              ['standard', 'Intended'],
-              ['harrowing', 'Harrowing'],
-            ]),
-          ),
-          row('Look speed', rng('sens', 0.2, 3, 0.05)),
-          row('Touch look speed', rng('touchSens', 0.3, 2.5, 0.05)),
-          row('Invert up and down', sw('invertY')),
-          row('Aim help', rng('aimAssist', 0, 1, 0.05)),
-          row('Hold to aim', sw('holdAim')),
-          row('Vibration', sw('vibration')),
-          row('Touch button size', rng('touchScale', 0.7, 1.4, 0.05)),
-          row('Left-handed touch', sw('leftHanded')),
-        ],
-      ],
-      [
         'Access',
         () => [
           row('Subtitles', sw('subtitles')),
@@ -979,6 +983,11 @@ export class Ui {
           row('High contrast', sw('contrast')),
           row('Direction arrow', sw('arrow'), 'Points to where to go next.'),
           row('Simplified navigation', sw('simpleNav'), 'Shows where you are on the map.'),
+          row('Button names', chip('Show them again', () => {
+            S.known = {};
+            saveSettings();
+            G.touch.names();
+          }), 'On the phone, a name fades after a few presses.'),
           btn('Put everything back', () => {
             resetSettings();
             this.settings(tab);
@@ -992,7 +1001,7 @@ export class Ui {
             'div',
             'binds',
             Object.keys(defaultBinds).flatMap((k) => {
-              const b = btn(keyName(S.binds[k]), () => {
+              const b = chip(keyName(S.binds[k]), () => {
                 b.textContent = 'Press a key';
                 G.input.capture = (c) => {
                   if (c !== 'Escape') {
@@ -1023,25 +1032,25 @@ export class Ui {
       pages[tab][1](),
       'wide',
       pages.map(([t], i) => [t, () => this.settings(i), i === tab]),
+      'Done',
     );
     this.open === 'settings' ? this.swap('settings', el, () => this.pop()) : this.push('settings', el, () => this.pop());
   }
   credits() {
     this.push(
-      'read',
-      this.page(
-        'Credits',
-        [
-          h('p', '', 'The Unbound: Northbound. Created by Deezil Greezil. A Deezil Greezil Entertainment production.'),
-          h(
-            'p',
-            '',
-            'Music by Deezil Greezil. Characters, story, buildings, weapons, machinery, the plantation bell and most movement were made for this game. Human body base from MakeHuman, some movement from the Quaternius Universal Animation Library, surface photographs from Poly Haven, and many sounds from OpenGameArt contributors, all released to the public domain (CC0). Type set in IM Fell by Igino Marini (SIL Open Font License). Built with three.js.',
-          ),
-          h('p', '', 'The full list of sources and licences is in the project repository.'),
-        ],
-        'paper',
-      ),
+      'credits',
+      this.page('Credits and history', [
+        h('p', '', 'The Unbound: Northbound. Created by Deezil Greezil. A Deezil Greezil Entertainment production.'),
+        h('h5', '', HISTORY.about.t),
+        ...HISTORY.about.b.split('\n\n').map((t) => h('p', '', t)),
+        h('p', '', 'This is a horror game for adults. It shows violence, blood and the machinery of slavery. It does not use slurs. Blood can be turned off in Settings.'),
+        h('h5', '', 'Made with'),
+        h(
+          'p',
+          'dimt',
+          'Music by Deezil Greezil. Characters, story, buildings, weapons, machinery, the plantation bell and most movement were made for this game. Human body base from MakeHuman, some movement from the Quaternius Universal Animation Library, surface photographs from Poly Haven, and many sounds from OpenGameArt contributors, all released to the public domain (CC0). Type set in IM Fell by Igino Marini and Old Standard by Alexey Kryukov (SIL Open Font License). Built with three.js. The full list of sources and licences is in the project repository.',
+        ),
+      ]),
       () => this.pop(),
     );
   }
@@ -1059,7 +1068,8 @@ export class Ui {
             'cell' + (i === this.invSel && q ? ' on' : '') + (q ? '' : ' none'),
             q
               ? [
-                  h('img', '', [], { src: this.icons.url[q.id], alt: ITEMS[q.id].name }),
+                  h('img', '', [], { src: this.icons.url[q.id], alt: '' }),
+                  h('span', '', ITEMS[q.id].name),
                   q.n > 1 ? h('i', '', String(q.n)) : null,
                   s.quick.includes(q.id) ? h('u', '', String(s.quick.indexOf(q.id) + 1)) : null,
                 ]
@@ -1075,19 +1085,20 @@ export class Ui {
       }
       const it = s.slots[this.invSel],
         d = it && ITEMS[it.id];
-      const c = h('canvas', 'spin') as HTMLCanvasElement;
+      const pic = it && drawn(it.id);
+      const c = (pic ? h('img', 'spin', [], { src: this.icons.url[it!.id], alt: '' }) : h('canvas', 'spin')) as HTMLCanvasElement;
       const acts: Kid[] = [];
       if (d) {
         if (d.cat === 'weapon') {
           acts.push(
-            btn(s.equip === it.id ? 'In hand' : 'Take in hand', () => {
+            chip(s.equip === it.id ? 'In hand' : 'Take in hand', () => {
               G.player.equip(it.id);
               this.satchel();
             }),
           );
           for (let k = 0; k < 4; k++)
             acts.push(
-              btn(
+              chip(
                 String(k + 1),
                 () => {
                   const j = s.quick.indexOf(it.id);
@@ -1095,20 +1106,20 @@ export class Ui {
                   s.quick[k] = it.id;
                   this.satchel();
                 },
-                'q' + (s.quick[k] === it.id ? ' on' : ''),
+                s.quick[k] === it.id ? 'on' : '',
               ),
             );
         }
         if (d.heal)
           acts.push(
-            btn(d.cat === 'food' ? 'Eat' : 'Use', () => {
+            chip(d.cat === 'food' ? 'Eat' : 'Use', () => {
               this.resume();
               G.player.startHeal(it.id);
             }),
           );
         if (it.id !== 'hammer')
           acts.push(
-            btn('Leave it here', () => {
+            chip('Leave it here', () => {
               const o = G.inv.drop(this.invSel);
               if (o)
                 G.use.item(
@@ -1133,14 +1144,16 @@ export class Ui {
             h('div', 'left', [
               h('div', 'grid', cells as any),
               h('div', 'row', [
-                btn('Tidy', () => {
+                chip('Put in order', () => {
                   G.inv.sort();
                   this.satchel(0);
                 }),
                 h('span', 'dimt', `${s.slots.length} of ${s.size} pockets`),
               ]),
-              quest.length ? h('div', 'quest', [h('small', '', 'Kept close'), ...quest]) : null,
-              h('div', 'crafts', [h('small', '', 'By hand'), ...craft]),
+              quest.length ? h('h5', '', 'Kept close') : null,
+              quest.length ? h('div', 'quest', quest) : null,
+              h('h5', '', 'By hand'),
+              ...craft,
             ]),
             h(
               'div',
@@ -1155,7 +1168,7 @@ export class Ui {
         this.tabs('Satchel'),
       );
       this.show('satchel', el);
-      if (d) {
+      if (d && !pic) {
         this.spinC = c;
         this.spinId = it.id;
       }
@@ -1181,7 +1194,7 @@ export class Ui {
       .join(', ');
     return h(
       'button',
-      'btn opt' + (own ? ' own' : ''),
+      'opt' + (own ? ' own' : ''),
       [h('b', '', r.name + (own ? ': done' : '')), h('span', '', `${r.desc} ${own ? '' : 'Needs ' + need + '.'}`)],
       {
         ...(G.inv.can(r) ? {} : { disabled: '' }),
@@ -1210,61 +1223,36 @@ export class Ui {
   journal(tab = 0) {
     this.paused(() => {
       const docs = G.inv.s.docs;
-      const T: [string, () => Kid[]][] = [
-        [
-          'Now',
-          () => [
-            h('p', 'now', G.ch.objective || 'Survive.'),
-            G.ch.n === 2
-              ? h('p', '', G.ch.flags.esther ? 'Esther has seen Sarah. Alive.' : G.ch.flags.voice ? (G.ch.flags.told ? 'I heard Samuel on the water. I told Moses.' : 'I heard Samuel on the water. I have not said so.') : 'Moses knows a man with a boat.')
-              : G.ch.flags.moses === 'with'
-              ? h('p', '', 'Moses is with me. Dinah has the others at the hush harbor.')
-              : G.ch.flags.moses === 'ahead' && !G.ch.flags.regroup
-                ? h('p', '', 'Moses took the others ahead. They will be at the hush harbor.')
-                : null,
-            h('p', '', G.ch.flags.esther ? 'Samuel is upstairs. She counts his steps.' : G.ch.n === 2 || G.ch.flags.ledger ? 'Sarah. Samuel. Not sold. Providence.' : G.ch.stage === 'pro' ? 'Sarah. Samuel.' : 'Sarah. Samuel. Three weeks gone.'),
-          ],
-        ],
-        [
-          'Papers',
-          () => {
-            const l = docs.filter((d) => !d.startsWith('h:') && DOCS[d]);
-            return l.length
-              ? l.map((d) =>
-                  h('button', 'btn opt', [h('b', '', DOCS[d].t), h('span', '', DOCS[d].by)], {
-                    onclick: () => this.reader(DOCS[d].t, DOCS[d].by, DOCS[d].b),
-                  }),
-                )
-              : [h('p', '', 'Nothing yet.')];
-          },
-        ],
-        [
-          'The record',
-          () => {
-            const l = ['about', ...docs.filter((d) => d.startsWith('h:')).map((d) => d.slice(2))];
-            return [
-              h('p', 'dimt', 'What is true, as far as the record goes. Everything else here is invented.'),
-              ...l.map((d) => h('details', '', [h('summary', '', HISTORY[d].t), h('p', '', HISTORY[d].b)])),
-            ];
-          },
-        ],
+      const now: Kid[] = [
+        h('p', 'now', G.ch.objective || 'Survive.'),
+        G.ch.n === 2
+          ? h('p', '', G.ch.flags.esther ? 'Esther has seen Sarah. Alive.' : G.ch.flags.voice ? (G.ch.flags.told ? 'I heard Samuel on the water. I told Moses.' : 'I heard Samuel on the water. I have not said so.') : 'Moses knows a man with a boat.')
+          : G.ch.flags.moses === 'with'
+            ? h('p', '', 'Moses is with me. Dinah has the others at the hush harbor.')
+            : G.ch.flags.moses === 'ahead' && !G.ch.flags.regroup
+              ? h('p', '', 'Moses took the others ahead. They will be at the hush harbor.')
+              : null,
+        h('p', '', G.ch.flags.esther ? 'Samuel is upstairs. She counts his steps.' : G.ch.n === 2 || G.ch.flags.ledger ? 'Sarah. Samuel. Not sold. Providence.' : G.ch.stage === 'pro' ? 'Sarah. Samuel.' : 'Sarah. Samuel. Three weeks gone.'),
       ];
+      const l = docs.filter((d) => !d.startsWith('h:') && DOCS[d]);
+      const papers = l.length
+        ? l.map((d) =>
+            h('button', 'opt', [h('b', '', DOCS[d].t), h('span', '', DOCS[d].by)], {
+              onclick: () => this.reader(DOCS[d].t, DOCS[d].by, DOCS[d].b),
+            }),
+          )
+        : [h('p', 'dimt', 'Nothing gathered yet.')];
+      const rec = ['about', ...docs.filter((d) => d.startsWith('h:')).map((d) => d.slice(2))];
+      const record = h('div', '', [
+        h('h5', '', 'The record'),
+        h('p', 'dimt', 'What is true, as far as the record goes. Everything else here is invented.'),
+        ...rec.map((d) => h('details', '', [h('summary', '', HISTORY[d].t), h('p', '', HISTORY[d].b)])),
+      ]);
       this.show(
         'journal',
-        this.page(
-          'Journal',
-          [
-            h(
-              'div',
-              'seg',
-              T.map(([t], i) => btn(t, () => this.journal(i), 'tab' + (i === tab ? ' on' : ''))),
-            ),
-            ...T[tab][1](),
-          ],
-          'wide paper',
-          this.tabs('Journal'),
-        ),
+        this.page('Journal', [h('div', 'cols', [h('div', '', [h('div', 'jr', now)]), h('div', '', [h('h5', '', 'Papers'), ...papers])]), record], '', this.tabs('Journal')),
       );
+      if (tab === 2) record.scrollIntoView();
     });
   }
   map(k = sheetNow()) {
@@ -1274,15 +1262,15 @@ export class Ui {
       this.show(
         'map',
         this.page(
-          'Map',
+          'The way north',
           [
             h('div', 'seg', [
-              ...names.map((n, i) => btn(n, () => this.map(i), 'tab' + (i === k ? ' on' : ''))),
-              h('span', 'dimt', nearText()),
+              ...names.map((n, i) => chip(n, () => this.map(i), i === k ? 'on' : '')),
+              h('span', 'dimt near', nearText()),
             ]),
             c,
           ],
-          'wide paper mapp',
+          'mapp',
           this.tabs('Map'),
         ),
       );
@@ -1380,11 +1368,11 @@ export class Ui {
     this.choiceOpen = true;
     this.push(
       'choice',
-      h('div', 'page choicep', [
-        h('section', '', [
+      h('div', 'choicep', [
+        h('div', '', [
           h('p', '', t),
           ...o.map(([a, b, f]) =>
-            h('button', 'btn opt', [h('b', '', a), h('span', '', b)], {
+            h('button', 'opt', [h('b', '', a), h('span', '', b)], {
               onclick: () => {
                 this.choiceOpen = false;
                 this.resume();
@@ -1410,9 +1398,9 @@ export class Ui {
     this.push(
       'deadm',
       h('div', 'deadp', [
-        h('h2', '', 'Isaiah is dead'),
+        h('h2', '', ['Not here.', h('br'), 'Not like this.']),
         h('p', '', l[(Math.random() * l.length) | 0]),
-        btn('Get up', () => this.start(() => G.ch.retry()), 'big'),
+        btn('Rise again', () => this.start(() => G.ch.retry()), 'big'),
         btn('Load', () => this.saves('load')),
         btn('Quit to title', () => bus.emit('quit')),
       ]),
@@ -1427,7 +1415,7 @@ export class Ui {
       m = Math.floor(s.time / 60);
     const row = (a: string, b: string) => [h('dt', '', a), h('dd', '', b)];
     const el = h('div', 'page endp', [
-      h('header', '', [h('h3', '', two ? 'Chapter Two: Blood in the Bayou' : 'Chapter One: The Breaking')]),
+      h('header', '', [h('h3', '', two ? 'Blood in the Bayou' : 'The Breaking'), h('p', 'dimt', two ? 'Chapter Two is done' : 'Chapter One is done')]),
       h('section', '', [
         h(
           'p',
@@ -1438,7 +1426,7 @@ export class Ui {
               : 'You kept the voice to yourself, and Moses knew it anyway.'
             : F.moses === 'ahead' ? 'You raised the gate alone, and nobody looked toward the crib.' : 'Moses turned the crank. Dinah got the others through.',
         ),
-        h('dl', 'keys', [
+        h('div', 'cols', [h('dl', 'keys', [
           ...row('Time', `${m} min`),
           ...row('Put down', String(s.kills)),
           ...row('Times hunted', String(s.alerts)),
@@ -1446,6 +1434,7 @@ export class Ui {
           ...row('Deaths', String(s.deaths)),
           ...row('Papers found', `${G.inv.s.docs.filter((d) => !d.startsWith('h:') && (DOCS[d]?.ch ?? 1) === G.ch.n).length} of ${Object.values(DOCS).filter((d) => (d.ch ?? 1) === G.ch.n).length}`),
         ]),
+        h('div', '', [
         h('p', 'dimt', two ? 'The road goes on into Mississippi in Chapter Three: Follow the North Star. It is not made yet.' : 'Isaiah\u2019s story goes on in Chapter Two: Blood in the Bayou. He keeps what he is carrying.'),
         h(
           'p',
@@ -1457,6 +1446,7 @@ export class Ui {
         two ? null : btn('Continue to Chapter Two', () => this.start(() => chapterTwo()), 'big'),
         btn('Return to the title', () => bus.emit('quit'), two ? 'big' : ''),
         btn('Journal', () => this.journal(2)),
+        ])]),
       ]),
     ]);
     this.stack = [];

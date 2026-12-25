@@ -1,5 +1,27 @@
 # Release notes
 
+## 0.6.0 (25 December 2026)
+
+A cleaner interface and a brighter night, both chosen by comparing this build with an earlier anime preview of the same game.
+
+**Interface**
+- The title page is the forge, with Isaiah at the anvil. New game asks how hard a road, then where to begin: the prologue, Chapter One or Chapter Two
+- On the phone: health top left, one short goal line that folds away, and drawn buttons whose names fade once they have been learned. Guard and Heavy dim when nobody is near and still work. Use, Load and Treat come up when there is something to use, load or treat. Settings can bring the names back
+- Scenes have a Skip button. Holding the screen no longer skips
+- Satchel, journal, map, settings, saves and the pause list share one plain dark sheet. Every pocket shows its name, and cartridges, powder, lead, cloth, food and herbs have their own drawn pictures
+- Choices are asked over the scene instead of on a separate page. Papers are still paper
+
+**Night**
+- A blue night with stars between the clouds in both chapters, less fog, and stronger moonlight. The hour in the story has not changed
+- Lamps burn upstairs in the main house, its paint is whiter, and the cotton stands out
+- Duckweed lies on still water, and keeps off the open river
+
+**Fixed**
+- Gun smoke is drawn as a puff that stays near the barrel
+- Dinah and Amos no longer crowd the camera when Chapter Two starts, or overlap at the last fire
+
+Scripted play of the finished build: Chapter 1 reached its ending with one death and Chapter 2 with none. Touch taps were checked from the title through the prologue, a skip, a fight and the menus. The sky was softened once more after those runs. No hand play, no real phone test, no frame rate measured.
+
 ## 0.5.0 (25 December 2026)
 
 Chapter 2, *Blood in the Bayou*, begins where Chapter 1 ends.

@@ -57,6 +57,41 @@ function hotIron(ax: number, ay: number, az: number, bx: number, by: number, bz:
   G.scene.add(g);
 }
 
+/** behind the title: the forge past midnight, and the one man working in it */
+let ironT = 0,
+  blowT = 0;
+export function titleSet() {
+  const p = G.player,
+    R = G.world.ref,
+    y = G.world.floorAt(S.x, S.z);
+  p.reset(-14.62, 112.92, 0);
+  p.disarm = false;
+  p.ch.g.visible = true;
+  p.equip?.('hammer');
+  pose('forge', { loop: true, rate: 0.9, fade: 99 });
+  R.smithLamp.s.on = true;
+  ironT = 0;
+  blowT = 0.222;
+  return y;
+}
+export function titleTick(dt: number) {
+  const p = G.player,
+    R = G.world.ref,
+    y = G.world.floorAt(S.x, S.z);
+  ironT -= dt;
+  if (ironT <= 0) {
+    ironT = 40;
+    hotIron(-14.33, y + 1.1, 113.27, -14.82, R.anvil.y + 0.03, 113.72);
+  }
+  p.update(dt);
+  blowT -= dt;
+  if (blowT <= 0) {
+    blowT += 1.222;
+    G.stage.fx.sparks(R.anvil.x, R.anvil.y + 0.14, R.anvil.z, 22, 0, 0.6, -0.2, 1.2);
+  }
+}
+export const titleGone = () => G.scene.getObjectByName('hotIron')?.removeFromParent();
+
 export function* opening(ch: Chapter): Scene {
   const p = G.player,
     W = G.world,

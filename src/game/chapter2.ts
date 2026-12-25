@@ -564,8 +564,8 @@ export class Chapter2 extends Chapter {
     this.mate = this.bring('moses', q[0], q[1], p.yaw, 'idle');
     this.mate.follow();
     if (n < this.idx('walk')) {
-      this.folk.dinah = this.bring('dinah', 0.3, 109.2, Math.PI, 'crouch');
-      this.folk.amos = this.bring('amos', 1.7, 110.4, Math.PI, 'crouch');
+      this.folk.dinah = this.bring('dinah', 3.4, 109.6, 2.6, 'crouch');
+      this.folk.amos = this.bring('amos', 4.5, 110.9, 2.9, 'crouch');
     }
     if (n >= this.idx('mend')) {
       this.folk.esther = this.bring('esther', 16.6, 11.2, -1.6, 'crouch');
@@ -888,9 +888,10 @@ export class Chapter2 extends Chapter {
     s.rain.u.amount.value = damp(s.rain.u.amount.value, rain, 0.4, dt);
     const inside = s.rain.indoors(s.cam.position.x, s.cam.position.y, s.cam.position.z);
     const mid = st === 'widow' || st === 'cross';
+    s.sky.u.clear.value = damp(s.sky.u.clear.value, mid ? 0.4 : 0.55, 0.5, dt);
     s.lift = damp(s.lift, inside ? 2.4 : mid ? 3.4 : st === 'far' ? 2.4 : 3.6, 1.5, dt);
-    s.fogTo.c.set(mid ? 0x2a4146 : z > 48 ? 0x2b4640 : z > -30 ? 0x2c474c : 0x28424a);
-    s.fogTo.d = (mid ? 0.014 : z > 48 ? 0.019 : z > -30 ? 0.017 : 0.017) * (inside ? 0.7 : 1);
+    s.fogTo.c.set(mid ? 0x27507a : z > 48 ? 0x215058 : z > -30 ? 0x23566f : 0x245270);
+    s.fogTo.d = (mid ? 0.010 : z > 48 ? 0.014 : z > -30 ? 0.012 : 0.012) * (inside ? 0.7 : 1);
     this.thunder -= dt;
     if (this.thunder < 0) {
       this.thunder = rnd.range(22, 50);

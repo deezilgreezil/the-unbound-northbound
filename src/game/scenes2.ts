@@ -81,6 +81,9 @@ export function* wetWood(ch: Chapter2): Scene {
   sound.stopLoops();
   yield 1.9;
   yield speak(m, 'Moses', 'You two keep here, down low, till I whistle. Isaiah. You and me.', 3.8);
+  // off to the side, clear of the camera behind his shoulder
+  put(d, 3.4, 109.6, 2.6);
+  put(a, 4.5, 110.9, 2.9);
   d.idle = a.idle = 'crouch';
   d.stay();
   a.stay();
@@ -546,7 +549,7 @@ export function* farBank(ch: Chapter2): Scene {
   put(m, x - 0.5, z + 1.95, g(x - 0.5, z + 1.95), 'sit');
   put(e, x + 1.9, z + 0.8, g(x + 1.9, z + 0.8), 'crouch');
   put(d, x + 1.4, z - 1.5, g(x + 1.4, z - 1.5), 'crouch');
-  put(a, x + 2.6, z - 0.7, g(x + 2.6, z - 0.7), 'crouch');
+  put(a, x + 0.75, z + 2.35, g(x + 0.75, z + 2.35), 'crouch');
   ch.cue = 'sorrow';
   S([x - 3.2, y + 1.7, z - 3.6, x - 0.2, y + 0.7, z + 0.6, 50], [x - 2.7, y + 1.5, z - 3.2, x - 0.3, y + 0.75, z + 0.7, 44], 7);
   bus.emit('card', { a: 'The far bank', b: 'Before day' });

@@ -1,26 +1,32 @@
 import { G } from '../game/ctx';
 import { bus } from '../core/events';
-import { settings } from '../core/settings';
+import { settings, saveSettings } from '../core/settings';
 import { clamp } from '../core/math';
 import type { Act, Input } from './input';
 /** Phone controls. Every finger is tracked by its own identifier and re-checked against the browser's live touch list, so a lost "touchend" can never leave the stick or a button stuck on. */
 const ICON: Record<string, string> = {
-  fire: '<path d="M7 25 18 14m-2-6 8 8 5-5-8-8zM18 14l-3-3" />',
-  aim: '<circle cx="16" cy="16" r="9"/><path d="M16 3v7M16 22v7M3 16h7M22 16h7"/>',
-  dodge: '<path d="M7 20c2-9 12-12 17-5M24 8v7h-7M6 26h14"/>',
-  crouch: '<path d="M8 12l8 8 8-8M8 25h16"/>',
-  reload: '<path d="M25 16a9 9 0 1 1-3-6.700M25 5v6h-6"/>',
-  heal: '<path d="M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z"/>',
-  interact: '<path d="M11 17V8a2 2 0 0 1 4 0v7-9a2 2 0 0 1 4 0v9-6a2 2 0 0 1 4 0v10c0 5-3 8-7 8s-6-2-8-6l-2-4c1-2 3-1 5 2z"/>',
-  heavy: '<path d="M6 26 17 15M13 7l12 12 4-4L17 3zM22 24l2 5M27 22l4 1"/>',
-  next: '<path d="M6 11h17l-5-5M26 21H9l5 5"/>',
-  inventory: '<path d="M7 12h18v15H7zM12 12V8a4 4 0 0 1 8 0v4M7 18h18"/>',
-  pause: '<path d="M11 7v18M21 7v18"/>',
-  lure: '<path d="M8 22c-3-5 0-12 6-13M24 22c3-5 0-12-6-13M16 14v9"/>',
-  guard: '<path d="M16 4 26 8v8c0 6-4 10-10 13C10 26 6 22 6 16V8z"/>',
-  finish: '<path d="M16 4v14M9 12l7 7 7-7M7 27h18"/>',
-  view: '<path d="M4 16c5-8 19-8 24 0-5 8-19 8-24 0z"/><circle cx="16" cy="16" r="3.600"/>',
-  lantern: '<path d="M11 12h10l2 12H9zM12 12a4 4 0 0 1 8 0M16 3v5M16 16v4"/>',
+  hammer: '<path d="M12 27 23 16M18 9l13 13-4 4L14 13z" class="f"/>',
+  hatchet: '<path d="M11 29 24 12M20 8c5-1 9 2 10 9-4 0-7-1-10-4z" class="f"/>',
+  knife: '<path d="M9 31l6-6M14 22l4 4 13-14c1-3 1-4 0-5-7 1-13 8-17 15z" class="f"/>',
+  revolver: '<path d="M7 13h22v5H18l-2 3h-3l-2 8H6l2-10z" class="f"/>',
+  shotgun: '<path d="M4 25l8-6h5L34 11v4L18 23h-4l-7 7z" class="f"/>',
+  heavy: '<path d="M9 31 20 20M16 13l11 11 4-4L20 9zM29 28l3 3M31 24h4M25 31v4" class="f"/>',
+  finish: '<path d="M20 7v16M12 17l8 8 8-8M9 32h22"/>',
+  guard: '<path d="M20 7 31 11v9c0 7-5 11-11 14C14 31 9 27 9 20v-9z"/>',
+  view: '<path d="M6 20c5-8 9-10 14-10s9 2 14 10c-5 8-9 10-14 10S11 28 6 20z"/><circle cx="20" cy="20" r="5"/>',
+  aim: '<circle cx="20" cy="20" r="9"/><path d="M20 6v8M20 26v8M6 20h8M26 20h8"/>',
+  dodge: '<path d="M8 27c1-10 8-14 19-13M22 8l7 6-6 7"/>',
+  crouch: '<path d="M11 13l9 8 9-8M11 21l9 8 9-8"/>',
+  stand: '<path d="M11 21l9-8 9 8M11 29l9-8 9 8"/>',
+  reload: '<path d="M30 20a10 10 0 1 1-3-7M28 7v7h-7"/>',
+  heal: '<path d="M17 10h6v7h7v6h-7v7h-6v-7h-7v-6h7z"/>',
+  interact:
+    '<path d="M13 21v-8a2 2 0 0 1 4 0v-3a2 2 0 0 1 4 0v3a2 2 0 0 1 4 0v3a2 2 0 0 1 4 0v8c0 5-3 8-8 8-4 0-6-2-8-5l-4-6c1-2 3-1 4 0z"/>',
+  lantern: '<path d="M14 15h12v14H14zM16 15c0-7 8-7 8 0M20 19c3 3 2 6 0 6s-3-3 0-6"/>',
+  inventory: '<path d="M9 16h22v14H9zM15 16v-5h10v5M9 21h22M18 21v3h4v-3"/>',
+  pause: '<path d="M15 11v18M25 11v18"/>',
+  next: '<path d="M10 15h18l-4-4M30 25H12l4 4"/>',
+  lure: '<path d="M20 6v7M20 27v7M6 20h7M27 20h7"/>',
 };
 /** one word on each button, so nobody has to guess at a picture */
 const NAME: Record<string, string> = {
@@ -29,15 +35,17 @@ const NAME: Record<string, string> = {
   dodge: 'Dodge',
   crouch: 'Crouch',
   reload: 'Load',
-  heal: 'Heal',
+  heal: 'Treat',
   interact: 'Use',
   heavy: 'Heavy',
   next: 'Swap',
   inventory: 'Satchel',
-  pause: 'Pause',
+  pause: 'Menu',
   view: 'View',
-  lantern: 'Lantern',
+  lantern: 'Lamp',
 };
+/** presses after which a button's name is no longer needed */
+const LEARN = 5;
 interface B {
   el: HTMLElement;
   a: Act;
@@ -70,7 +78,9 @@ export class TouchLayer {
     this.stick = document.createElement('div');
     this.stick.className = 'stick';
     this.knob = document.createElement('i');
-    this.stick.append(this.knob);
+    const rn = document.createElement('em');
+    rn.textContent = 'Run';
+    this.stick.append(this.knob, rn);
     r.append(this.stick);
     const add = (a: Act, cls: string, label: string, look = false) => {
       const e = document.createElement('div');
@@ -78,7 +88,7 @@ export class TouchLayer {
       e.dataset.a = a;
       e.setAttribute('role', 'button');
       e.setAttribute('aria-label', label);
-      e.innerHTML = `<svg viewBox="0 0 32 32">${ICON[a] || ''}</svg><em></em><b>${NAME[a] || ''}</b>`;
+      e.innerHTML = `<svg viewBox="0 0 40 40">${ICON[a === 'fire' ? 'hammer' : a] || ''}</svg><em></em><b>${NAME[a] || ''}</b>`;
       r.append(e);
       this.btns.push({ el: e, a, id: null, look });
     };
@@ -96,6 +106,7 @@ export class TouchLayer {
     add('view', 'b-view', 'First or third person');
     add('inventory', 'b-inv', 'Satchel');
     add('pause', 'b-pause', 'Pause');
+    this.names();
     // until each thumb has been used once, say what it does
     this.walk = document.createElement('p');
     this.walk.className = 'teach walk';
@@ -129,6 +140,22 @@ export class TouchLayer {
     for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, (e) => e.preventDefault(), o);
     this.show(false);
   }
+  private learn(b: B) {
+    const n = (settings.known[b.a] = (settings.known[b.a] || 0) + 1);
+    if (n !== LEARN) return;
+    saveSettings();
+    this.names();
+  }
+  /** which names are still worth showing */
+  names() {
+    for (const b of this.btns) b.el.classList.toggle('known', (settings.known[b.a] || 0) >= LEARN);
+  }
+  name(a: Act, w: string) {
+    const b = this.btns.find((q) => q.a === a)! as B & { nm?: string };
+    if (b.nm === w) return;
+    b.nm = w;
+    b.el.querySelector('b')!.textContent = w;
+  }
   show(v: boolean) {
     this.root.style.display = v ? 'block' : 'none';
     if (!v) this.reset();
@@ -147,10 +174,10 @@ export class TouchLayer {
     this.stick.style.left = this.stick.style.top = '';
   }
   private start(e: TouchEvent) {
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     this.inp.setDev('touch');
     this.sync(e.touches);
-    this.R = 54 * settings.touchScale;
+    this.R = 58 * settings.touchScale;
     for (const t of Array.from(e.changedTouches)) {
       const el = (t.target as HTMLElement).closest?.('.tb') as HTMLElement | null;
       const b = el && this.btns.find((q) => q.el === el);
@@ -158,6 +185,7 @@ export class TouchLayer {
         b.id = t.identifier;
         b.el.classList.add('on');
         this.inp.press('touch', b.a);
+        this.learn(b);
         if (b.look && this.lid === null) {
           this.lid = t.identifier;
           this.lxp = t.clientX;
@@ -209,7 +237,7 @@ export class TouchLayer {
     this.knob.style.transform = `translate(${dx * this.R}px,${dy * this.R}px)`;
   }
   private move(e: TouchEvent) {
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     for (const t of Array.from(e.changedTouches)) {
       if (t.identifier === this.mid) this.stickTo(t.clientX, t.clientY);
       if (t.identifier === this.lid) {
@@ -230,7 +258,7 @@ export class TouchLayer {
     st.className = 'stick';
     g.append(st);
     for (const b of this.btns) {
-      if (['lure', 'heal', 'reload'].includes(b.a)) continue;
+      if (['lure', 'heal', 'reload', 'interact'].includes(b.a)) continue;
       const e = b.el.cloneNode(true) as HTMLElement;
       e.classList.remove('hide', 'on', 'held');
       e.removeAttribute('role');
@@ -242,7 +270,7 @@ export class TouchLayer {
     return g;
   }
   private end(e: TouchEvent) {
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     this.sync(e.touches);
   }
   /** trust only fingers the browser says are still down */

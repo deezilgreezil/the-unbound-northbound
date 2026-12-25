@@ -16,6 +16,7 @@ Cut from two recordings by Deezil Greezil, *The Road to Redemption* and *The Roa
 | Surface photographs and some small props | [Poly Haven](https://polyhaven.com) | CC0 |
 | Many sound effects | [OpenGameArt](https://opengameart.org), listed below | CC0 |
 | IM Fell English and IM Fell English SC typefaces | Igino Marini, through Fontsource | SIL Open Font License 1.1 |
+| Old Standard TT typeface | Alexey Kryukov, through Fontsource | SIL Open Font License 1.1 |
 | three.js | [threejs.org](https://threejs.org) | MIT |
 
 ### Poly Haven surfaces considered

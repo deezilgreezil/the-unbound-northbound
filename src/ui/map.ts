@@ -30,7 +30,7 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   c.height = H * dpr;
   const g = c.getContext('2d')!;
   g.scale(dpr, dpr);
-  const span = s.z0 - s.z1,
+  const span = (s.z0 - s.z1) * 1.1,
     sc = Math.min(H / span, W / 104);
   const X = (x: number) => W / 2 + x * sc,
     Y = (z: number) => H / 2 + (z - (s.z0 + s.z1) / 2) * sc;

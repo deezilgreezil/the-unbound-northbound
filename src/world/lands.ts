@@ -1,10 +1,13 @@
+import { shared } from '../render/materials';
 import { G } from '../game/ctx';
 import { ASHCROFT, landNow, type Land } from './terrain';
 import { buildLayout } from './layout';
 import { BAYOU, buildBayou } from './bayou';
-const L: Record<string, [Land, (w: any) => void]> = { ashcroft: [ASHCROFT, buildLayout], bayou: [BAYOU, buildBayou] };
+import { PINEY, buildPiney } from './piney';
+const L: Record<string, [Land, (w: any) => void]> = { ashcroft: [ASHCROFT, buildLayout], bayou: [BAYOU, buildBayou], piney: [PINEY, buildPiney] };
 /** put another chapter's ground under everybody's feet; false if it is there already */
 export function standOn(id: keyof typeof L) {
+  shared.weed.value.set(id === 'piney' ? 0.5 : 1, id === 'bayou' ? -48 : -999, id === 'bayou' ? -113 : -999);
   if (landNow().id === id) return false;
   const W = G.world;
   W.reload(L[id][0]);

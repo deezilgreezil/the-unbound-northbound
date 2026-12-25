@@ -26,6 +26,33 @@ function sheet() {
     g.restore();
   };
   box(0, 0, (x, y) => {
+    if (INK) {
+      // a drawn puff: heaped lobes, an inked edge, shade underneath and light on top
+      const L = [
+        [-24, 8, 20],
+        [-8, 16, 21],
+        [14, 13, 22],
+        [28, 2, 16],
+        [-14, -10, 21],
+        [8, -16, 23],
+        [22, -14, 14],
+        [-30, -5, 13],
+      ];
+      const lay = (v: number, dx: number, dy: number, dr: number) => {
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        for (const [a, b, r] of L) {
+          if (r + dr < 2) continue;
+          g.beginPath();
+          g.arc(x + a + dx, y + b + dy, r + dr, 0, 7);
+          g.fill();
+        }
+      };
+      lay(30, 0, 0, 2.6);
+      lay(120, 0, 0, 0);
+      lay(185, -2, 5, -4);
+      lay(255, -4, 9, -10);
+      return;
+    }
     for (let i = 0; i < 26; i++) {
       const a = rng.range(0, 6.3),
         d = rng.range(0, 26);
@@ -143,7 +170,7 @@ class Layer {
       depthWrite: false,
       blending: add ? T.AdditiveBlending : T.NormalBlending,
       vertexShader: `attribute vec4 ia,ib,ic; varying vec2 u; varying vec4 c; varying vec3 rel; void main(){ float tx=floor(ic.x); float s=sin(ic.y),k=cos(ic.y); vec2 q=position.xy; vec4 v=viewMatrix*vec4(ia.xyz,1.); vec2 o=vec2(q.x*k-q.y*s,q.x*s+q.y*k); if(ic.z>0.){ vec2 d=vec2(ic.w,ic.z); o=vec2(-d.y,d.x)*q.x*.25/length(d)+d*q.y; } v.xy+=o*(ia.w<.03?min(ia.w,-v.z*.0055):ia.w); rel=v.xyz; gl_Position=projectionMatrix*v; u=(vec2(mod(tx,4.),floor(tx/4.))+position.xy*.5+.5)*vec2(.25,.5); c=ib; }`,
-      fragmentShader: `uniform sampler2D t; uniform vec3 amb; uniform float fogDensity; varying vec2 u; varying vec4 c; varying vec3 rel; ${FOG_FADE} void main(){ float ta=texture2D(t,u).a; ${INK && !add ? 'ta=smoothstep(.36,.42,ta)*.8;' : ''} float a=ta*c.a*ubFade(rel,fogDensity)*smoothstep(${add ? '.6,1.9' : '.15,.6'},-rel.z); if(a<.004) discard; gl_FragColor=vec4(c.rgb*amb,a); }`,
+      fragmentShader: `uniform sampler2D t; uniform vec3 amb; uniform float fogDensity; varying vec2 u; varying vec4 c; varying vec3 rel; ${FOG_FADE} void main(){ vec4 tt=texture2D(t,u); float ta=tt.a; ${INK && !add ? 'ta=smoothstep(.40,.60,ta)*(u.x<.25&&u.y<.5?min(1.7,.9/max(c.a,.05)):.8);' : ''} float a=ta*c.a*ubFade(rel,fogDensity)*smoothstep(${add ? '.6,1.9' : '.15,.6'},-rel.z); if(a<.004) discard; gl_FragColor=vec4(c.rgb*amb*${INK && !add ? 'mix(.25,1.,tt.r)' : '1.'},a); }`,
     });
     this.mesh = new T.Mesh(g, m) as any;
     this.mesh.frustumCulled = false;
@@ -224,6 +251,10 @@ class Layer {
       stretch: 0,
       ...p,
     } as P;
+    if (INK && !q.tex) {
+      q.rot = rng.range(-0.35, 0.35);
+      q.vr *= 0.15;
+    }
     q.life = q.max;
     this.ps.push(q);
   }
@@ -413,7 +444,7 @@ export class Fx {
     }
     this.sparks(x, y, z, 6, dx * 2, dy * 2, dz * 2, 1.1);
     /* black powder: a lot of slow white smoke */ for (let i = 0; i < this.n(8 * big); i++) {
-      const s = rng.range(0.5, 4);
+      const s = rng.range(0.3, 2.4);
       this.soft.put({
         x: x + dx * 0.15,
         y: y + dy * 0.15,

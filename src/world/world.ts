@@ -446,10 +446,11 @@ export type { Opening };
 function waterMesh() {
   const g = new T.PlaneGeometry(170, 420, 1, 1);
   g.rotateX(-Math.PI / 2);
-  const m = new T.MeshStandardMaterial({ color: 0x0b1210, roughness: 0.08, metalness: 0.0, transparent: true, opacity: 0.86 });
+  const m = new T.MeshStandardMaterial({ color: 0x0f2a3a, roughness: 0.08, metalness: 0.0, transparent: true, opacity: 0.86 });
   m.onBeforeCompile = (s) => {
     s.uniforms.time = shared.time;
     s.uniforms.wet = shared.wet;
+    s.uniforms.weed = shared.weed;
     s.uniforms.flash = shared.flash;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
@@ -457,7 +458,7 @@ function waterMesh() {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nvarying vec3 vWp; uniform float time,wet,flash; float hh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);} float hw(vec2 p){ float h=vn(p*1.3+time*.25)*.6+vn(p*3.1-time*.4)*.3; for(int i=0;i<2;i++){ vec2 q=p*2.6+float(i)*vec2(3.7,1.3); vec2 c=floor(q),f=fract(q)-.5; float t=fract(time*1.2+hh(c+float(i)*9.)); float d=length(f); h+=sin((d-t*.5)*40.)*exp(-abs(d-t*.5)*20.)*(1.-t)*.35*wet; } return h; }`,
+        `#include <common>\nvarying vec3 vWp; uniform float time,wet,flash; uniform vec3 weed; float hh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);} float hw(vec2 p){ float h=vn(p*1.3+time*.25)*.6+vn(p*3.1-time*.4)*.3; for(int i=0;i<2;i++){ vec2 q=p*2.6+float(i)*vec2(3.7,1.3); vec2 c=floor(q),f=fract(q)-.5; float t=fract(time*1.2+hh(c+float(i)*9.)); float d=length(f); h+=sin((d-t*.5)*40.)*exp(-abs(d-t*.5)*20.)*(1.-t)*.35*wet; } return h; }`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -465,7 +466,9 @@ function waterMesh() {
       )
       .replace(
         '#include <opaque_fragment>',
-        `vec3 V=normalize(vWp-cameraPosition); float fr=pow(1.-max(dot(-V,wn),0.),4.); vec3 R=reflect(V,wn); outgoingLight+=(vec3(.045,.058,.075)*(1.+.8*R.y)+flash*.12)*(.12+fr); diffuseColor.a=mix(.72,.97,fr);\n#include <opaque_fragment>`,
+        `vec3 V=normalize(vWp-cameraPosition); float fr=pow(1.-max(dot(-V,wn),0.),4.); vec3 R=reflect(V,wn); outgoingLight+=(vec3(.045,.085,.135)*(1.+.8*R.y)+flash*.12)*(.16+fr); diffuseColor.a=mix(.72,.97,fr);
+ // duckweed: flat green rafts with an inked edge, never out on the open river
+ { vec2 p=vWp.xz+vec2(sin(time*.05),cos(time*.04))*.3; float n=vn(p*.32)*.62+vn(p*.9+7.)*.28+vn(p*3.4)*.10; float w=max(fwidth(n),.004); float th=mix(1.,.53,weed.x); float open=(1.-smoothstep(weed.y,weed.y+3.,vWp.z))*smoothstep(weed.z-3.,weed.z,vWp.z); th+=open; float g=smoothstep(th-w,th+w,n), rim=smoothstep(th+.018-w,th+.018+w,n); float sp=vn(p*9.); vec3 gc=mix(vec3(.036,.095,.040),vec3(.066,.150,.052),step(.52,sp)); outgoingLight=mix(outgoingLight,mix(vec3(.012,.03,.022),gc,rim),g); diffuseColor.a=mix(diffuseColor.a,1.,g); }\n#include <opaque_fragment>`,
       );
   };
   const w = new T.Mesh(g, m);
