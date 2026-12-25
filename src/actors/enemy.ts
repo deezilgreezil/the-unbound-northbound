@@ -319,7 +319,7 @@ export abstract class Enemy {
         this.ch.update(dt);
         if (this.deadT < 3.5) {
           this.pos.y = damp(this.pos.y, G.world.col.floor(this.pos.x, this.pos.z, this.pos.y, 0.55).h, 14, dt);
-          this.ch.g.position.copy(this.pos);
+          this.ch.g.position.copy(this.ride || this.pos);
           this.ch.g.rotation.set(0, this.yaw, 0);
         }
       }
@@ -364,7 +364,7 @@ export abstract class Enemy {
     const W = G.world.col;
     if (this.act === 'held') {
       this.pos.y = damp(this.pos.y, W.floor(this.pos.x, this.pos.z, this.pos.y, 0.55).h, 14, dt);
-      this.ch.g.position.copy(this.pos);
+      this.ch.g.position.copy(this.ride || this.pos);
       this.ch.g.rotation.set(0, this.yaw, 0);
       this.speed = 0;
       return;
@@ -767,6 +767,8 @@ export abstract class Enemy {
     this.takeT = 1.0;
   }
   takeT = 0;
+  /** where a scripted kill has carried the body, when that is not where it stands */
+  ride: T.Vector3 | null = null;
   finish(p: Player, id = 'swift') {
     this.hp = 0;
     void p;
@@ -793,7 +795,7 @@ export abstract class Enemy {
     G.pursuit.disturb(this.pos.x, this.pos.z);
     later(() => {
       if (this.gone) return;
-      G.stage.fx.decals.put(this.pos.x, this.pos.z, 0.42, this.dark ? 'scorch' : 'pool');
+      if (!this.ride || this.ride.y > this.pos.y - 1) G.stage.fx.decals.put(this.pos.x, this.pos.z, 0.42, this.dark ? 'scorch' : 'pool');
       sound.play('ov_die', { v: 0 });
     }, 900);
   }

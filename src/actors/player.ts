@@ -10,7 +10,7 @@ import { diff, saveSettings, settings } from '../core/settings';
 import { clamp, damp, dampAngle, dist2, rnd, wrap, yawOf } from '../core/math';
 import { WATER } from '../world/terrain';
 import { GAP, MOVES, COUNTER, PARRY, SLIP, pickMove, winded, type Choice, type Move } from '../game/moves';
-import { choose, partner, type Anchor, type Fin } from './finish';
+import { choose, partner, FINS, type Anchor, type Fin } from './finish';
 import { ChainLine, Glints, Trail } from '../render/strike';
 import { RANK } from '../game/pursuit';
 import type { Enemy, HitInfo } from './enemy';
@@ -817,8 +817,8 @@ export class Player {
       e.hit({ dmg: 12 * (1 + this.charge), part: 'legs', x: e.pos.x, y: e.pos.y + 0.5, z: e.pos.z, dx: (e.pos.x - x) / l, dz: (e.pos.z - z) / l, stagger: 30, kind: 'melee', heavy: false, weapon: 'hammer', react: 'gut', move: 'quake' });
     }
   }
-  private finisher(e: Enemy) {
-    const { f, a } = choose(e);
+  private finisher(e: Enemy, set?: { f: Fin; a: Anchor }) {
+    const { f, a } = set || choose(e);
     this.target = e;
     const q = partner(f, a);
     this.fin = { f, e, a, from: { x: this.pos.x, z: this.pos.z, yaw: this.yaw }, vf: { x: e.pos.x, z: e.pos.z, yaw: e.yaw }, i: 0, killed: false };
@@ -849,7 +849,7 @@ export class Player {
         const v = Math.min(r, dist + 0.3) * 2 - Math.abs(k - 1) * 0.6 - Math.abs(wrap(w - G.cam.yaw)) * 0.35;
         if (v > best) (best = v), (hy = w);
       }
-    G.cam.hold = { yaw: hy, pitch: p, dist, x: mx, z: mz };
+    G.cam.hold = { yaw: hy, pitch: p, dist, x: mx, z: mz, low: f.slow || f.id === 'mercy' ? 0.42 : 0 };
     sound.play('isa_effort', { v: 0.5 });
     bus.emit('finisher', f.id);
   }
@@ -864,7 +864,24 @@ export class Player {
     this.yaw = q.from.yaw + wrap(a.yaw - q.from.yaw) * s;
     this.vel.set(0, 0, 0);
     const v = partner(f, a);
-    if (e.act === 'held' || !q.killed) {
+    if (f.path) {
+      const L = f.path;
+      let i = 0;
+      while (i < L.length - 2 && t >= L[i + 1][0]) i++;
+      const [t0, f0, u0] = L[i],
+        [t1, f1, u1] = L[i + 1],
+        n = clamp((t - t0) / (t1 - t0 || 1));
+      const fw = f0 + (f1 - f0) * n,
+        // a fall gathers speed
+        up = u0 + (u1 - u0) * (u1 < u0 - 1 ? n * n : n);
+      e.ride = e.ride || new T.Vector3();
+      const x = v.x + Math.sin(a.yaw) * fw,
+        z = v.z + Math.cos(a.yaw) * fw;
+      e.pos.x = q.vf.x + (x - q.vf.x) * s;
+      e.pos.z = q.vf.z + (z - q.vf.z) * s;
+      e.yaw = q.vf.yaw + wrap(v.yaw - q.vf.yaw) * s;
+      e.ride.set(e.pos.x, this.pos.y + up, e.pos.z);
+    } else if (e.act === 'held' || !q.killed) {
       e.pos.x = q.vf.x + (v.x - q.vf.x) * s;
       e.pos.z = q.vf.z + (v.z - q.vf.z) * s;
       e.yaw = q.vf.yaw + wrap(v.yaw - q.vf.yaw) * s;
@@ -874,6 +891,8 @@ export class Player {
       q.killed = true;
       e.finish(this, f.id);
       if (f.hammer) G.inv.wear('hammer', 1);
+      // the last one standing: let it land
+      if (!f.quiet && !e.dark && !G.enemies.some((o) => o !== e && o.alive && o.alert === 'engaged')) slowTime(0.4, 0.35);
     }
     if (f.chain) {
       const L = this.ch.bonePos('hand_L', new T.Vector3()),
@@ -882,9 +901,10 @@ export class Player {
       this.chain.set(L, R, nk);
     }
     if (t > f.dur - 0.45 && G.cam.hold) G.cam.hold = null;
-    if (t > this.actDur * 0.97 || (t > f.kill + 0.55 && f.id !== 'mercy' && Math.hypot(G.input.mx, G.input.my) > 0.5)) {
+    if (t > this.actDur * 0.97 || (t > f.kill + (f.path ? 1.1 : 0.6) && f.id !== 'mercy' && !f.slow && !f.quiet && Math.hypot(G.input.mx, G.input.my) > 0.5)) {
       G.cam.hold = null;
       this.chain.hide();
+      if (f.path && f.path[f.path.length - 1][2] === 0) e.ride = null;
       this.fin = null;
       this.inv = 0.35;
       this.end();
@@ -893,6 +913,14 @@ export class Player {
   }
   private takedown(e: Enemy) {
     this.target = e;
+    // with a knife on him, and someone it was made for
+    if (settings.gore && !e.dark && e.ch.name !== 'hound' && G.inv.has('knife')) {
+      this.crouching = false;
+      const yaw = yawOf(e.pos.x - this.pos.x, e.pos.z - this.pos.z);
+      this.finisher(e, { f: FINS.hush, a: { x: this.pos.x, z: this.pos.z, yaw } });
+      G.pursuit.noise(this.pos.x, this.pos.z, 2.5, 'hit');
+      return;
+    }
     this.crouching = false;
     this.begin('takedown', 'takedown');
     this.inv = 1.8;
@@ -1585,7 +1613,7 @@ export class Player {
     this.ch.g.rotation.set(0, this.yaw + this.legYaw + turn, 0);
     this.ch.morph(
       'strain',
-      (this.act === 'swing' && this.mv?.heavy) || (this.act === 'finisher' && this.fin?.f.id !== 'mercy') || this.act === 'grab'
+      (this.act === 'swing' && this.mv?.heavy) || (this.act === 'finisher' && this.fin?.f.id !== 'mercy' && !this.fin?.f.slow) || this.act === 'grab'
         ? 1
         : this.act === 'swing' || this.act === 'parry' || this.guard
           ? 0.6
@@ -1606,7 +1634,7 @@ export class Player {
     }
     const eq =
       this.fin && !this.fin.f.hammer
-        ? ''
+        ? this.fin.f.tool || ''
         : this.act === 'swing' ||
       this.act === 'finisher' ||
       (this.act === 'use' && this.useAnim?.clip === 'hammer1')

@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.4.0 (25 December 2026)
+
+Kill scenes that depend on where the fight is, what is in his hand, and who is in front of him.
+
+- **Place:** over the rim of the well, face first into a tree or post, across the top rail of a fence, held under in the ditch water. The anvil, the hearth and the wall are still there
+- **Weapon:** knife, hatchet, revolver and shotgun each have their own. The guns spend a real round, and other men hear the shot
+- **Angle:** from behind he uses the chain. From hiding, with the knife, a quiet kill
+- **Enemy:** the Hollow never get any of these. They have two quiet releases instead, and the new one uses only his hands
+- The one used longest ago comes up first, so they repeat less. The last man standing falls in slow motion
+- Blood off in Settings still leaves only the quick ones
+- A staggered enemy can now be finished with a gun in hand
+
+Checked with scripted play: every scene photographed in its place, and eight full runs that all reached the ending. Not yet played by hand or on a real phone. The Warden is still the hardest part, and tuning is next.
+
 ## 0.3.1 (25 December 2026)
 
 - Phones get a How to play screen that shows every button in its place, a word on each button, brighter buttons, and a prompt for each thumb until it has been used once

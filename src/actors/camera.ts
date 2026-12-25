@@ -25,9 +25,9 @@ export class CameraRig {
   /** a short outward kick of the lens when iron lands */
   punch = 0;
   /** finishers borrow the view: a heading, a distance and a point to circle */
-  hold: { yaw: number; pitch: number; dist: number; x: number; z: number } | null = null;
+  hold: { yaw: number; pitch: number; dist: number; x: number; z: number; low?: number } | null = null;
   private hk = 0;
-  private hl = { yaw: 0, pitch: 0, dist: 2, x: 0, z: 0 };
+  private hl = { yaw: 0, pitch: 0, dist: 2, x: 0, z: 0, low: 0 };
   frame: { x: number; y: number; z: number; w: number } | null = null;
   fwd = new T.Vector3(0, 0, -1);
   low = 0;
@@ -96,7 +96,7 @@ export class CameraRig {
       up = 1.56 - 0.44 * this.low - 0.04 * a,
       far = ((2.35 + 0.35 * sp + 0.42 * fk) * (1 - a) + 1.08 * a) * (1 - hk) + H.dist * hk;
     const ox = p.pos.x + (H.x - p.pos.x) * hk,
-      oy = this.py + up - 0.42 * hk,
+      oy = this.py + up - (0.42 + (H.low || 0)) * hk,
       oz = p.pos.z + (H.z - p.pos.z) * hk;
     const W = G.world.col; // arm out to the shoulder, then back
     let s = Math.abs(side);

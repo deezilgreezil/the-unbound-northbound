@@ -386,7 +386,7 @@ export class Ui {
       interact: !!c || p.act === 'grab' || !!G.ch.beat,
       reload: w.kind === 'gun',
       aim: true,
-      heavy: w.kind !== 'gun',
+      heavy: w.kind !== 'gun' || !!(!p.fin && p.finishable()),
       heal: p.hp < 97 || p.bleeding,
       next: G.inv.s.quick.filter(Boolean).length > 1,
     });
@@ -436,11 +436,11 @@ export class Ui {
     const L: any[] = G.boss?.active ? [...G.enemies, G.boss] : G.enemies;
     for (const e of L) if (e.alive && e.tellT > 0 && e.tellT < 0.75 && (!q || e.tellT < q.tellT) && dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < 6) q = e;
     const now = q && q.tellT < PARRY[settings.difficulty] ? ' now' : '';
-    const fin = melee && !p.fin ? p.finishable() : null;
+    const fin = !p.fin ? p.finishable() : null;
     if (G.input.device === 'touch') {
       t.mark('aim', melee ? 'guard' : 'aim', '', q && melee && !q.tellRed ? 'pale' + now : '');
       t.mark('dodge', 'dodge', '', q?.tellRed ? 'red' + now : '');
-      t.mark('heavy', fin ? 'finish' : 'heavy', melee && (p.foe || fin) ? heavyWord({ ...p.choice(true), finish: !!fin }) : '', fin ? 'gold' : '');
+      t.mark('heavy', fin ? 'finish' : 'heavy', (melee && p.foe) || fin ? heavyWord({ ...p.choice(true), finish: !!fin }) : '', fin ? 'gold' : '');
       t.mark('fire', 'fire', melee && p.counterT > 0 ? 'Answer' : '', melee && p.counterT > 0 ? 'gold now' : '');
     }
     document.documentElement.classList.toggle('finning', !!p.fin);
