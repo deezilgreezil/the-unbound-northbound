@@ -99,13 +99,17 @@ export const ITEMS: Record<string, Item> = Object.fromEntries(
       model: ['guns', 'key', 1.6],
     }),
     I(
-      'lotbook',
-      'Overseer\u2019s lot book',
+      'star',
+      'Iron star',
       'quest',
       1,
-      'Names, ages, prices, buyers. Proof, if anyone would look at it. Dinah wants it for the names.',
-      { quest: true, model: ['guns', 'paper', 1.4] },
+      'Five points, no bigger than a dollar. He made it for Samuel. He is only holding on to it.',
+      { quest: true, model: ['works', 'gear', 0.5] },
     ),
+    I('ledger', 'Ashcroft\u2019s ledger', 'quest', 1, 'Every sale in it is false. Sarah and Samuel are in it. So is a place called Providence.', {
+      quest: true,
+      model: ['guns', 'paper', 1.4],
+    }),
   ].map((i) => [i.id, i]),
 );
 export interface Weapon {

@@ -41,6 +41,7 @@ export class Npc {
     this.pos.set(x, G.world.floorAt(x, z), z);
     this.yaw = yaw;
     this.vel.set(0, 0, 0);
+    this.speed = 0;
     this.path = [];
     this.ch.g.position.copy(this.pos);
     this.ch.g.rotation.y = yaw;
@@ -111,6 +112,11 @@ export class Npc {
         f?.();
       }
     }
+    if (this.mode === 'follow' && !G.cam.cine && d < 6) this.clear(dt);
+    else if (this.dim) {
+      this.dim = false;
+      this.ch.g.visible = true;
+    }
     if (sp > 0) {
       this.pt -= dt;
       if (this.pt <= 0 || !this.path.length) {
@@ -172,7 +178,7 @@ export class Npc {
               ]
             : [
                 [this.idle, 1 - k],
-                [this.name === 'celestine' || this.name === 'dinah' ? 'walkf' : 'walk', k * (1 - jg)],
+                [this.name === 'sarah' || this.name === 'dinah' ? 'walkf' : 'walk', k * (1 - jg)],
                 ['jog', k * jg],
               ],
         );
@@ -191,6 +197,30 @@ export class Npc {
     this.ch.morph('mouth', this.talkT > 0 ? 0.25 + 0.3 * Math.abs(Math.sin(G.time * 11) * Math.sin(G.time * 4.3)) : 0);
     this.ch.update(dt);
     void wrap;
+  }
+  private dim = false;
+  /** someone walking beside you keeps out of the way of your eyes */
+  private clear(dt: number) {
+    const c = G.cam.pos,
+      p = G.player.pos;
+    const dx = p.x - c.x,
+      dz = p.z - c.z,
+      l = Math.hypot(dx, dz) || 1;
+    const rx = this.pos.x - c.x,
+      rz = this.pos.z - c.z;
+    const along = (rx * dx + rz * dz) / l,
+      side = (rx * dz - rz * dx) / l;
+    const need = 1.05 + Math.max(0, along) * 0.35;
+    if (l > 0.6 && along > -0.4 && along < l + 0.6 && Math.abs(side) < need) {
+      const s = (side >= 0 ? 1 : -1) * dt * 2.4;
+      this.pos.x += (dz / l) * s;
+      this.pos.z -= (dx / l) * s;
+    }
+    const near = Math.hypot(rx, rz) < 0.7;
+    if (near !== this.dim) {
+      this.dim = near;
+      this.ch.g.visible = !near;
+    }
   }
   dispose() {
     this.ch.dispose();

@@ -2,12 +2,14 @@ import * as T from 'three';
 /** The drawn look: flat paint, one hard edge between light and shadow, and ink around everything that matters.
  *  1) `inkify` rewrites how a lit surface turns light into color. 2) `addHull` puts a brush line round a figure.
  *  3) `EDGE` finds folds and overlaps from depth and inks them over the finished picture. */
-export const INK = !/[?&]look=old/.test(location.search) && ((import.meta as any).env?.VITE_LOOK === 'ink' || /[?&]look=ink/.test(location.search));
+export const INK = true;
 export const inkU = {
   inkK: { value: 1 },
   /** what a shadow is painted with */
   inkSh: { value: new T.Color(0.33, 0.36, 0.62) },
   inkRim: { value: 1 },
+  /** in first person, whatever is nearer than this is his own head */
+  inkNear: { value: 0 },
 };
 const LUM = 'vec3(.3,.55,.15)';
 type Kind = 'body' | 'env' | 'eye' | 'hair' | 'prop';
@@ -34,7 +36,7 @@ varying vec4 vEd; varying vec3 vIp; float iH(vec2 p){return fract(sin(dot(p,vec2
 float iEdge(){ if(vEd.z<=0.) return 0.; vec2 q=vEd.zw-abs(vEd.xy); vec2 fw=max(fwidth(vEd.xy),vec2(1e-5)); vec2 w=vec2(.0022)+fw*.55; vec2 k=1.-smoothstep(w,w+fw,q); k*=clamp(vEd.zw*2./(fw*5.),0.,1.)*mix(vec2(1.),vec2(.55),smoothstep(vec2(.006),vec2(.03),fw)); return max(k.x,k.y); }`,
       );
     }
-    f = f.replace('#include <common>', '#include <common>\nuniform float inkK,inkRim; uniform vec3 inkSh; vec3 iOn=vec3(0.),iAll=vec3(0.),iRim=vec3(0.),iSp=vec3(0.);');
+    f = f.replace('#include <common>', '#include <common>\nuniform float inkK,inkRim,inkNear; uniform vec3 inkSh; vec3 iOn=vec3(0.),iAll=vec3(0.),iRim=vec3(0.),iSp=vec3(0.);');
     if (std)
       f = f.replace(
         '#include <lights_physical_pars_fragment>',
@@ -70,6 +72,7 @@ void RE_Direct_Ink(const in IncidentLight L,const in vec3 gP,const in vec3 gN,co
  ${std && kind === 'env' ? 'outgoingLight=mix(outgoingLight,vec3(.010,.007,.010),iEdge()*.94);' : ''}
  outgoingLight+=totalEmissiveRadiance; }`;
     f = f.replace('#include <opaque_fragment>', fin + '\n#include <opaque_fragment>' + (fig ? '\ngl_FragColor.a=.5;' : ''));
+    if (fig && std) f = f.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(inkNear>0.&&length(vViewPosition)<inkNear) discard;');
     s.fragmentShader = f;
   };
   m.customProgramCacheKey = () => 'ink' + kind + key();
@@ -83,13 +86,14 @@ function hullMat(skin: boolean) {
   if (!m) {
     m = new T.MeshBasicMaterial({ color: 0x07060a, side: T.BackSide });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, hullU);
+      Object.assign(s.uniforms, hullU, { inkNear: inkU.inkNear });
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float inkNear; varying vec3 vHv;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(inkNear>0.&&length(vHv)<inkNear) discard;');
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform vec2 hRes; uniform float hPx; attribute vec3 hn;')
+        .replace('#include <common>', '#include <common>\nuniform vec2 hRes; uniform float hPx; attribute vec3 hn; varying vec3 vHv;')
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=hn;')
         .replace(
           '#include <project_vertex>',
-          `#include <project_vertex>\n{ vec3 q=${skin ? '-transformedNormal' : 'normalMatrix*hn'}; vec2 d=(projectionMatrix*vec4(q,0.)).xy; d/=max(length(d),1e-5); float wv=.92+.16*sin(position.y*23.+position.x*31.);
+          `#include <project_vertex>\nvHv=mvPosition.xyz;\n{ vec3 q=${skin ? '-transformedNormal' : 'normalMatrix*hn'}; vec2 d=(projectionMatrix*vec4(q,0.)).xy; d/=max(length(d),1e-5); float wv=.92+.16*sin(position.y*23.+position.x*31.);
  gl_Position.xy+=d*hPx*3.9*wv*clamp(1.9/gl_Position.w,.34,1.)*2./hRes*gl_Position.w; gl_Position.z+=.0006*gl_Position.w; }`,
         );
       if (skin && !s.vertexShader.includes('skinnormal_vertex')) console.warn('hull: no skin normals');

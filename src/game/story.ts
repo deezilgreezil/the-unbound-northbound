@@ -1,45 +1,50 @@
 /** All words the player reads. DOCS are fiction; HISTORY entries are what the record supports, kept apart on purpose. */
 export const DOCS: Record<string, { t: string; by: string; b: string }> = {
+  lesson: {
+    t: 'Samuel\u2019s lesson',
+    by: 'Beside the bed',
+    b: 'A corner torn from a newspaper. Down the margin, in charcoal, where nobody would look for it, the same line written four times. It gets better each time.\n\nMY NAME IS SAMUEL FREEMAN\nMY NAME IS SAMUEL FREEMAN\nMY NAME IS SAMUEL FREEMAN\n\nThe fourth line stops at\n\nMY NAME IS\n\nThere is something hard underneath the paper.',
+  },
   circular: {
     t: 'A printed circular',
     by: 'Found nailed inside the smithy',
-    b: 'To the Masters and Overseers of the lower parishes.\n\nPersons returned from Natchez in an altered condition are NOT to be worked, sold or shown. They are to be confined in iron and held for the physician. The change follows death, or comes a little before it. It answers to noise. Fire is sufficient. A blow to the skull is sufficient. A blow to the body is not.\n\nOur grandfathers built this Order to hold what was theirs. What sleeps under us has only ever asked to be fed on the same thing we are.\n\nThe Gate holds.',
+    b: 'To the Managers of the subscribing plantations.\n\nPersons returned from treatment in an altered condition are NOT to be worked, sold or shown. They are to be confined in iron and held for the physician. The change follows death, or comes a little before it. It answers to noise. Fire is sufficient. A blow to the skull is sufficient. A blow to the body is not.\n\nYou are reminded of the principle on which this Order was founded: those who possess the world should never be forced to surrender it.',
   },
   daybook: {
     t: 'Overseer\u2019s daybook',
-    by: 'S. Crewe',
-    b: 'Nov 3. Two from the quarters gone over the fence. Built it higher.\n\nNov 9. Gate drum stripped again. They took the small gear. I will find who, and it will be the last wheel they ever turn. Searched every cabin and not the crib, for Tull says there is nothing in the crib but rats.\n\nNov 14. The physician has fitted me for the irons. He says the pain is the Root finding its seat. He says I will not need to sleep.\n\nNov 16. I do not sleep.\n\nThe woman in the smokehouse still will not say what she heard. Key is on the hook.',
+    by: 'S. Rusk',
+    b: 'Nov 3. Gate drum stripped again. They took the small wheel. Searched every cabin and not the corn crib, for they tell me there is nothing in the crib but rats.\n\nNov 9. Jeremiah gone from the row. Colonel says put him down as a runaway. He did not run. I drove the cart.\n\nNov 14. The physician has fitted me for the irons. He says the pain is only the thing finding its seat. He says I will not need to sleep.\n\nNov 16. I do not sleep. I can hear them in the quarters. All of them. I say a word in my head and they stop where they are.\n\nThree in the smokehouse for the doctor. Key on the hook by the back door.',
   },
-  lots: {
-    t: 'The lot book',
-    by: 'Pages 40 and 41',
-    b: 'Lot 14. ABIGAIL, abt. 30, seamstress. Lot 15. SAMUEL, 11, her son, quick, reads some, conceal this.\nConveyed to Natchez, Oct 27, on the Order\u2019s account. Not for resale. For Dr. A. Vantreight.\n\nLot 16. RUTH, abt. 52, weaver. Sold to Mobile, 1849. Dau. DINAH retained.\n\nLot 17. ISAIAH, 32, smith. Not to be parted with at any price. Tell him they were sold to Texas. He will work better with something to hate that is far away.',
+  whitmore: {
+    t: 'Letter on good paper',
+    by: 'Dr. Elias Whitmore',
+    b: 'My dear Ashcroft,\n\nYou ask when your people will be returned. They are not being mended, Augustus. They are being improved.\n\nA hand that does not tire, does not age and does not want. You have paid for that and you shall have it. But there are a few, a very few, in whom it will not take. I had thought them failures. I now believe they are the whole of the matter.\n\nThe woman is one. Send me the boy as well. And I should be glad to know how you find the smith.\n\nBurn this.\n\nE.W.',
   },
-  bird: {
-    t: 'A carved bird',
-    by: 'Under the pallet, in the cabin that was theirs',
-    b: 'Cypress, no longer than a thumb. Samuel had been working at it since the summer. One wing is finished. The other is still inside the wood.\n\nOn the underside he has cut four letters, small, where nobody would look for them. He was not supposed to know how to make letters.\n\nI S A I',
+  ledger: {
+    t: 'The hidden ledger',
+    by: 'Behind the shelves in Ashcroft\u2019s office',
+    b: 'A sign is stamped on the cover: a ring of iron, and inside it a root with five arms.\n\nEvery name has a sale price beside it, and every price is crossed out.\n\nSARAH, abt. 29, wife to the smith.\nShown as sold. Not sold. Conveyed to PROVIDENCE, October.\nExceptional resistance. Preserve for further examination.\n\nSAMUEL, 9, her son.\nShown as sold. Not sold. Conveyed to PROVIDENCE, October.\nPotential hereditary significance.\n\nISAIAH, 32, smith.\nNot to be told. Not to be moved. Observe.',
   },
   harbor: {
     t: 'Marks under the pot',
     by: 'Hush harbor',
-    b: 'Scratched in the soot on the inside of the pot, in more than one hand:\n\nSTAR FIRST. THEN WATER. THEN THE LONG BARN AND THE LANDING BEHIND IT.\nNOT THE EAST ROAD. EAST ROAD IS THEIRS.\nKNOCK LIKE RAIN, THEN STOP.\n\nAnd under that, older:\n\nWE WERE HERE. WE SANG.',
+    b: 'Scratched in the soot on the inside of the pot, in more than one hand:\n\nSTAR FIRST. THEN THE LONG BARN. THEN THE FENCE.\nNOT THE EAST ROAD. EAST ROAD IS THEIRS.\n\nAnd under that, older:\n\nWE WERE HERE. WE SANG.',
   },
-  vantreight: {
-    t: 'Letter on good paper',
-    by: 'Dr. Ansel Vantreight, Natchez',
-    b: 'Crewe,\n\nYou complain that the irons have closed over. They have not closed over. They have been accepted. The growth takes the shape of whatever holds a body longest, which is why the field hands give us so little and you give us so much. You have loved that iron all your life.\n\nThe seat of the thing is where the shackle bears. Back, arm, breast. Keep those covered.\n\nThe woman and the boy travel upriver with me on the 22nd. The boy asks questions. I have not been asked a good question in years.\n\nA.V.',
+  fitting: {
+    t: 'An order for iron',
+    by: 'Pinned up in the cotton barn',
+    b: 'For Mr. Rusk, to the physician\u2019s measure:\n\nOne collar with uprights. One girdle, hinged. Four cuffs. Chain, eleven feet.\n\nTo be made by the smith Isaiah, who need not be told what it is for.\n\nThe growth takes the shape of whatever has held a body longest. In the field hands it finds very little to hold. In Mr. Rusk it has found a great deal.',
   },
   marks: {
     t: 'Tally on the crib wall',
     by: 'Corn crib',
-    b: 'Eleven names, or the marks people used for names, cut one above another with the same nail.\n\nNext to nine of them somebody has scratched a small star.\n\nNext to the last two there is nothing yet. One of them is Josiah\u2019s.',
+    b: 'Eleven names, or the marks people used for names, cut one above another with the same nail.\n\nNext to nine of them somebody has scratched a small star.\n\nNext to the last two there is nothing yet. One of them is Jeremiah\u2019s.',
   },
 };
 export const HISTORY: Record<string, { t: string; b: string }> = {
   about: {
     t: 'About this story',
-    b: 'St. Alcide Parish, Harrow Hall, the Eternal Order, the Root and everyone named here are invented. Slavery, the trade that ran through it and the people who resisted it were not. The horror in this game is not an explanation for what slaveholders did. They needed no monster.',
+    b: 'The Ashcroft plantation, Providence, the Eternal Order, the Root and everyone named here are invented. Slavery, the trade that ran through it and the people who resisted it were not. The horror in this game is not an explanation for what slaveholders did. They needed no monster.',
   },
   year: {
     t: '1857',
@@ -69,9 +74,13 @@ export const HISTORY: Record<string, { t: string; b: string }> = {
     t: 'The Underground Railroad',
     b: 'It was a loose network of people, not a railway: free Black communities above all, enslaved people, and some white allies. Help was thickest near the border states. From Louisiana hardly anyone had it, and most who ran did so alone, often to swamps, to cities, or to find family.',
   },
-  natchez: {
-    t: 'Forks of the Road, Natchez',
-    b: 'Just outside Natchez, Mississippi, stood one of the largest slave markets in the Deep South, second only to New Orleans, from the 1830s until 1863. The site is now part of Natchez National Historical Park.',
+  families: {
+    t: 'Families sold apart',
+    b: 'Between the Revolution and the Civil War something close to a million people were moved from the Upper South to the Deep South, and roughly two thirds of them were sold there. No law protected an enslaved marriage or kept a child with a parent. After the war people placed newspaper notices for decades, looking for each other.',
+  },
+  reading: {
+    t: 'Reading in secret',
+    b: 'Louisiana made it a crime in 1830 to teach an enslaved person to read or write. People learned anyway, from scraps of newspaper, from each other, at night. Those who had done it wrote about it afterward.',
   },
 };
 export const BARKS: Record<string, string[]> = {

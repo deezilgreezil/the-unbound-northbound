@@ -18,6 +18,7 @@ const TILES = [
   'plankd',
   'floor',
   'siding',
+  'white',
   'beam',
   'brick',
   'bark',
@@ -51,7 +52,7 @@ export async function loadMaterials(normals = true): Promise<Mats> {
     roughness: 0.95,
     vertexColors: true,
   });
-  M.white = std('siding', { color: 0xf0ece0 });
+  M.white = std('white');
   M.tin = std('iron', { metalness: 0.3, roughness: 0.6, color: 0x8a8580 });
   M.cloth = std('burlap', { side: T.DoubleSide, color: 0xb0a48c });
   M.glass = new T.MeshStandardMaterial({ color: 0x0c1013, roughness: 0.12, metalness: 0.2 });

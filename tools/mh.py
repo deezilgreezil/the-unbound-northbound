@@ -30,7 +30,7 @@ def shape(race='african',gender='male',age=0.1,muscle=0.5,weight=0.5,height=0.0,
     """age 0=young(25) 1=old ; muscle/weight 0..1 (0.5 average); height -1..1"""
     b=load_base(); V=b.V.copy()
     races=race if isinstance(race,dict) else {race:1.0}
-    ages={'young':1-age,'old':age}
+    ages={'young':1+age,'child':-age} if age<0 else {'young':1-age,'old':age}
     m={'minmuscle':max(0,1-2*muscle),'averagemuscle':1-abs(2*muscle-1),'maxmuscle':max(0,2*muscle-1)}
     w={'minweight':max(0,1-2*weight),'averageweight':1-abs(2*weight-1),'maxweight':max(0,2*weight-1)}
     for a,av in ages.items():

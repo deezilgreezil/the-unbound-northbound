@@ -94,6 +94,10 @@ body {
   animation: jolt 0.25s;
 }
 .cond {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: -3px;
+  white-space: nowrap;
   font: italic calc(14px * var(--ts)) var(--f);
   color: #e88a6b;
 }
@@ -1190,6 +1194,13 @@ summary {
   white-space: nowrap;
   pointer-events: none;
 }
+.tb.b-heavy em {
+  bottom: auto;
+  top: 50%;
+  left: auto;
+  right: calc(100% + 7px);
+  transform: translateY(-50%);
+}
 .tb[data-cue^='pale'] {
   border-color: #fff3cf;
   box-shadow: 0 0 0 2px #fff3cf88, 0 0 14px #ffe9b0aa;
@@ -1261,6 +1272,7 @@ summary {
   display: none;
 }
 .tb.b-lantern,
+.tb.b-view,
 .tb.b-inv,
 .tb.b-pause {
   bottom: auto;
@@ -1275,6 +1287,9 @@ summary {
   --x: 66px;
 }
 .b-lantern {
+  --x: 166px;
+}
+.b-view {
   --x: 116px;
 }
 [data-dev='touch'] .wpn {
@@ -1447,4 +1462,22 @@ summary {
 /* the word on the big button sits inside it, clear of the one above */
 .b-fire em {
   bottom: 7px;
+}
+
+/* the prologue is ordinary life: nothing on the screen about fighting */
+.calm .vit,
+.calm .wpn,
+.calm .eye,
+.calm .ret,
+.calm .tb.b-fire,
+.calm .tb.b-aim,
+.calm .tb.b-dodge,
+.calm .tb.b-heavy,
+.calm .tb.b-reload,
+.calm .tb.b-next,
+.calm .tb.b-heal,
+.calm .tb.b-lure,
+.calm .tb.b-lantern,
+.calm .tb.b-crouch {
+  display: none !important;
 }

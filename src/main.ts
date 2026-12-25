@@ -124,7 +124,7 @@ function toTitle() {
   G.stage.sky.u.clear.value = 0.25;
   G.ui.title();
   sound.stopLoops();
-  sound.setTrack('title');
+  sound.music('title');
   titleT = 0;
   bus.emit('sub', null);
   bus.emit('objective', '');
@@ -137,11 +137,6 @@ bus.on('quit', () => {
   bus.emit('fade', { to: 0, d: 0 });
   toTitle();
   bus.emit('fade', { to: 1, d: 1.2 });
-});
-bus.on('audio-ready', () => {
-  const t = sound.track;
-  sound.track = 'none';
-  sound.setTrack(t === 'none' && G.mode === 'title' ? 'title' : t);
 });
 for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, () => sound.unlock(), { passive: true });
 /** one fixed-ish simulation step; also what the automated tests drive */
@@ -267,6 +262,7 @@ export function draw(dt: number) {
   const fw = new T.Vector3();
   c.getWorldDirection(fw);
   sound.update(c.position, fw.x, fw.z);
+  sound.score?.update(dt);
   if (G.debug) G.ui.el.dbg.textContent = debugText();
 }
 let acc = 0;

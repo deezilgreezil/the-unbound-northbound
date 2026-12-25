@@ -3,6 +3,8 @@ export interface Settings {
   quality: 'auto' | 'low' | 'medium' | 'high';
   brightness: number;
   fov: number;
+  /** seen through his own eyes, or over his shoulder */
+  first: boolean;
   sens: number;
   touchSens: number;
   invertY: boolean;
@@ -41,6 +43,7 @@ export const defaultBinds: Record<string, string> = {
   lantern: 'KeyL',
   lure: 'KeyG',
   shoulder: 'KeyQ',
+  view: 'KeyX',
   inventory: 'Tab',
   journal: 'KeyJ',
   map: 'KeyM',
@@ -57,6 +60,7 @@ const def = (): Settings => ({
   quality: 'auto',
   brightness: 1,
   fov: 62,
+  first: false,
   sens: 1,
   touchSens: 1,
   invertY: false,

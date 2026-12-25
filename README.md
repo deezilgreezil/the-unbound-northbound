@@ -2,9 +2,9 @@
 
 **Freedom is worth surviving for.**
 
-A third-person survival horror game for desktop and phone browsers, set in Louisiana in 1857. Isaiah Freeman, 32, an enslaved blacksmith, breaks out of Harrow Hall on the night something under the plantation wakes. By Deezil Greezil Entertainment.
+A survival horror game, in first or third person, for desktop and phone browsers, set in Louisiana in 1857. Isaiah Freeman, 32, an enslaved blacksmith, breaks out of Ashcroft Plantation on the night something under it wakes. By Deezil Greezil Entertainment.
 
-This repository holds Chapter 1, *The Breaking*, from the forge to the first safe house. Current version: **0.2.0**.
+This repository holds Chapter 1, *The Breaking*, from the forge to the fence line, with a playable prologue. Current version: **0.3.0**.
 
 The game is for mature players. It shows slavery, violence and body horror. The monsters are invented; slavery was not, and the game never offers the monsters as its reason.
 
@@ -28,6 +28,7 @@ npm run build    # writes the finished game to dist/
 | Heavy blow, finish | V | right bumper | split hammer button |
 | Aim a gun, guard with the hammer | right mouse | left trigger | crosshair or shield |
 | Step aside, roll or vault | Space | B | curved arrow |
+| First or third person | X | pad left | eye button |
 | Crouch | C | right stick press | chevron |
 | Use, break a grip | E | A | hand |
 
@@ -44,4 +45,4 @@ Every key can be changed in Settings. Press F3, or add `?debug` to the address, 
 - `tests/bot.js` the automatic player
 - `tools` the scripts that build the characters, props, music and sounds
 
-More: [checklist](docs/CHECKLIST.md) · [release notes](docs/RELEASE_NOTES.md) · [testing and limits](docs/TESTING.md) · [assets and licences](docs/ASSETS.md) · [franchise bible](docs/BIBLE.md)
+More: [checklist](docs/CHECKLIST.md) · [release notes](docs/RELEASE_NOTES.md) · [testing and limits](docs/TESTING.md) · [assets and licences](docs/ASSETS.md) · [soundtrack](docs/SOUNDTRACK.md) · [franchise bible](docs/BIBLE.md)

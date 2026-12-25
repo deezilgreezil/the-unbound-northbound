@@ -4,9 +4,10 @@ import { assets } from '../core/assets';
 import { DEMO } from '../core/demo';
 import { INK, addHull, inkify, smoothNormals } from '../render/ink';
 import { Animator, type ClipSet } from './animator';
-export const CAST = ['isaiah', 'josiah', 'hollow_a', 'hollow_b', 'overseer', 'warden', 'dinah', 'celestine', 'hound'] as const;
-/** figures that have been redrawn for the inked look so far */
-const REDRAWN: string[] = ['isaiah', 'josiah', 'overseer'];
+export const CAST = ['isaiah', 'jeremiah', 'sarah', 'samuel', 'moses', 'ashcroft', 'dinah', 'amos', 'rusk', 'hollow_a', 'hollow_b', 'overseer', 'warden', 'hound'] as const;
+/** the forge scene on its own needs only these */
+const FORGE: string[] = ['isaiah', 'jeremiah', 'overseer'];
+const only = new URLSearchParams(location.search).get('only');
 export type CastName = (typeof CAST)[number];
 export let clips: ClipSet = {};
 export let houndClips: ClipSet = {};
@@ -17,8 +18,8 @@ export async function loadCast() {
   for (const a of an.animations) clips[a.name] = a;
   attach = at as any;
   await Promise.all(
-    CAST.filter((n) => !DEMO || REDRAWN.includes(n)).map(async (n) => {
-      const g = await assets.loadGlb(`${INK && REDRAWN.includes(n) ? 'ink' : 'chars'}/${n}.glb`);
+    CAST.filter((n) => (only ? only.includes(n) : !DEMO || FORGE.includes(n))).map(async (n) => {
+      const g = await assets.loadGlb(`ink/${n}.glb`);
       const mats: Record<string, T.Material> = {};
       g.scene.traverse((o: any) => {
         if (!o.isSkinnedMesh) return;

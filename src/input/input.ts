@@ -13,6 +13,7 @@ export type Act =
   | 'lantern'
   | 'lure'
   | 'shoulder'
+  | 'view'
   | 'inventory'
   | 'journal'
   | 'map'
@@ -51,7 +52,7 @@ const PAD: [number, Act][] = [
   [12, 'up'],
   [13, 'lantern'],
   [13, 'down'],
-  [14, 'shoulder'],
+  [14, 'view'],
   [14, 'left'],
   [15, 'map'],
   [15, 'right'],
@@ -302,7 +303,7 @@ export class Input {
             pause: 'Menu',
             next: 'D-pad up',
             lantern: 'D-pad down',
-            shoulder: 'D-pad left',
+            view: 'D-pad left',
             map: 'D-pad right',
           } as any
         )[a] || a

@@ -6,7 +6,7 @@ import { INK } from '../render/ink';
 import { WEAPONS, type Weapon } from '../game/items';
 import { sound } from '../audio/audio';
 import { bus } from '../core/events';
-import { diff, settings } from '../core/settings';
+import { diff, saveSettings, settings } from '../core/settings';
 import { clamp, damp, dampAngle, dist2, rnd, wrap, yawOf } from '../core/math';
 import { WATER } from '../world/terrain';
 import { GAP, MOVES, COUNTER, PARRY, SLIP, pickMove, winded, type Choice, type Move } from '../game/moves';
@@ -48,18 +48,16 @@ function drawnHammer() {
   };
   const head = part(
     [
-      [-0.068, 0.142],
-      [-0.03, 0.148],
-      [0.03, 0.148],
-      [0.036, 0.142],
-      [0.072, 0.142],
-      [0.072, 0.206],
-      [0.036, 0.206],
-      [0.03, 0.2],
-      [-0.03, 0.2],
-      [-0.068, 0.206],
+      [-0.078, 0.146],
+      [-0.07, 0.138],
+      [0.07, 0.138],
+      [0.078, 0.146],
+      [0.078, 0.202],
+      [0.07, 0.21],
+      [-0.07, 0.21],
+      [-0.078, 0.202],
     ],
-    0.046,
+    0.052,
     0.008,
   );
   const haft = part(
@@ -74,8 +72,8 @@ function drawnHammer() {
     0.014,
     0.005,
   );
-  const m = new T.Mesh(haft, new T.MeshStandardMaterial({ color: 0x4f3b2c, roughness: 0.8 }));
-  const h = new T.Mesh(head, new T.MeshStandardMaterial({ color: 0x5a6272, roughness: 0.6 }));
+  const m = new T.Mesh(haft, new T.MeshStandardMaterial({ color: 0x4a3526, roughness: 0.8 }));
+  const h = new T.Mesh(head, new T.MeshStandardMaterial({ color: 0x474d5c, roughness: 0.6 }));
   h.castShadow = true;
   m.add(h);
   return m;
@@ -419,7 +417,7 @@ export class Player {
     const real = Math.hypot(this.pos.x - ox, this.pos.z - oz) / Math.max(dt, 1e-4);
     this.speed = damp(this.speed, Math.min(real, 7), 14, dt); // facing
     if (canMove) {
-      if (this.aiming) this.yaw = dampAngle(this.yaw, cy, 20, dt);
+      if (this.aiming || (G.cam.first && !this.walkTo)) this.yaw = dampAngle(this.yaw, cy, 20, dt);
       else if (this.guard) {
         const f = this.foe;
         this.yaw = dampAngle(this.yaw, f ? yawOf(f.pos.x - this.pos.x, f.pos.z - this.pos.z) : cy, 14, dt);
@@ -459,6 +457,16 @@ export class Player {
     if (!this.gun && I.device === 'touch') I.aimToggle = false;
     if (H.has('crouch') && free) this.crouching = !this.crouching;
     if (H.has('shoulder')) G.cam.side *= -1;
+    if (H.has('view')) {
+      // a pad has one button for it, so it goes round all three
+      if (I.device === 'pad' && !settings.first && G.cam.side > 0) G.cam.side = -1;
+      else {
+        settings.first = !settings.first;
+        G.cam.side = 1;
+        saveSettings();
+      }
+      sound.play('cloth', { v: 0.25 });
+    }
     if (H.has('lantern')) this.setLamp(!this.lantern);
     if (H.has('next')) this.cycle(1);
     if (H.has('prev')) this.cycle(-1);
@@ -1464,6 +1472,7 @@ export class Player {
     bus.emit('struggle', -1);
     this.begin('dead', 'death');
     this.vel.set(0, 0, 0);
+    sound.sting('last_blow', 0);
     bus.emit('died');
   }
   private blockT = 0;
@@ -1517,7 +1526,8 @@ export class Player {
       const mvY = yawOf(this.vel.x, this.vel.z);
       let back = false;
       this.blockT -= dt;
-      if ((this.aiming || this.guard) && s > 0.25) {
+      const eyes = G.cam.first && !this.walkTo && !this.disarm;
+      if ((this.aiming || this.guard || (G.cam.first && !this.walkTo)) && s > 0.25) {
         let d = wrap(mvY - this.yaw);
         if (Math.abs(d) > 1.75) {
           d = wrap(d + Math.PI);
@@ -1550,6 +1560,9 @@ export class Player {
         if (this.guard) {
           if (this.blockT <= 0) an.set('hi', 'brace', { fade: 24 });
           if (idle && this.blockT <= 0) an.set('lo', 'brace', { fade: 14 });
+        } else if (eyes && w.kind === 'melee' && s < 4.2) {
+          // carried where his eyes can see it
+          an.set('hi', 'guard', { fade: 8 });
         } else if (idle && this.fightK > 0.4 && w.kind === 'melee') {
           an.set('both', 'guard', { fade: 9 });
         } else if (this.aiming) {
@@ -1586,7 +1599,11 @@ export class Player {
     const ak = (this.aimW = damp(this.aimW, this.aiming ? 1 : 0, 14, dt));
     if (ak > 0.01 && c && this.ch.body.visible !== undefined)
       spineTwist(an, c[0] * ak - this.legYaw, (this.pitch + c[1]) * ak, this.yaw);
-    else if (Math.abs(this.legYaw) > 0.01) spineTwist(an, -this.legYaw, 0, this.yaw);
+    else {
+      // in first person the hammer rides up into the bottom of the picture
+      const up = (this.carry = damp(this.carry, G.cam.first && this.act === 'none' && !this.disarm && w.kind === 'melee' && s < 4.2 ? 0.34 + clamp(G.cam.pitch, -0.6, 0.6) * 0.7 : 0, 9, dt));
+      if (Math.abs(this.legYaw) > 0.01 || Math.abs(up) > 0.01) spineTwist(an, -this.legYaw, up, this.yaw);
+    }
     const eq =
       this.fin && !this.fin.f.hammer
         ? ''
@@ -1615,6 +1632,7 @@ export class Player {
     void UP;
   }
   private aimW = 0;
+  private carry = 0;
   disarm = false;
   private setModels(id: string) {
     if (id === this.shown) {

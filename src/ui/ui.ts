@@ -34,6 +34,7 @@ const btn = (t: string, f: () => void, cls = '') =>
     },
   }) as HTMLButtonElement;
 const STAGE: Record<string, string> = {
+  pro: 'October',
   open: 'The forge',
   fight: 'The forge',
   forge: 'The forge',
@@ -41,10 +42,8 @@ const STAGE: Record<string, string> = {
   gate: 'The north gate',
   field: 'The cotton',
   forest: 'The wood',
-  gin: 'The gin house',
-  boss: 'The gin house',
-  bayou: 'The causeway',
-  safe: 'Celestine\u2019s house',
+  gin: 'The cotton barn',
+  boss: 'The cotton barn',
   end: 'Chapter complete',
 };
 /** Everything drawn over the world: ink on paper, iron at the edges. */
@@ -143,7 +142,11 @@ export class Ui {
     on('toast', (t: string) => this.toast(t));
     on('got', ({ item, n }: any) => this.toast(`${ITEMS[item].name}${n > 1 ? ' \u00d7' + n : ''}`, item));
     on('doc', (id: string) => {
-      later0(() => this.reader(DOCS[id].t, DOCS[id].by, DOCS[id].b));
+      G.ch.reading = true;
+      later0(() => {
+        this.reader(DOCS[id].t, DOCS[id].by, DOCS[id].b);
+        G.ch.reading = false;
+      });
     });
     on('learned', (id: string) => this.toast('Journal: ' + HISTORY[id].t));
     on('tip', (t: string) => this.tip(t));
@@ -182,7 +185,7 @@ export class Ui {
     on('forge', (v: number) => this.meter(v >= 1 ? -1 : v, 'Heat', 'interact'));
     on('beat', (b: any) => {
       E.beat.classList.toggle('on', !!b);
-      if (b) (E.beat.children[2] as any).textContent = `Strike as the ring closes  ${b.hits}/4`;
+      if (b) (E.beat.children[2] as any).textContent = `Strike as the ring closes  ${b.hits}/${b.need}`;
     });
     on('evaded', () => this.toast('Slipped it'));
     on('empty', () => this.toast('No cartridges left'));
@@ -192,8 +195,7 @@ export class Ui {
     );
     on('open', (n: string) => {
       if (n === 'forge') this.forge();
-      else if (n === 'celestine') this.celestine();
-      else if (n === 'dinah') this.dinah();
+      else if (n === 'moses') this.moses();
     });
     on('died', () => setTimeout(() => this.dead(), 2600));
     on('chapterend', () => this.ending());
@@ -266,6 +268,7 @@ export class Ui {
   }
   private meterT = 0;
   update(dt: number) {
+    this.root.classList.toggle('calm', G.ch?.stage === 'pro');
     const E = this.el,
       p = G.player;
     if (this.subT > 0) {
@@ -542,7 +545,7 @@ export class Ui {
             HISTORY.about.t,
             'Read this first',
             HISTORY.about.b +
-              '\n\nThis is a horror game for adults. It shows violence, blood and the machinery of slavery. It does not use slurs. Blood can be reduced in Settings.\n\nChapter One: The Breaking. About twenty minutes.',
+              '\n\nThis is a horror game for adults. It shows violence, blood and the machinery of slavery. It does not use slurs. Blood can be reduced in Settings.\n\nA prologue, then Chapter One: The Breaking.',
           ),
         ),
         btn('Credits', () => this.credits()),
@@ -616,6 +619,14 @@ export class Ui {
         btn('Satchel', () => this.satchel()),
         btn('Journal', () => this.journal()),
         btn('Map', () => this.map()),
+        G.ch.stage === 'pro'
+          ? btn('Skip the prologue', () =>
+              this.ask('Go straight to the night it begins?', () => {
+                this.close();
+                G.ch.pro.out();
+              }),
+            )
+          : null,
         btn('Save', () => this.saves('save')),
         btn('Load', () => this.saves('load')),
         btn('Settings', () => this.settings()),
@@ -730,6 +741,7 @@ export class Ui {
           ['Hand', 'Use, pick up, break free'],
           ['Chevron', 'Crouch'],
           ['Double tap, right side', 'Swap shoulder'],
+          ['The eye', 'First or third person'],
         ]
       : [
           [G.input.device === 'pad' ? 'Left stick' : 'W A S D', 'Move'],
@@ -745,8 +757,9 @@ export class Ui {
           [L('interact'), 'Use, pick up, break free'],
           [L('lure'), 'Strike iron to lure'],
           [L('lantern'), 'Lantern'],
-          [L('shoulder'), 'Swap shoulder'],
-          [L('command'), 'Dinah: wait or follow'],
+          G.input.device === 'pad' ? [L('view'), 'Change view: right shoulder, left shoulder, first person'] : [L('shoulder'), 'Swap shoulder'],
+          ...(G.input.device === 'pad' ? [] : [[L('view'), 'First or third person'] as [string, string]]),
+          [L('command'), 'Moses: wait or follow'],
           [L('inventory'), 'Satchel'],
         ];
     this.push(
@@ -829,6 +842,7 @@ export class Ui {
           ),
           row('Brightness', rng('brightness', 0.6, 1.8, 0.05)),
           row('Field of view', rng('fov', 50, 85, 1)),
+          row('First person', sw('first'), 'See through his eyes. The eye button or key switches while you play.'),
           row('Camera shake', rng('shake', 0, 1, 0.1)),
           row('Blood', sw('gore')),
         ],
@@ -898,7 +912,7 @@ export class Ui {
                 h(
                   'span',
                   '',
-                  ({ lure: 'Strike iron', command: 'Dinah: wait or follow', melee: 'Hammer strike', heavy: 'Heavy blow' } as any)[
+                  ({ lure: 'Strike iron', command: 'Moses: wait or follow', melee: 'Hammer strike', heavy: 'Heavy blow' } as any)[
                     k
                   ] || k.replace('slot', 'Quick slot ').replace(/^./, (c) => c.toUpperCase()),
                 ),
@@ -927,7 +941,7 @@ export class Ui {
           h(
             'p',
             '',
-            'Characters, story, buildings, weapons, machinery, music, the plantation bell and most movement were made for this game. Human body base from MakeHuman, some movement from the Quaternius Universal Animation Library, surface photographs from Poly Haven, and many sounds from OpenGameArt contributors, all released to the public domain (CC0). Type set in IM Fell by Igino Marini (SIL Open Font License). Built with three.js.',
+            'Music by Deezil Greezil. Characters, story, buildings, weapons, machinery, the plantation bell and most movement were made for this game. Human body base from MakeHuman, some movement from the Quaternius Universal Animation Library, surface photographs from Poly Haven, and many sounds from OpenGameArt contributors, all released to the public domain (CC0). Type set in IM Fell by Igino Marini (SIL Open Font License). Built with three.js.',
           ),
           h('p', '', 'The full list of sources and licences is in the project repository.'),
         ],
@@ -1106,22 +1120,12 @@ export class Ui {
           'Now',
           () => [
             h('p', 'now', G.ch.objective || 'Survive.'),
-            ...(G.ch.flags.dinah
-              ? [
-                  h(
-                    'p',
-                    '',
-                    G.ch.flags.dinah === 'with'
-                      ? 'Dinah is with me.'
-                      : G.ch.flags.dinah === 'ahead'
-                        ? 'Dinah went ahead. She will wait at the hush harbor.'
-                        : 'I left Dinah where I found her.',
-                  ),
-                ]
-              : G.ch.flags.heardDinah
-                ? [h('p', '', 'Dinah is locked in the smokehouse. The key hangs in Crewe\u2019s house.')]
-                : []),
-            h('p', '', 'Abigail. Samuel. Three weeks gone.'),
+            G.ch.flags.moses === 'with'
+              ? h('p', '', 'Moses is with me. Dinah has the others at the hush harbor.')
+              : G.ch.flags.moses === 'ahead' && !G.ch.flags.regroup
+                ? h('p', '', 'Moses took the others ahead. They will be at the hush harbor.')
+                : null,
+            h('p', '', G.ch.flags.ledger ? 'Sarah. Samuel. Not sold. Providence.' : G.ch.stage === 'pro' ? 'Sarah. Samuel.' : 'Sarah. Samuel. Three weeks gone.'),
           ],
         ],
         [
@@ -1169,7 +1173,7 @@ export class Ui {
   map(k = sheetNow()) {
     this.paused(() => {
       const c = h('canvas', 'mapc') as HTMLCanvasElement;
-      const names = ['Harrow Hall', 'Cotton and wood', 'Gin and water'];
+      const names = ['The plantation', 'Cotton and wood', 'Barn and water'];
       this.show(
         'map',
         this.page(
@@ -1207,110 +1211,49 @@ export class Ui {
       );
     });
   }
-  celestine() {
-    this.paused(() => {
-      const B: [string, Record<string, number>, [string, number]][] = [
-        ['Pine salve', { silver: 1 }, ['salve', 1]],
-        ['Pistol cartridges', { silver: 1 }, ['ball', 6]],
-        ['Shot charges', { silver: 1 }, ['shell', 4]],
-        ['Harness leather', { silver: 1 }, ['leather', 1]],
-        ['Iron scrap', { yarrow: 1 }, ['iron', 2]],
-        ['Ash cake', { yarrow: 1 }, ['bread', 1]],
-      ];
-      const rows = B.map(([t, need, give]) => {
-        const k = Object.keys(need)[0];
-        return h(
-          'button',
-          'btn opt',
-          [
-            h('b', '', t + (give[1] > 1 ? ' \u00d7' + give[1] : '')),
-            h('span', '', `For ${need[k]} ${ITEMS[k].name.toLowerCase()}. You have ${G.inv.count(k)}.`),
-          ],
-          {
-            ...(G.inv.has(k, need[k]) ? {} : { disabled: '' }),
-            onclick: () => {
-              G.inv.take(k, need[k]);
-              const left = G.inv.add(give[0], give[1]);
-              if (left === give[1]) {
-                G.inv.add(k, need[k]);
-                this.toast('No room in the satchel.');
-              } else sound.play('pick', { v: 0.7 });
-              this.celestine();
-            },
-          },
-        );
-      });
-      this.show(
-        'barter',
-        this.page(
-          'Celestine Baptiste',
-          [
-            h(
-              'p',
-              '',
-              '\u201cI don\u2019t sell. I\u2019ll trade you silver for what I can spare, because I know who\u2019ll need the silver. Mend what you need to. When you\u2019re ready, tell me, and I\u2019ll tell you what I know.\u201d',
-            ),
-            btn(
-              '\u201cI\u2019m ready. Tell me.\u201d',
-              () => {
-                this.resume();
-                G.ch.finale();
-              },
-              'big',
-            ),
-            h('div', 'two', rows),
-          ],
-          'wide',
-        ),
-      );
-    });
-  }
-  dinah() {
-    this.choice('Dinah is waiting for an answer.', [
+  moses() {
+    this.choice('Moses looks at the gate, and at the people behind him.', [
       [
-        '\u201cTogether.\u201d',
-        'She comes with you. She can turn the crank while you keep them off her.',
-        () => this.setDinah('with'),
+        '\u201cCome with me. Dinah can lead them.\u201d',
+        'Moses turns the crank while you keep them off him. The others wait at the hush harbor.',
+        () => this.setMoses('with'),
       ],
       [
-        '\u201cGo quick. I\u2019ll meet you at the hush harbor.\u201d',
-        'She slips away alone, and leaves what she finds under the pot.',
-        () => this.setDinah('ahead'),
-      ],
-      [
-        '\u201cStay hid. I can\u2019t look after anyone.\u201d',
-        'She will not beg. You will do the rest without her.',
-        () => this.setDinah('left'),
+        '\u201cTake them through yourself. I\u2019ll make the noise.\u201d',
+        'They go with somebody who has done it before. You raise the gate and cross the cotton alone.',
+        () => this.setMoses('ahead'),
       ],
     ]);
   }
-  private setDinah(k: string) {
-    const F = G.ch.flags,
-      d = G.ch.dinah!;
-    F.dinah = k;
+  private setMoses(k: string) {
+    const c = G.ch,
+      m = c.mate!,
+      S = G.world.ref.smoke;
+    c.flags.moses = k;
+    c.cue = null;
+    const go = [c.folk.dinah, c.folk.amos];
     if (k === 'with') {
-      d.follow();
-      G.ch.say('Dinah', 'Good. Don\u2019t walk so loud.');
+      m.idle = 'idle';
+      m.follow();
+      c.say('Moses', 'Lead on. I\u2019ll be the one breathing hard.');
       bus.emit(
         'tip',
-        G.input.device === 'touch'
-          ? 'Dinah keeps low when you do.'
-          : `Dinah keeps low when you do. [${G.input.label('command')}] asks her to wait or follow.`,
+        G.input.device === 'touch' ? 'Moses keeps low when you do.' : `Moses keeps low when you do. [${G.input.label('command')}] asks him to wait or follow.`,
       );
-    } else if (k === 'ahead') {
-      G.ch.say('Dinah', 'Don\u2019t be long.');
-      d.walk(-40, 40, true, () => {
-        d.put(0, -300, 0);
-        d.dispose();
-      });
-      G.npcs.splice(G.npcs.indexOf(d), 1, d);
     } else {
-      G.ch.say('Dinah', 'I didn\u2019t ask you to look after me. I asked you which way.');
-      d.idle = 'idle';
+      c.say('Moses', 'Make it loud. We\u2019ll be at the hush harbor, west side of the wood.');
+      go.push(m);
+      c.mate = null;
     }
-    if (!G.inv.s.docs.includes('lots') && G.inv.has('lotbook')) G.inv.s.docs.push('lots');
-    if (G.ch.stage === 'yard') G.ch.goal('Reach the north gate.', { x: 0, z: 29 });
-    G.ch.checkpoint();
+    for (const n of go)
+      n?.walk(S.x - 7, S.z + 14, true, () => {
+        n.dispose();
+        const i = G.npcs.indexOf(n);
+        if (i >= 0) G.npcs.splice(i, 1);
+      });
+    c.folk = {};
+    if (c.stage === 'yard') c.gateGoal();
+    c.checkpoint();
   }
   choice(t: string, o: [string, string, () => void][]) {
     G.mode = 'pause';
@@ -1359,8 +1302,7 @@ export class Ui {
   ending() {
     const s = G.stats,
       F = G.ch.flags,
-      m = Math.floor(s.time / 60),
-      D = F.dinah;
+      m = Math.floor(s.time / 60);
     const row = (a: string, b: string) => [h('dt', '', a), h('dd', '', b)];
     const el = h('div', 'page endp', [
       h('header', '', [h('h3', '', 'Chapter One: The Breaking')]),
@@ -1368,13 +1310,7 @@ export class Ui {
         h(
           'p',
           'now',
-          D === 'with' || D === 'ahead'
-            ? F.book
-              ? 'Dinah is copying sixty names by lamplight.'
-              : 'Dinah is walking to Mobile.'
-            : F.heardDinah || F.smoke
-              ? 'Someone has been sent back for Dinah. Nobody has heard yet.'
-              : 'You never learned who was in the smokehouse.',
+          F.moses === 'ahead' ? 'You raised the gate alone, and nobody looked toward the crib.' : 'Moses turned the crank. Dinah got the others through.',
         ),
         h('dl', 'keys', [
           ...row('Time', `${m} min`),
@@ -1384,11 +1320,11 @@ export class Ui {
           ...row('Deaths', String(s.deaths)),
           ...row('Papers found', `${G.inv.s.docs.filter((d) => !d.startsWith('h:')).length} of ${Object.keys(DOCS).length}`),
         ]),
-        h('p', 'dimt', 'Isaiah\u2019s story continues in Chapter Two: The Hunt. It is not made yet.'),
+        h('p', 'dimt', 'Isaiah\u2019s story continues in Chapter Two: Blood in the Bayou. It is not made yet.'),
         h(
           'p',
           'dimt',
-          'Abigail and Samuel are fictional. Something over a million people were sold away in the domestic slave trade, and most families never found each other again.',
+          'Sarah, Samuel and Providence are invented. Families sold apart were not. The record is in the journal.',
         ),
         btn('Return to the title', () => bus.emit('quit'), 'big'),
         btn('Journal', () => this.journal(2)),

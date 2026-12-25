@@ -24,7 +24,7 @@ export class Hollow extends Enemy {
   private glow = 0;
   riseAt = 0;
   carried = '';
-  constructor(o: EnemyOpt & { cast?: 'hollow_a' | 'hollow_b' | 'josiah' }) {
+  constructor(o: EnemyOpt & { cast?: 'hollow_a' | 'hollow_b' | 'jeremiah' }) {
     super(o.cast || (rnd.next() < 0.5 ? 'hollow_a' : 'hollow_b'), o, rnd.range(0.97, 1.04));
     this.maxHp = this.hp = 92;
     this.dark = true;
@@ -278,7 +278,7 @@ export class Hollow extends Enemy {
   onDeath(h: any) {
     this.say('hollow_die', 1);
     Tokens.drop(this);
-    const clean = h.part === 'head' || h.finisher || h.kind === 'fire' || h.silent || this.risen || this.opt.id === 'josiah';
+    const clean = h.part === 'head' || h.finisher || h.kind === 'fire' || h.silent || this.risen || this.opt.id === 'jeremiah';
     if (!clean && rnd.next() < 0.6 && this.riseAt >= 0) this.riseAt = rnd.range(6.5, 10);
     if (this.growth) {
       this.growth.removeFromParent();

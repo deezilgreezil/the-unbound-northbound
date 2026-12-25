@@ -267,6 +267,44 @@ window.bot = (() => {
   return self;
 })();
 window.play = {
+  // the prologue, by hand: the iron, the walk home, the main house, the empty cabin
+  pro() {
+    const g = G(),
+      F = g.ch.flags,
+      k = F.pro || 0,
+      past = () => g.ch.stage !== 'pro' || (g.ch.flags.pro || 0) !== k;
+    if (g.mode !== 'play') bot.until(() => g.mode === 'play', 40);
+    if (k === 0) {
+      bot.use('p_bar', { opt: true });
+      bot.wait(1.2);
+      for (let i = 0; i < 6 && g.ch.pro.pumps < 3; i++) {
+        bot.use('p_bellows', { opt: true });
+        bot.wait(1.4);
+      }
+      bot.use('p_anvil', { opt: true });
+      bot.until(
+        () => g.ch.flags.starMade,
+        40,
+        () => {
+          const b = g.ch.beat;
+          bot.send({ down: b && Math.abs(b.t - 1) < 0.06 ? ['interact'] : [] });
+        },
+      );
+      bot.wait(1);
+      bot.use('p_give');
+    } else if (k === 1) bot.use('p_home');
+    else if (k === 2) {
+      bot.go(-9.5, 82.5);
+      const o = g.world.ref.oh;
+      bot.go(o.x - o.hx - 5, o.z, { limit: 60 });
+    } else {
+      bot.use('p_shawl', { opt: true });
+      bot.use('p_lesson');
+    }
+    bot.until(past, 80);
+    if (past()) bot.say('prologue part ' + k + ' done');
+    return g.ch.stage !== 'pro';
+  },
   // one function per stretch, each safe to repeat after a reload
   fight() {
     bot.until(() => G().ch.stage !== 'fight', 60);
@@ -309,16 +347,28 @@ window.play = {
       'loot:c_iron',
     ])
       if (!id.startsWith('d_') || !g.world.ref['door_' + id.slice(2)].open) bot.use(id, { opt: true });
-    if (o.dinah !== 'skip') {
+    const F = g.ch.flags;
+    if (!F.ledger) {
       if (!g.world.ref.door_ohb.open) bot.use('d_ohb');
-      for (const id of ['loot:o_rev', 'loot:o_ball', 'loot:o_lot', 'loot:o_key', 'loot:o_salve', 'daybook'])
-        bot.use(id, { opt: true });
-      if (!g.ch.flags.smoke) {
-        bot.use('smoke');
-        bot.until(() => g.ch.flags.dinah, 70);
-      }
+      for (const id of ['loot:o_key', 'daybook', 'loot:o_salve']) bot.use(id, { opt: true });
+      if (!g.world.ref.door_office.open) bot.use('d_office');
+      for (const id of ['desk', 'loot:o_rev', 'loot:o_ball', 'shelf']) bot.use(id, { opt: true });
+      bot.wait(0.6);
+      bot.use('shelf');
+      bot.until(() => F.ledger, 6);
+      bot.wait(1.4);
     }
-    if (!g.inv.has('gear') && !g.ch.flags.gear) return false;
+    if (F.ledger && !F.moses) {
+      const o = g.world.ref.oh;
+      bot.go(o.x + o.hx + 2.4, o.z);
+      bot.until(() => g.ch.flags.moses && g.mode === 'play', 60);
+    }
+    if (F.moses && !F.smoke) {
+      bot.use('smoke');
+      bot.until(() => F.moses === 'with' || F.moses === 'ahead', 70);
+    }
+    if (F.moses !== 'with' && F.moses !== 'ahead') return false;
+    if (!g.inv.has('gear') && !F.gear) return false;
     bot.use('drum');
     bot.wait(2);
     return g.ch.stage === 'gate' || g.ch.stage === 'field';
@@ -494,29 +544,7 @@ window.play = {
         return bot.send(bot.lookAt(b.pos.x, 1.4, b.pos.z, 0.3));
       },
     );
-    return bot.until(() => g.ch.stage === 'bayou' && g.mode === 'play', 40);
-  },
-  bayou() {
-    const g = G();
-    bot.go(2, -155.5);
-    bot.go(-3, -164);
-    bot.go(-10, -179);
-    bot.use('knock');
-    return bot.until(() => g.ch.stage === 'safe' && g.mode === 'play', 60);
-  },
-  safe() {
-    const g = G();
-    bot.wait(1);
-    bot.use('cel');
-    const b = [...document.querySelectorAll('.page .btn.big')].find((x) => /ready/.test(x.textContent));
-    b?.click();
-    return bot.until(
-      () => g.ch.stage === 'end',
-      160,
-      () => {
-        bot.send({});
-      },
-    );
+    return bot.until(() => g.ch.stage === 'end', 90, () => bot.send({}));
   },
 };
 function G() {
@@ -555,6 +583,7 @@ window.playthrough = (opt = {}) => {
     stuck: bot.stuck,
     stats: { ...g.stats },
     hp: Math.round(g.player.hp),
+    music: g.ch && window.game.sound.score ? window.game.sound.score.log.map((l) => l.cue) : null,
     log: bot.log,
   };
 };

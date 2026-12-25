@@ -2,7 +2,8 @@ import { DEMO } from '../core/demo';
 import * as T from 'three';
 import { G, clearLater, later, newStats } from './ctx';
 import { bus } from '../core/events';
-import { sound, type Track } from '../audio/audio';
+import { sound } from '../audio/audio';
+import type { Cue, Want } from '../audio/score';
 import { clamp, damp, dist2, rnd, yawOf } from '../core/math';
 import { Hollow, Hound, Overseer } from '../actors/foes';
 import { Tokens, type EnemyOpt } from '../actors/enemy';
@@ -16,21 +17,9 @@ import { POLARIS } from '../render/sky';
 import { WATER } from '../world/terrain';
 import type { Scene } from './cinematic';
 import * as scenes from './scenes';
-export type Stage = 'open' | 'fight' | 'forge' | 'yard' | 'gate' | 'field' | 'forest' | 'gin' | 'boss' | 'bayou' | 'safe' | 'end';
-export const ORDER: Stage[] = [
-  'open',
-  'fight',
-  'forge',
-  'yard',
-  'gate',
-  'field',
-  'forest',
-  'gin',
-  'boss',
-  'bayou',
-  'safe',
-  'end',
-];
+import { Prologue } from './prologue';
+export type Stage = 'pro' | 'open' | 'fight' | 'forge' | 'yard' | 'gate' | 'field' | 'forest' | 'gin' | 'boss' | 'end';
+export const ORDER: Stage[] = ['pro', 'open', 'fight', 'forge', 'yard', 'gate', 'field', 'forest', 'gin', 'boss', 'end'];
 export interface SaveState {
   v: 1;
   stage: Stage;
@@ -44,19 +33,27 @@ export interface SaveState {
   diff: string;
 }
 const OBJ: Record<Stage, string> = {
+  pro: '',
   open: '',
-  fight: 'Survive what Josiah has become.',
+  fight: 'Survive what Jeremiah has become.',
   forge: 'The door is barred from outside. Forge a way through it.',
-  yard: 'Reach the north gate.',
+  yard: 'Get into the main house. Find out where they took Sarah and Samuel.',
   gate: 'Raise the north gate.',
   field: 'Cross the cotton without being run down.',
   forest: 'Go north through the trees.',
-  gin: 'Get through the gin house to the landing.',
-  boss: 'Silas Crewe is between you and the river.',
-  bayou: 'Follow the causeway to the light.',
-  safe: 'Speak with Celestine.',
+  gin: 'Get through the cotton barn.',
+  boss: 'Silas Rusk is between you and the fence line.',
   end: '',
 };
+/** what he shouts. He has been shouting it for twenty years. */
+const ORDERS = [
+  'Kneel!',
+  'Stand where I put you!',
+  'I count you every morning!',
+  'Eyes down when I talk!',
+  'You\u2019ll stop when I say stop!',
+  'Back to your work!',
+];
 /** Chapter One, The Breaking: what happens, in what order, and what it remembers. */
 export class Chapter {
   stage: Stage = 'open';
@@ -64,9 +61,12 @@ export class Chapter {
   dead = new Set<string>();
   bg: Scene | null = null;
   private bgWait = 0;
-  dinah: Npc | null = null;
-  celestine: Npc | null = null;
-  josiah: Hollow | null = null;
+  /** Moses Carter, once they have met */
+  mate: Npc | null = null;
+  folk: { dinah?: Npc; amos?: Npc } = {};
+  jeremiah: Hollow | null = null;
+  pro = new Prologue(this);
+  private order = 9;
   spawned = new Set<string>();
   private trig: { id: string; f: () => boolean; act: () => void }[] = [];
   heat = 0;
@@ -83,6 +83,8 @@ export class Chapter {
   starHold = 0;
   private last: SaveState | null = null;
   starting = false;
+  /** a paper is on its way up; nothing else should start under it */
+  reading = false;
   constructor() {
     bus.on('bark', ({ e, k }) => {
       const L = BARKS[k];
@@ -97,7 +99,7 @@ export class Chapter {
     bus.on('killed', ({ e, h }) => {
       this.dead.add(e.id);
       if (h.part === 'head' && h.kind === 'shot') this.headshots++;
-      if (e.id === 'josiah') later(() => this.afterJosiah(), 1500);
+      if (e.id === 'jeremiah') later(() => this.afterJeremiah(), 1500);
       if ((e.id === 'cobb' || e.id === 'teague') && this.stage === 'fight') bus.emit('patroldown', e.id);
     });
     bus.on('struck', (h: any) => this.struck(h));
@@ -105,7 +107,8 @@ export class Chapter {
     bus.on('bossadds', () => {
       this.foe('hollow', { id: 'ga1', x: -4, z: -140.5 }, true);
       if (settings.difficulty !== 'story') this.foe('hollow', { id: 'ga2', x: 12, z: -128 }, true);
-      this.say('Isaiah', 'He called them. They came to him.');
+      this.say('Silas Rusk', 'You. And you. Hold him down.', 3);
+      later(() => this.say('Isaiah', 'He told them to. And they did it.'), 3300);
     });
     bus.on('bossphase', (p: number) => this.bossPhase(p));
     bus.on('bosscrash', () =>
@@ -115,13 +118,13 @@ export class Chapter {
     );
     bus.on('bossarmor', () =>
       this.say(
-        this.helper() ? 'Dinah' : 'Isaiah',
+        this.helper() ? 'Moses' : 'Isaiah',
         this.helper()
-          ? 'You\u2019re hitting iron! Make him run at the posts!'
+          ? 'That\u2019s iron you\u2019re hitting! Make him run at the posts!'
           : 'Nothing. It\u2019s all iron. He charges like a bull. Let him.',
       ),
     );
-    bus.on('bossdead', (e: any) => later(() => G.cine.play(scenes.wardenFalls(this, e.press), () => this.to('bayou')), 2600));
+    bus.on('bossdead', (e: any) => later(() => G.cine.play(scenes.wardenFalls(this, e.press), () => this.finish(), false), 2600));
     bus.on('howl', () =>
       this.once('hint_howl', () => {
         this.say('Isaiah', 'They have the scent. Water. Dogs can\u2019t follow through water.');
@@ -147,7 +150,7 @@ export class Chapter {
     });
   }
   helper() {
-    return !!this.dinah && (this.flags.dinah === 'with' || (this.flags.dinah === 'ahead' && !!this.flags.dinahMet));
+    return !!this.mate && (this.flags.moses === 'with' || !!this.flags.regroup);
   }
   // ---- small tools
   once(k: string, f: () => void) {
@@ -158,7 +161,8 @@ export class Chapter {
   }
   say(who: string, t: string, d?: number) {
     bus.emit('sub', { who, t, d: d ?? 1.5 + t.length * 0.052 });
-    const n = who === 'Dinah' ? this.dinah : who === 'Celestine' ? this.celestine : null;
+    const n =
+      who === 'Moses' ? this.mate : who === 'Dinah' ? this.folk.dinah : who === 'Amos' ? this.folk.amos : who === 'Samuel' ? this.pro.who.samuel : null;
     n?.talk(d ?? 1.3 + t.length * 0.05);
   }
   /** run a scene behind play without taking control away */
@@ -220,8 +224,10 @@ export class Chapter {
     G.boss = null;
     for (const n of G.npcs) n.dispose();
     G.npcs.length = 0;
-    this.dinah = this.celestine = null;
-    this.josiah = null;
+    this.mate = null;
+    this.folk = {};
+    this.pro.who = {};
+    this.jeremiah = null;
     this.spawned.clear();
   }
   // ---- life cycle
@@ -235,17 +241,43 @@ export class Chapter {
     G.player.hp = 100;
     G.player.stam = 100;
     G.player.bleeding = false;
+    if (DEMO) return this.begin();
+    this.stage = 'pro';
+    this.flags.pro = 0;
+    this.build('pro');
     const s = G.world.ref.start;
+    G.player.reset(s.x, s.z, 0);
+    G.player.disarm = true;
+    G.stage.fogNow();
+    G.cine.play(this.pro.first(), () => {
+      this.pro.enter();
+      this.checkpoint();
+    });
+  }
+  /** three weeks later: past midnight, the forge still lit */
+  begin() {
+    this.flags = { proDone: 1 };
+    this.dead.clear();
+    this.reset();
+    G.use.taken.clear();
+    const s = G.world.ref.start;
+    G.player.hp = G.player.stam = 100;
     G.player.reset(s.x, s.z, Math.PI * 0.1);
-    this.build('open');
     this.stage = 'open';
+    this.build('open');
+    G.stage.fogNow();
     G.cine.play(scenes.opening(this), () => this.to('fight'));
+  }
+  rebuild(s: Stage) {
+    this.reset();
+    this.stage = s;
+    this.build(s);
   }
   /** the forge scene from the moment before Cobb comes through the door */
   toCobb() {
     this.stage = 'fight';
     this.flags = { josCam: 1 };
-    this.dead = new Set(['josiah']);
+    this.dead = new Set(['jeremiah']);
     G.player.hp = 100;
     G.player.stam = 100;
     G.player.bleeding = false;
@@ -280,12 +312,20 @@ export class Chapter {
     R.press.block.position.y = R.press.y0;
     R.press.drop = false;
     for (const f of R.barnFire) f.set(false);
+    R.roofFire.set(false);
+    this.pro.end();
+    R.panel.g.rotation.y = 0;
+    this.order = 9;
+    G.stage.sky.u.clear.value = 0;
     R.forgeLight.power = 19;
     G.world.mats.coal && ((G.world.mats.coal as any).uniforms.heat.value = 0.45);
     G.world.nav.bake(-4, 24, 4, 32);
     G.stage.sky.u.glow.value.w = 0;
     G.stage.rain.u.amount.value = 1;
     G.player.disarm = false;
+    this.cue = null;
+    this.fightT = this.hotT = 0;
+    sound.score?.hush();
     bus.emit('sub', null);
     bus.emit('reset');
   }
@@ -327,10 +367,12 @@ export class Chapter {
     p.bleeding = s.p.bleeding;
     p.reset(s.p.x, s.p.z, s.p.yaw);
     p.setLamp(s.p.lamp);
+    G.stage.fogNow();
     G.cine.gen = null;
     G.cam.cine = null;
     G.mode = 'play';
     this.build(this.stage);
+    if (this.stage === 'pro') p.disarm = true;
     this.enter(this.stage, true);
     bus.emit('loaded');
   }
@@ -348,6 +390,8 @@ export class Chapter {
     if (this.stage === s) return;
     this.stage = s;
     bus.emit('stage', s);
+    this.cue = null;
+    this.preludes(s);
     this.enter(s, false);
     if (s !== 'boss' && s !== 'open' && s !== 'end')
       later(() => {
@@ -364,6 +408,10 @@ export class Chapter {
       U = G.use,
       F = this.flags,
       n = ORDER.indexOf(at);
+    if (at === 'pro') {
+      this.pro.build();
+      return;
+    }
     const open = (id: string, inst = true) => W.setDoor(R['door_' + id], true, inst);
     const item = U.item.bind(U);
     const S = R.start,
@@ -382,7 +430,7 @@ export class Chapter {
       z: sz - 0.9,
       r: 1.5,
       label: 'Read the circular',
-      when: () => n > 1 || this.stage !== 'fight',
+      when: () => this.stage !== 'fight',
       act: () => {
         this.doc('circular');
         this.learn('smiths');
@@ -440,7 +488,7 @@ export class Chapter {
       z: R.anvil.z,
       r: 1.7,
       label: 'Use the forge',
-      when: () => (this.stage === 'forge' && G.inv.has('punch')) || this.idx() > 2,
+      when: () => (this.stage === 'forge' && G.inv.has('punch')) || this.idx() > this.idx('forge'),
       act: () => bus.emit('open', 'forge'),
     });
     U.add({
@@ -494,6 +542,7 @@ export class Chapter {
       ['q1', R.door_q1],
       ['q3', R.door_q3],
       ['ohb', R.door_ohb],
+      ['office', R.door_office],
       ['crib', R.door_crib],
     ] as any[])
       drs(id, d.x, d.z);
@@ -516,19 +565,6 @@ export class Chapter {
     item('q1_salve', 'salve', 1, a.x, a.y, a.z);
     a = P(q1, -1.9, -1.5);
     item('q1_yarrow', 'yarrow', 1, a.x, a.y, a.z);
-    a = P(q1, 1.75, 0.75, 0.45);
-    U.add({
-      id: 'bird',
-      ...a,
-      r: 1.5,
-      label: 'Look under the pallet',
-      when: () => !F.bird,
-      act: () => {
-        F.bird = 1;
-        this.doc('bird');
-        later(() => this.say('Isaiah', 'I\u2019ll bring you the knife, Sam. You\u2019ll finish it yourself.'), 600);
-      },
-    });
     a = P(q3, 1.4, -1.3, 0.72);
     item('q3_cloth', 'cloth', 2, a.x, a.y, a.z);
     a = P(q3, 1.75, 0.75, 0.45);
@@ -610,7 +646,7 @@ export class Chapter {
         this.doc('marks');
       },
     });
-    // the overseer's house
+    // the main house
     const o = R.oh;
     U.add({
       id: 'd_oh',
@@ -620,7 +656,7 @@ export class Chapter {
       r: 1.4,
       label: () =>
         R.door_oh.locked && !F.ohfront
-          ? G.player.pos.x > o.x - 4.2
+          ? G.player.pos.x > o.x - o.hx
             ? 'Draw the bolt'
             : 'Bolted from inside'
           : R.door_oh.open
@@ -628,9 +664,12 @@ export class Chapter {
             : 'Open the door',
       act: () => {
         if (!F.ohfront) {
-          if (G.player.pos.x < o.x - 4.2) {
+          if (G.player.pos.x < o.x - o.hx) {
             sound.play('locked', { x: R.door_oh.x, y: 1, z: R.door_oh.z, v: 0.7 });
-            this.once('ohhint', () => this.say('Isaiah', 'Bolted. Crewe never bolts the back. Thinks nobody would dare.'));
+            this.once('ohhint', () => {
+              this.say('Isaiah', 'Bolted. There\u2019s a back door. It\u2019s the only one I was ever let through.');
+              this.goal('Go round to the back of the house.', { x: o.x + o.hx + 1.5, z: o.z });
+            });
             return;
           }
           F.ohfront = 1;
@@ -639,25 +678,80 @@ export class Chapter {
         W.setDoor(R.door_oh, !R.door_oh.open);
       },
     });
-    item('o_rev', 'revolver', 1, o.x + 1.95, o.y + 0.82, o.z - 1.3);
-    item('o_ball', 'ball', 12, o.x + 1.7, o.y + 0.82, o.z - 1.6);
-    item('o_powder', 'powder', 1, o.x - 1.5, o.y + 0.9, o.z - 3.0);
-    item('o_silver', 'silver', 2, o.x - 0.8, o.y + 0.9, o.z - 2.95);
-    item('o_salve', 'salve', 1, o.x + 3.2, o.y + 0.6, o.z + 1.7);
-    item('o_lot', 'lotbook', 1, o.x + 2.65, o.y + 0.82, o.z - 1.15);
-    item('o_key', 'smokekey', 1, R.keyhook.x + 0.05, R.keyhook.y - 0.1, R.keyhook.z);
+    item('o_rev', 'revolver', 1, o.x + 3.4, o.y + 0.82, o.z + 4.05);
+    item('o_ball', 'ball', 12, o.x + 5.1, o.y + 0.82, o.z + 2.2);
+    item('o_powder', 'powder', 1, o.x - 3.7, o.y + 1.04, o.z + 3.3);
+    item('o_bread', 'bread', 1, o.x - 2.9, o.y + 1.04, o.z + 3.9);
+    item('o_silver', 'silver', 2, o.x - 5.1, o.y + 1.02, o.z + 2.4);
+    item('o_salve', 'salve', 1, o.x - 1.75, o.y + 0.9, o.z + 1.05);
+    item('o_cloth', 'cloth', 2, o.x - 4.35, o.y + 0.9, o.z - 4.7);
+    item('o_key', 'smokekey', 1, R.keyhook.x, R.keyhook.y - 0.1, R.keyhook.z - 0.05);
     U.add({
       id: 'daybook',
-      x: o.x + 2.9,
-      y: o.y + 0.9,
-      z: o.z - 1.2,
-      r: 1.5,
-      label: 'Read the daybook',
+      x: o.x - 1.1,
+      y: o.y + 0.95,
+      z: o.z + 1.0,
+      r: 1.3,
+      label: 'Read Rusk\u2019s daybook',
       when: () => !F.daybook,
       act: () => {
-        F.daybook = 1;
+        F.daybook = F.crib = 1;
         this.doc('daybook');
-        this.once('crib', () => later(() => this.goal('Find the small gear in the corn crib.', { x: cr.x, z: cr.z + 3 }), 200));
+      },
+    });
+    U.add({
+      id: 'desk',
+      x: R.desk.x,
+      y: R.desk.y,
+      z: R.desk.z - 0.3,
+      r: 1.6,
+      label: 'Read the letter on the desk',
+      when: () => !F.letter,
+      act: () => {
+        F.letter = 1;
+        this.doc('whitmore');
+      },
+    });
+    if (F.ledger) R.panel.g.rotation.y = 1.9;
+    U.add({
+      id: 'shelf',
+      x: R.panel.x,
+      y: R.panel.y,
+      z: R.panel.z,
+      r: 1.6,
+      prio: 0.3,
+      label: () => (F.shelf ? 'Knock out the hinge pin' : 'Look along the shelves'),
+      when: () => !F.ledger,
+      act: () => {
+        if (!F.shelf) {
+          F.shelf = 1;
+          this.say('Isaiah', 'Those are my hinges. I made him nine. He told me they were for a cupboard.', 5);
+          return;
+        }
+        G.player.use(
+          'hammer1',
+          0.75,
+          () => {
+            F.ledger = 1;
+            G.inv.add('ledger', 1);
+            R.panel.g.rotation.y = 1.9;
+            sound.play('woodfall', { v: 0.7 });
+            G.stage.fx.dust(R.panel.x, R.panel.y, R.panel.z, 8);
+            G.pursuit.noise(R.panel.x, R.panel.z, 7, 'iron');
+            sound.sting('reveal');
+            later(() => {
+              this.doc('ledger');
+              this.on('led', () => G.mode === 'play' && !this.reading, () => {
+                this.say('Isaiah', 'Not sold. Providence. They\u2019re alive, and he wrote down where.', 5);
+                this.learn('families');
+                this.goal('Get out of the house with the ledger.', { x: o.x + o.hx + 2.5, z: o.z });
+                this.checkpoint();
+              });
+            }, 700);
+          },
+          R.panel,
+        );
+        later(() => sound.play('iron', { v: 0.8 }), 260);
       },
     });
     // smokehouse
@@ -671,20 +765,25 @@ export class Chapter {
       y: R.smoke.y + 1,
       z: R.door_smoke.z + 0.3,
       r: 1.5,
-      label: () => (G.inv.has('smokekey') ? 'Unlock the smokehouse' : F.heardDinah ? 'Padlocked' : 'Listen at the door'),
+      label: () => (F.moses && G.inv.has('smokekey') ? 'Unlock the smokehouse' : F.heard ? 'Padlocked' : 'Listen at the door'),
       when: () => !F.smoke,
       act: () => {
-        if (G.inv.has('smokekey')) {
+        if (F.moses && G.inv.has('smokekey')) {
           sound.play('unlock', { v: 0.8 });
           this.openSmoke();
           return;
         }
-        if (!F.heardDinah) {
-          F.heardDinah = 1;
+        if (!F.heard) {
+          F.heard = 1;
           this.run(scenes.throughDoor(this));
         } else {
           sound.play('locked', { v: 0.7 });
-          this.say('Isaiah', 'The key\u2019s in Crewe\u2019s house. Or the hammer, if I don\u2019t mind who hears.');
+          this.say(
+            'Isaiah',
+            F.moses
+              ? 'The key hangs by the back door of the house. Or the hammer, if I don\u2019t mind who hears.'
+              : 'If I let them out now, they\u2019ve got nowhere to run to. The house first.',
+          );
         }
       },
     });
@@ -707,6 +806,10 @@ export class Chapter {
       when: () => !F.gate,
       hold: undefined,
       act: () => {
+        if (!F.smoke) {
+          this.say('Isaiah', F.ledger ? 'Not without the ones in the smokehouse.' : 'Not yet. Not till I know where they are.');
+          return;
+        }
         if (F.gear) {
           this.to('gate');
           return;
@@ -718,7 +821,7 @@ export class Chapter {
               'The small wheel\u2019s been pulled out of the drum. Somebody was buying time. Good for them. Bad for me.',
               5.5,
             );
-            this.goal('Find the missing gear for the gate drum.');
+            this.goal('Find the missing gear for the gate drum. Try the corn crib.', { x: cr.x, z: cr.z + 3 });
           });
           return;
         }
@@ -745,7 +848,7 @@ export class Chapter {
       prio: 0.5,
       label: 'Turn the crank',
       hold: 999,
-      when: () => this.stage === 'gate' && !F.gate && !(this.helper() && this.dinah!.mode === 'act'),
+      when: () => this.stage === 'gate' && !F.gate && !(this.helper() && this.mate!.mode === 'act'),
       act: () => {},
       tick: (_f, dt) => this.turn(dt, 1),
     });
@@ -818,19 +921,13 @@ export class Chapter {
     item('g_salve', 'salve', 1, g.x + 4.1, g.y + 0.9, g.z - 7.3);
     item('g_cloth', 'cloth', 1, g.x - 3.2, g.y, g.z + 6.2);
     item('g_salve2', 'salve', 1, g.x - 10, g.y + 0.9, g.z - 7);
-    for (const id of ['gin', 'gin2']) if (n >= ORDER.indexOf('bayou')) open(id);
-    if (n >= ORDER.indexOf('bayou')) {
-      open('gin3');
-      open('gin4');
-      G.stage.sky.u.glow.value.set(0, 0, 1, 0.5);
-    }
     U.add({
       id: 'gindoor',
       x: g.x,
       y: g.y + 1,
       z: g.z + g.hz + 0.4,
       r: 1.9,
-      label: 'Push open the gin house doors',
+      label: 'Push open the barn doors',
       when: () => !R.door_gin.open && this.idx() >= this.idx('forest') && this.idx() < this.idx('boss'),
       act: () => {
         W.setDoor(R.door_gin, true);
@@ -862,46 +959,17 @@ export class Chapter {
       act: () => this.dropPress(),
     });
     U.add({
-      id: 'vletter',
+      id: 'fitting',
       x: g.x - 9.4,
       y: g.y + 1.2,
       z: g.z + 2.4,
       r: 1.8,
-      label: 'Read the letter',
-      when: () => !F.vletter && this.stage !== 'boss',
+      label: 'Read the order',
+      when: () => !F.fitting && this.stage !== 'boss',
       act: () => {
-        F.vletter = 1;
-        this.doc('vantreight');
+        F.fitting = 1;
+        this.doc('fitting');
       },
-    });
-    // the light on the water
-    const sf = R.safe;
-    if (n >= ORDER.indexOf('safe')) open('safe');
-    U.add({
-      id: 'knock',
-      x: R.door_safe.x,
-      y: sf.y + 1,
-      z: R.door_safe.z + 0.3,
-      r: 1.6,
-      label: () => (F.pot ? 'Knock like rain, then stop' : 'Knock'),
-      when: () => this.stage === 'bayou' && !this.starting,
-      act: () => {
-        this.starting = true;
-        G.cine.play(scenes.theKnock(this), () => {
-          this.starting = false;
-          this.to('safe');
-        });
-      },
-    });
-    U.add({
-      id: 'safeforge',
-      x: sf.x + 1.6,
-      y: sf.y + 0.8,
-      z: sf.z + 2.5,
-      r: 1.6,
-      label: 'Use Celestine\u2019s anvil',
-      when: () => this.stage === 'safe',
-      act: () => bus.emit('open', 'forge'),
     });
     this.triggers(at);
     if (n >= 1) for (const f of this.groupsFor(at)) this.spawn(f);
@@ -909,6 +977,7 @@ export class Chapter {
   }
   private groupsFor(s: Stage) {
     return {
+      pro: [],
       open: [],
       fight: [],
       forge: [],
@@ -918,8 +987,6 @@ export class Chapter {
       forest: ['field', 'wood'],
       gin: ['wood'],
       boss: [],
-      bayou: ['bayou'],
-      safe: [],
       end: [],
     }[s] as string[];
   }
@@ -945,6 +1012,9 @@ export class Chapter {
       this.foe('hollow', { id: 'y_h2', x: -27, z: 80 });
       if (!easy) this.foe('hollow', { id: 'y_h3', x: 21, z: 78 });
       this.foe('hollow', { id: 'y_h4', x: -31, z: 86.2, dormant: true });
+      const o = G.world.ref.oh;
+      this.foe('hollow', { id: 'y_p1', x: o.x - 2.2, z: o.z - 3.2, still: true, yaw: 2.4 });
+      if (!easy) this.foe('hollow', { id: 'y_p2', x: o.x - 1.4, z: o.z + 4.4, dormant: true });
       if (hard)
         this.foe('overseer', {
           id: 'y_o2',
@@ -961,7 +1031,7 @@ export class Chapter {
       const o = this.foe('overseer', { id: 'gw_o', x: 38, z: 46 }, true);
       const d = this.foe('hound', { id: 'gw_d', x: 37, z: 44 }, true) as Hound | null;
       if (d && o) d.handler = o;
-      if (this.helper()) this.say('Dinah', 'Lamp by the big house! They\u2019re coming!');
+      if (this.helper()) this.say('Moses', 'Lamp by the big house. Here they come!');
     }
     if (g === 'gatewave') {
       this.foe('hollow', { id: 'gw_h1', x: -26, z: 40 }, true);
@@ -1018,41 +1088,36 @@ export class Chapter {
         if (e) e.handler = o;
       }
     }
-    if (g === 'bayou') {
-      this.foe('hollow', { id: 'b_h1', x: -4.5, z: -168.5, dormant: true });
-      this.foe('hollow', { id: 'b_h2', x: 5, z: -153, still: true });
-    }
   }
   private people(at: Stage) {
     if (DEMO) return;
     const n = ORDER.indexOf(at),
       F = this.flags,
       R = G.world.ref;
-    const mk = (nm: 'dinah' | 'celestine', x: number, z: number, y: number) => {
+    const mk = (nm: 'dinah' | 'amos' | 'moses', x: number, z: number, y: number, idle = 'idle') => {
       const c = new Npc(nm, x, z, y);
+      c.idle = idle;
       G.npcs.push(c);
       return c;
     };
-    if (n <= this.idx('gate') && !F.dinah) {
-      this.dinah = mk('dinah', R.smoke.x - 0.6, R.smoke.z - 0.9, 0);
-      this.dinah.idle = 'crouch';
-      if (F.smoke) this.dinah.idle = 'idle';
-    } else if (F.dinah === 'with' && n < this.idx('end')) {
-      const p = G.player;
-      const q = G.world.nav.nearest(p.pos.x + 1, p.pos.z + 1) || [p.pos.x, p.pos.z];
-      this.dinah = mk('dinah', q[0], q[1], p.yaw);
-      this.dinah.follow();
-    } else if (F.dinah === 'ahead' && n >= this.idx('field')) {
-      if (F.dinahMet) {
-        const p = G.player;
-        const q = G.world.nav.nearest(p.pos.x + 1, p.pos.z + 1) || [p.pos.x, p.pos.z];
-        this.dinah = mk('dinah', q[0], q[1], p.yaw);
-        this.dinah.follow();
-      } else this.dinah = mk('dinah', R.harbor.x - 1.6, R.harbor.z - 1.4, 0.8);
+    const beside = () => {
+      const p = G.player,
+        q = G.world.nav.nearest(p.pos.x + 1, p.pos.z + 1) || [p.pos.x, p.pos.z];
+      this.mate = mk('moses', q[0], q[1], p.yaw);
+      this.mate.follow();
+    };
+    if (n <= this.idx('gate') && !F.smoke) {
+      this.folk.dinah = mk('dinah', R.smoke.x - 0.6, R.smoke.z - 0.9, 0, 'crouch');
+      this.folk.amos = mk('amos', R.smoke.x + 0.8, R.smoke.z - 1.0, 0.2, 'crouch');
     }
-    if (n < this.idx('end')) {
-      this.celestine = mk('celestine', R.safe.x - 0.4, R.safe.z - 0.6, 0);
+    if (F.moses === 'known') this.mate = mk('moses', R.smoke.x + 3.2, R.smoke.z + 1.2, 1.2, 'crouch');
+    const h = R.harbor;
+    if (n >= this.idx('field') && n < this.idx('gin')) {
+      this.folk.dinah = mk('dinah', h.x - 1.6, h.z - 1.4, 0.8);
+      this.folk.amos = mk('amos', h.x + 1.7, h.z - 1.5, -0.6);
     }
+    if (F.moses === 'with' || F.regroup) beside();
+    else if (F.moses === 'ahead' && n >= this.idx('field')) this.mate = mk('moses', h.x - 0.2, h.z - 2.3, 0.2);
   }
   private triggers(at: Stage) {
     const F = this.flags,
@@ -1073,8 +1138,40 @@ export class Chapter {
       ['yard'],
       () => this.inBox(-7, 9, 28, 38),
       () => {
-        if (!F.gear && !G.inv.has('gear'))
-          this.say('Isaiah', 'Gate runs off a chain drum. Let\u2019s see what\u2019s wrong with it.');
+        if (!F.gear && !G.inv.has('gear')) this.say('Isaiah', 'Gate runs off a chain drum. Somebody\u2019s had the wheel out of it.');
+      },
+    );
+    t(
+      'house_in',
+      ['yard'],
+      () => {
+        const o = G.world.ref.oh;
+        return Math.abs(G.player.pos.x - o.x) < o.hx - 0.3 && Math.abs(G.player.pos.z - o.z) < o.hz - 0.3;
+      },
+      () => {
+        this.say('Isaiah', 'Twenty years I\u2019ve mended this house. The Colonel\u2019s office is on the south side.', 5);
+        this.goal('Search Ashcroft\u2019s office.', G.world.ref.desk);
+      },
+    );
+    t(
+      'moses',
+      ['yard'],
+      () => {
+        const o = G.world.ref.oh;
+        return !!F.ledger && (Math.abs(G.player.pos.x - o.x) > o.hx + 0.9 || Math.abs(G.player.pos.z - o.z) > o.hz + 0.6);
+      },
+      () => {
+        this.mate = new Npc('moses', G.player.pos.x, G.player.pos.z - 3, 0);
+        G.npcs.push(this.mate);
+        F.moses = 'known';
+        G.cine.play(scenes.meetMoses(this), () => {
+          this.learn('railroad');
+          this.goal(
+            G.inv.has('smokekey') ? 'Unlock the smokehouse.' : 'Free the people in the smokehouse. The key hangs by the back door.',
+            G.inv.has('smokekey') ? { x: -34, z: 53 } : G.world.ref.keyhook,
+          );
+          this.checkpoint();
+        });
       },
     );
     t(
@@ -1083,7 +1180,7 @@ export class Chapter {
       () => dist2(G.player.pos.x, G.player.pos.z, G.world.ref.smoke.x, G.world.ref.smoke.z) < 9 && !F.smoke,
       () => {
         sound.play('wood', { x: G.world.ref.smoke.x, y: 1, z: G.world.ref.smoke.z, v: 0.8 });
-        this.say('Isaiah', 'Somebody\u2019s in the smokehouse. Somebody alive.');
+        if (!F.moses) this.say('Isaiah', 'Somebody\u2019s in the smokehouse. Somebody alive.');
       },
     );
     t(
@@ -1122,7 +1219,7 @@ export class Chapter {
       ['forest'],
       () => dist2(G.player.pos.x, G.player.pos.z, 8, -60) < 7,
       () => {
-        if (this.helper()) this.say('Dinah', 'Not east. East road is theirs.');
+        if (this.helper()) this.say('Moses', 'Not east. East road belongs to them.');
       },
     );
     t(
@@ -1136,24 +1233,25 @@ export class Chapter {
       ['forest'],
       () => dist2(G.player.pos.x, G.player.pos.z, G.world.ref.harbor.x, G.world.ref.harbor.z) < 6.5,
       () => {
-        if (F.dinah === 'ahead' && this.dinah && !F.dinahMet) {
-          F.dinahMet = 1;
-          this.run(scenes.dinahAtHarbor(this));
-        } else this.say('Isaiah', 'Quilts, hung wet. A pot turned down. They used to pray here where nobody could hear it.', 5.5);
+        if (!F.regroup) {
+          F.regroup = 1;
+          this.run(scenes.atHarbor(this));
+        }
         if (!F.pot) this.goal('Search the hush harbor.', G.world.ref.harbor);
       },
     );
     t(
       'barn',
       ['forest'],
-      () => G.player.pos.z < -112,
+      () => G.player.pos.z < -96,
       () => {
+        this.blaze(3);
         this.say(
-          'Isaiah',
-          'The gin house. Lamps lit, and nobody working. It\u2019s the season. There\u2019s always somebody working.',
-          6,
+          this.helper() ? 'Moses' : 'Isaiah',
+          this.helper() ? 'That\u2019s the cotton barn, and it\u2019s burning. There\u2019s no way round it but the water.' : 'The cotton barn\u2019s on fire, and there\u2019s no way round it.',
+          5,
         );
-        this.goal('Go through the gin house to the landing.', { x: 4, z: -126 });
+        this.goal('Go through the burning barn. The fence line is behind it.', { x: 4, z: -126 });
       },
     );
     t(
@@ -1165,40 +1263,29 @@ export class Chapter {
         this.startBoss();
       },
     );
-    t(
-      'causeway',
-      ['bayou'],
-      () => G.player.pos.z < -158,
-      () => {
-        this.say(
-          this.helper() ? 'Dinah' : 'Isaiah',
-          this.helper() ? 'There. A light, low down. That\u2019s her.' : 'A light, low on the water. Somebody\u2019s awake.',
-        );
-      },
-    );
   }
   private enter(s: Stage, loaded: boolean) {
     const R = G.world.ref,
       F = this.flags;
-    if (s !== 'yard' || !F.crib) this.goal(OBJ[s]);
-    if (s === 'fight' && this.dead.has('josiah')) {
+    if (s === 'pro') {
+      this.pro.enter();
+      return;
+    }
+    this.goal(OBJ[s]);
+    if (s === 'fight' && this.dead.has('jeremiah')) {
       if (loaded) later(() => this.patrol(), 600);
       else this.patrol();
       return;
     }
     if (s === 'fight') {
-      this.josiah = this.foe(
-        'hollow',
-        { id: 'josiah', x: scenes.JOS.x, z: scenes.JOS.z, cast: 'josiah', yaw: 0 },
-        false,
-      ) as Hollow;
-      if (this.josiah) {
-        this.josiah.nograb = true;
-        this.josiah.maxHp = this.josiah.hp = 110;
-        this.josiah.begin('getup', 'h_rise', { fade: 30 });
-        this.josiah.know = { x: G.player.pos.x, z: G.player.pos.z, t: G.time };
-        this.josiah.aware = 1.1;
-        this.josiah.alert = 'hunting';
+      this.jeremiah = this.foe('hollow', { id: 'jeremiah', x: scenes.JOS.x, z: scenes.JOS.z, cast: 'jeremiah', yaw: 0 }, false) as Hollow;
+      if (this.jeremiah) {
+        this.jeremiah.nograb = true;
+        this.jeremiah.maxHp = this.jeremiah.hp = 110;
+        this.jeremiah.begin('getup', 'h_rise', { fade: 30 });
+        this.jeremiah.know = { x: G.player.pos.x, z: G.player.pos.z, t: G.time };
+        this.jeremiah.aware = 1.1;
+        this.jeremiah.alert = 'hunting';
       }
       later(() => bus.emit('tip', 'melee'), 1200);
     }
@@ -1207,17 +1294,21 @@ export class Chapter {
     }
     if (s === 'yard') {
       this.spawn('yard');
-      this.mk = { x: 0, z: 29 };
       this.learn('year');
+      const o = R.oh;
+      if (!F.ledger) this.goal(F.ohhint ? 'Go round to the back of the house.' : OBJ.yard, { x: o.x + (F.ohhint ? o.hx + 1.5 : -o.hx - 2), z: o.z });
+      else if (!F.smoke) this.goal('Free the people in the smokehouse.', G.inv.has('smokekey') ? { x: -34, z: 53 } : R.keyhook);
+      else this.gateGoal();
+      if (!loaded) this.run(scenes.outside(this));
     }
     if (s === 'gate') {
       this.spawn('yard');
       if (!F.gate) {
         this.goal('Turn the crank until the gate is up.', R.drum);
         if (this.helper()) {
-          this.say('Dinah', 'I\u2019ll turn it. You keep them off me.');
-          this.dinah!.walk(R.drum.x, R.drum.z + 0.75, true, () => {
-            const d = this.dinah!;
+          this.say('Moses', 'I\u2019ll turn it. You keep them off my back.');
+          this.mate!.walk(R.drum.x, R.drum.z + 0.75, true, () => {
+            const d = this.mate!;
             d.mode = 'act';
             d.yaw = Math.PI;
             d.play('interact', true);
@@ -1235,12 +1326,12 @@ export class Chapter {
       if (!loaded) {
         later(() => {
           this.say('Isaiah', 'Which way\u2019s north, with no sky to ask?');
-          this.goal('Follow the track west to the hush harbor.', { x: -20, z: -88 });
+          this.goal('Follow the track west to the hush harbor. The others are waiting there.', { x: -20, z: -88 });
         }, 1500);
       } else
         this.goal(
           F.star
-            ? 'Keep the star ahead of you. Reach the gin house.'
+            ? 'Keep the star ahead of you. Reach the cotton barn.'
             : F.pot
               ? 'Find the North Star.'
               : 'Go north through the trees.',
@@ -1248,40 +1339,49 @@ export class Chapter {
         );
     }
     if (s === 'gin') {
+      this.blaze(3);
       this.mk = { x: 4, z: -134 };
       this.learn('collar');
-    }
-    if (s === 'bayou') {
-      this.spawn('bayou');
-      this.mk = { x: -10, z: -184 };
-      G.stage.sky.u.glow.value.set(0, 0, 1, 0.55);
-      for (const f of R.barnFire) f.set(true);
-      this.fireOn = 7;
-    }
-    if (s === 'safe') {
-      this.celestine?.stay();
-      G.use.add({
-        id: 'cel',
-        x: R.safe.x - 0.4,
-        y: R.safe.y + 1,
-        z: R.safe.z - 0.6,
-        r: 1.9,
-        prio: 0.3,
-        label: 'Speak with Celestine',
-        when: () => this.stage === 'safe',
-        act: () => bus.emit('open', 'celestine'),
-      });
-      this.learn('railroad');
     }
     if (s === 'end') {
       G.mode = 'end';
     }
   }
+  /** have the music a stage may need decoded before it is needed */
+  private preludes(s: Stage) {
+    const N: Partial<Record<Stage, Cue[]>> = {
+      pro: ['sanctuary', 'sorrow'],
+      open: ['dread', 'combat'],
+      fight: ['combat', 'combat_high'],
+      forge: ['explore', 'stealth'],
+      yard: ['stealth', 'suspicion', 'pursuit', 'combat', 'reveal'],
+      gate: ['pursuit', 'combat', 'combat_high'],
+      field: ['stealth', 'pursuit', 'suspicion'],
+      forest: ['sanctuary', 'north', 'combat'],
+      gin: ['boss', 'triumph'],
+      boss: ['boss', 'triumph', 'freedom'],
+    };
+    sound.preload(...(N[s] || []));
+  }
+  /** what the gate still needs, said plainly */
+  gateGoal() {
+    if (this.flags.gear || G.inv.has('gear')) this.goal('Raise the north gate, and make it loud.', { x: 0, z: 29 });
+    else this.goal('Find the gate wheel in the corn crib.', { x: -31, z: 93 });
+  }
+  /** light the barn, a bale at a time */
+  blaze(n: number) {
+    this.fireOn = Math.max(this.fireOn, n);
+    G.world.ref.barnFire.forEach((f: any, i: number) => {
+      if (i < this.fireOn && !f.s.on) f.set(true);
+    });
+    G.world.ref.roofFire.set(true);
+    G.stage.sky.u.glow.value.set(0, 0, -1, 0.4);
+  }
   // ---- set pieces
-  private afterJosiah() {
+  private afterJeremiah() {
     if (this.stage !== 'fight') return;
     this.goal('');
-    this.run(scenes.josiahGone(this));
+    this.run(scenes.jeremiahGone(this));
   }
   /** the bar comes up: two patrol men, one after the other, and the first blow he strikes for himself */
   patrol() {
@@ -1321,10 +1421,10 @@ export class Chapter {
     if (e) e.maxHp = e.hp = settings.difficulty === 'story' ? 130 : id === 'cobb' ? 200 : 230;
     return e;
   }
-  beat: { n: number; t: number; hits: number; per: number } | null = null;
-  private startBeat() {
+  beat: { n: number; t: number; hits: number; per: number; need: number; done?: () => void } | null = null;
+  startBeat(done?: () => void, need = 4) {
     const R = G.world.ref;
-    this.beat = { n: 0, t: 0, hits: 0, per: 1.25 };
+    this.beat = { n: 0, t: 0, hits: 0, per: 1.25, need, done };
     G.player.freeze = false;
     G.player.act = 'cine';
     G.player.pos.x = R.anvil.x + 0.2;
@@ -1365,11 +1465,12 @@ export class Chapter {
       b.t = 0;
       b.per = Math.max(0.85, b.per - 0.12);
       bus.emit('beat', b);
-      if (b.hits >= 4) {
+      if (b.hits >= b.need) {
         this.beat = null;
         bus.emit('beat', null);
         later(() => {
           p.end();
+          if (b.done) return b.done();
           G.inv.add('punch', 1);
           bus.emit('got', { item: 'punch', n: 1 });
           sound.play('water', { v: 0.8 });
@@ -1427,14 +1528,12 @@ export class Chapter {
     G.inv.take('smokekey');
     R.padlock.visible = false;
     G.world.setDoor(R.door_smoke, true);
-    if (this.dinah) {
-      this.dinah.idle = 'idle';
-    }
-    G.cine.play(scenes.dinahFreed(this), () => bus.emit('open', 'dinah'));
+    for (const n of [this.folk.dinah, this.folk.amos]) if (n) n.idle = 'idle';
+    G.cine.play(scenes.freed(this), () => bus.emit('open', 'moses'));
   }
   private struck(h: any) {
     const F = this.flags;
-    if (h.col?.tag === 'door:smoke' && !F.smoke) {
+    if (h.col?.tag === 'door:smoke' && !F.smoke && F.moses) {
       this.smash = (this.smash || 0) + (h.heavy ? 2 : 1);
       sound.play('clang', { x: h.x, y: h.y, z: h.z, v: 1 });
       G.stage.fx.sparks(h.x, h.y, h.z, 18, 0, 0.3, 1);
@@ -1478,10 +1577,10 @@ export class Chapter {
       bus.emit('crank', -1);
       this.goal('Go through. North.', { x: 0, z: 20 });
       if (this.helper()) {
-        const d = this.dinah!;
+        const d = this.mate!;
         d.stop();
         d.follow();
-        this.say('Dinah', 'It\u2019s up! Go, go!');
+        this.say('Moses', 'It\u2019s up! Move!');
       } else this.say('Isaiah', 'It\u2019s up.');
     }
   }
@@ -1494,9 +1593,10 @@ export class Chapter {
     this.stage = 'boss';
     bus.emit('stage', 'boss');
     this.goal(OBJ.boss);
+    this.blaze(3);
     if (this.helper()) {
-      this.dinah!.put(R.gin.x - 6.4, R.gin.z + 5.6, Math.PI);
-      this.dinah!.stay();
+      this.mate!.put(R.gin.x - 6.4, R.gin.z + 5.6, Math.PI);
+      this.mate!.stay();
     }
     const again = this.flags.sawBoss;
     this.flags.sawBoss = 1;
@@ -1534,30 +1634,30 @@ export class Chapter {
       G.use.item('boss_shot' + p, p === 2 ? 'ball' : 'shell', p === 2 ? 6 : 4, at[0] + 0.5, null, at[1] + 0.3, true);
     }
     if (p === 2) {
-      this.fireOn = 3;
+      this.fireOn = 4;
       this.say(
-        this.helper() ? 'Dinah' : 'Isaiah',
+        this.helper() ? 'Moses' : 'Isaiah',
         this.helper()
-          ? 'The lamps are down! That bale on the hoist, get him under it!'
+          ? 'That bale on the hoist! Get him under it!'
           : 'Fire\u2019s in the lint. That bale on the hoist would flatten a mule.',
         5,
       );
     }
     if (p === 3) {
       this.fireOn = 6;
-      this.say('The Warden', 'I AM the gate.', 3);
+      this.say('Silas Rusk', 'Nobody walks off my count. Nobody!', 3);
     }
     if (p === 4) {
       this.fireOn = 7;
       this.goal('Drop the cotton press on him, or finish it with the hammer.', G.world.ref.press);
       this.say(
-        this.helper() ? 'Dinah' : 'Isaiah',
+        this.helper() ? 'Moses' : 'Isaiah',
         this.helper()
           ? 'The press! Isaiah, the press!'
           : 'Still standing. The press, then. Five hundred pounds of screw and oak.',
         5,
       );
-      if (this.helper()) this.dinah!.play('point', false);
+      if (this.helper()) this.mate!.play('point', false);
     }
     F.forEach((f: any, i: number) => {
       if (i < this.fireOn && !f.s.on) {
@@ -1576,8 +1676,8 @@ export class Chapter {
         ? 1
         : F.star && this.stage === 'forest'
           ? 0.55
-          : this.stage === 'bayou' || this.stage === 'safe'
-            ? 0.75
+          : this.stage === 'pro'
+            ? [0.75, 0.6, 0.35, 0.7][this.flags.pro || 0]
             : near
               ? 0.45
               : 0;
@@ -1600,7 +1700,7 @@ export class Chapter {
         this.learn('star');
         this.say('Isaiah', 'There you are.');
         sound.play('bell', { v: 0.12, r: 0.5 });
-        this.goal('Keep the star ahead of you. Reach the gin house.', { x: 4, z: -124 });
+        this.goal('Keep the star ahead of you. Reach the cotton barn.', { x: 4, z: -124 });
         this.checkpoint();
       }
     } else {
@@ -1630,22 +1730,26 @@ export class Chapter {
       }
       if (this.beat) this.tickBeat(dt);
       this.star(dt);
-      if (this.stage === 'gate' && this.helper() && this.dinah!.mode === 'act') this.turn(dt, 0.8);
+      if (this.stage === 'boss' && G.boss?.active && G.boss.alive && (this.order -= dt) < 0) {
+        this.order = rnd.range(11, 18);
+        this.say('Silas Rusk', rnd.pick(ORDERS), 1.8);
+      }
+      if (this.stage === 'gate' && this.helper() && this.mate!.mode === 'act') this.turn(dt, 0.8);
       if (G.input.hit.has('command') && this.helper()) this.command();
       this.tidy();
     }
     this.machines(dt);
     this.weather(dt);
-    this.score();
+    this.score(dt);
   }
   command() {
-    const d = this.dinah!;
+    const d = this.mate!;
     if (d.mode === 'follow') {
       d.stay();
-      this.say('Dinah', 'I\u2019ll hold here.');
+      this.say('Moses', 'I\u2019ll hold here.');
     } else if (d.mode === 'stay' && this.stage !== 'boss') {
       d.follow();
-      this.say('Dinah', 'Behind you.');
+      this.say('Moses', 'Right behind you.');
     }
   }
   /** forget foes the story has left behind */
@@ -1653,7 +1757,7 @@ export class Chapter {
     for (let i = G.enemies.length - 1; i >= 0; i--) {
       const e = G.enemies[i];
       const far = dist2(e.pos.x, e.pos.z, G.player.pos.x, G.player.pos.z);
-      if ((!e.alive && e.deadT > 45 && far > 25) || (far > 95 && this.idx() > 5)) {
+      if ((!e.alive && e.deadT > 45 && far > 25) || (far > 95 && this.idx() >= this.idx('forest'))) {
         e.dispose();
         G.enemies.splice(i, 1);
       }
@@ -1704,7 +1808,7 @@ export class Chapter {
             b.crush();
           } else if (this.stage === 'boss')
             this.say(
-              this.helper() ? 'Dinah' : 'Isaiah',
+              this.helper() ? 'Moses' : 'Isaiah',
               this.helper() ? 'Missed him! It\u2019s winding back up!' : 'Missed. It\u2019s winding back.',
             );
           if (dist2(G.player.pos.x, G.player.pos.z, p.x, p.z) < 1.1) G.player.hit(55, p.x, p.z, { heavy: true });
@@ -1721,7 +1825,7 @@ export class Chapter {
       this.bellK -= dt * 0.25;
       R.bell.rotation.z = Math.sin(G.time * 5) * 0.5 * Math.max(0, this.bellK);
     }
-    if (this.stage === 'boss' || this.stage === 'bayou')
+    if (this.stage === 'boss' || this.stage === 'gin')
       for (let i = 0; i < Math.min(this.fireOn, R.barnFire.length); i++) {
         const f = R.barnFire[i];
         if (dist2(f.x, f.z, G.player.pos.x, G.player.pos.z) < 1.15 && G.mode === 'play') {
@@ -1736,7 +1840,7 @@ export class Chapter {
     const c = (G.world.mats.coal as any).uniforms;
     c.heat.value = damp(
       c.heat.value,
-      this.stage === 'forge' || this.stage === 'open' || this.stage === 'fight' ? 0.42 + this.heat * 0.5 : 0.4,
+      this.stage === 'forge' || this.stage === 'open' || this.stage === 'fight' || this.stage === 'pro' ? 0.42 + this.heat * 0.5 : 0.4,
       2,
       dt,
     );
@@ -1748,16 +1852,26 @@ export class Chapter {
     const z = G.player.pos.z,
       s = G.stage;
     const st = this.stage;
-    const rain =
-      st === 'forest' ? (this.flags.star ? 0.25 : 0.55) : st === 'bayou' || st === 'safe' ? 0.12 : st === 'field' ? 0.8 : 1;
-    s.rain.u.amount.value = damp(s.rain.u.amount.value, rain, 0.25, dt);
+    const rain = st === 'pro' ? 0 : st === 'forest' ? (this.flags.star ? 0.25 : 0.55) : st === 'end' || st === 'boss' || st === 'gin' ? 0.12 : st === 'field' ? 0.8 : 1;
+    s.rain.u.amount.value = st === 'pro' ? 0 : damp(s.rain.u.amount.value, rain, 0.25, dt);
     const inside = s.rain.indoors(s.cam.position.x, s.cam.position.y, s.cam.position.z);
     const col = z > 28 ? 0x24303b : z > -20 ? 0x26333f : z > -112 ? 0x1f2c30 : z > -150 ? 0x2b2f36 : 0x2a3a40;
+    s.lift = damp(s.lift, inside || st === 'pro' ? 1 : z < -25 ? 3.1 : z < 28 ? 2.6 : 1.9, 1.5, dt);
     s.fogTo.c.set(col);
     s.fogTo.d = (z > 28 ? 0.02 : z > -20 ? 0.017 : z > -112 ? 0.03 : z > -150 ? 0.02 : 0.034) * (inside ? 0.6 : 1);
-    if (st === 'boss' || (st === 'bayou' && z > -150)) {
-      s.fogTo.c.set(0x5a2a14);
-      s.fogTo.d = 0.012 + 0.0035 * this.fireOn;
+    if (st === 'pro') {
+      const H = [
+        [0xc9b68c, 0.0052],
+        [0x8f5a55, 0.0075],
+        [0xd2c4aa, 0.0075],
+        [0x24303b, 0.015],
+      ][this.flags.pro || 0];
+      s.fogTo.c.set(H[0]);
+      s.fogTo.d = H[1];
+    }
+    if (st === 'boss' || st === 'end' || (this.fireOn && z < -112)) {
+      s.fogTo.c.set(0x6a3018);
+      s.fogTo.d = (inside ? 0.006 : 0.011) + 0.0012 * this.fireOn;
     }
     this.thunder -= dt;
     if (this.thunder < 0 && rain > 0.4) {
@@ -1769,7 +1883,7 @@ export class Chapter {
     if (this.owl < 0) {
       this.owl = rnd.range(11, 26);
       const a = rnd.range(0, 6.28);
-      const n = st === 'forest' ? rnd.pick(['owl', 'crow', 'frog']) : st === 'bayou' || st === 'safe' ? 'frog' : 'owl';
+      const n = st === 'forest' ? rnd.pick(['owl', 'crow', 'frog']) : st === 'pro' ? ['crow', 'frog', 'crow', 'owl'][this.flags.pro || 0] : 'owl';
       sound.play(n, { x: G.player.pos.x + Math.sin(a) * 22, y: 6, z: z + Math.cos(a) * 22, v: 0.6 });
     }
     sound.indoor = damp(sound.indoor, inside ? 1 : 0, 3, dt);
@@ -1777,7 +1891,7 @@ export class Chapter {
     const near = clamp(1 - Math.abs(z + 170) / 70);
     sound.loop('rain', 'L_rain', rain * (inside ? 0.34 : 0.72));
     sound.loop('wind', 'L_wind', inside ? 0.12 : 0.34);
-    sound.loop('crick', 'L_crickets', (1 - rain * 0.8) * (z < 28 ? 0.3 : 0.06));
+    sound.loop('crick', 'L_crickets', (1 - rain * 0.8) * (z < 28 || st === 'pro' ? 0.3 : 0.06));
     sound.loop('swamp', 'L_swamp', near * 0.6);
     const d = Math.hypot(z + 75, 0);
     sound.loop('creek', 'L_water', clamp(1 - d / 22) * 0.5);
@@ -1789,53 +1903,58 @@ export class Chapter {
         clamp(1 - dist2(G.player.pos.x, z, -7, -188) / 9) * 0.5,
     );
   }
-  /** music follows danger, and most of the time there is none */
-  private score() {
-    let t: Track = 'none';
-    const L = G.pursuit.level;
-    if (G.mode === 'title') t = 'title';
-    else if (G.mode === 'dead') t = 'none';
-    else if (this.stage === 'boss' && G.boss?.active && G.boss.alive) t = 'boss';
-    else if (this.stage === 'end') t = 'title';
-    else if (this.stage === 'safe') t = 'sanctuary';
-    else if (this.stage === 'open') t = 'none';
-    else if (this.stage === 'fight') t = 'combat';
-    else {
-      const eng = G.enemies.some((e) => e.alive && (e.alert === 'engaged' || e.alert === 'hunting'));
-      const near = eng && G.enemies.some((e) => e.alive && e.alert === 'engaged');
-      if (near) t = 'combat';
-      else if (eng) t = 'pursuit';
-      else if (L >= 2) t = 'suspense';
-      else if (
-        G.pursuit.calm > 6 &&
-        (this.stage === 'field' || this.stage === 'forest' || this.stage === 'yard' || this.stage === 'bayou')
-      )
-        t = Math.sin(G.time * 0.021) > -0.25 ? 'explore' : 'none';
-      if (t === 'none' && G.pursuit.calm < 5 && sound.track !== 'none' && this.stage !== 'forge') t = 'suspense';
-    }
-    if (t !== sound.track) {
-      if (this.trk !== t) {
-        this.trk = t;
-        this.trkT = G.time;
-      }
-      if (G.time - this.trkT > (t === 'combat' || t === 'boss' ? 0.1 : 1.4) || G.mode === 'title')
-        sound.setTrack(t, t === 'combat' || t === 'boss' ? 0.7 : 2.4);
-    } else this.trk = t;
+  /** scenes may name the music for themselves; otherwise it follows danger, place and story */
+  cue: Want | null = null;
+  private fightT = 0;
+  private hotT = 0;
+  private score(dt: number) {
+    const st = this.stage,
+      p = G.player,
+      E = G.enemies.filter((e) => e.alive && !(e as any).hiddenFoe && !((e as any).dormant && e.alert === 'unaware'));
+    const at = (k: string) => E.filter((e) => e.alert === k).length;
+    const fighting = E.filter((e) => e.alert === 'engaged' && dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < 14).length;
+    let near = 99;
+    for (const e of E) near = Math.min(near, dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z));
+    this.fightT = fighting ? 3 : Math.max(0, this.fightT - dt);
+    this.hotT = fighting >= 3 || (fighting && p.hp < 35) ? 6 : Math.max(0, this.hotT - dt);
+    const o = G.world.ref.oh,
+      house = Math.abs(p.pos.x - o.x) < o.hx && Math.abs(p.pos.z - o.z) < o.hz;
+    let t: Want = 'none',
+      k = 0.5;
+    if (G.mode === 'dead') t = 'none';
+    else if (this.cue !== null) t = this.cue;
+    else if (st === 'end') t = 'freedom';
+    else if (st === 'pro') t = (this.flags.pro || 0) < 2 ? 'sanctuary' : 'sorrow';
+    else if (st === 'open') t = 'none';
+    else if (st === 'boss') t = G.boss?.active && G.boss.alive ? 'boss' : 'none';
+    else if (this.fightT > 0) {
+      t = this.hotT > 0 ? 'combat_high' : 'combat';
+      k = 1;
+    } else if (at('hunting') || G.pursuit.level >= 5) {
+      t = 'pursuit';
+      k = clamp(1.25 - near / 40, 0.35, 1);
+    } else if (at('suspicious') || at('investigating') || at('searching') || G.pursuit.level >= 2) {
+      t = 'suspicion';
+      k = clamp(1.1 - near / 26, 0.3, 1);
+    } else if (house) {
+      t = 'dread';
+      k = clamp(1 - near / 14, 0.25, 0.9);
+    } else if (near < (p.crouching ? 22 : 13)) {
+      t = 'stealth';
+      k = clamp(1.1 - near / 20, 0.25, 0.9);
+    } else if (st === 'fight') t = 'dread';
+    else if (st === 'forest' && dist2(p.pos.x, p.pos.z, G.world.ref.harbor.x, G.world.ref.harbor.z) < 9 && !this.flags.star) t = 'sanctuary';
+    else if ((st === 'forest' || st === 'gin') && this.flags.star) t = 'north';
+    // leave room for the rain: the quiet piece comes and goes
+    else if (G.pursuit.calm > 5) t = Math.sin(G.time * 0.021) > -0.35 ? 'explore' : 'none';
+    if (sound.score) sound.score.intensity = k;
+    sound.music(t, dt);
   }
-  private trk: Track = 'none';
-  private trkT = 0;
-  finale() {
-    this.starting = true;
-    G.cine.play(
-      scenes.ending(this),
-      () => {
-        this.stage = 'end';
-        G.mode = 'end';
-        this.learn('natchez');
-        bus.emit('chapterend');
-      },
-      false,
-    );
+  finish() {
+    this.stage = 'end';
+    G.mode = 'end';
+    bus.emit('stage', 'end');
+    bus.emit('chapterend');
   }
 }
 export { DOCS, T, yawOf, WATER };

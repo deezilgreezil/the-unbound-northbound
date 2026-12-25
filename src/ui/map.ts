@@ -3,7 +3,7 @@ import { PATHS, CREEK, DITCH } from '../world/terrain';
 import { Rng } from '../core/math';
 import { settings } from '../core/settings';
 const SHEETS = [
-  { n: 'Harrow Hall', z0: 126, z1: 24 },
+  { n: 'Ashcroft Plantation', z0: 126, z1: 24 },
   { n: 'The cotton and the wood', z0: 32, z1: -112 },
   { n: 'The gin and the water', z0: -104, z1: -206 },
 ];
@@ -128,10 +128,10 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
     ])
       box(x, z, 2.4, 3);
     text('quarters', 0, 91, 0.8, true);
-    box(22, 42, 4.2, 3.4);
-    text('Crewe', 22, 36.5);
+    box(22, 42, 6.6, 5.6);
+    text('the house', 23, 34.5);
     box(-34, 50, 2, 2);
-    text(F.heardDinah || F.smoke ? 'smokehouse: Dinah' : 'smokehouse', -33, 57);
+    text(F.heard && !F.smoke ? 'smokehouse: people inside' : 'smokehouse', -33, 57);
     box(-31, 90, 2, 3);
     text(F.crib || F.t_gate_see ? 'corn crib: the wheel?' : 'crib', -31, 98);
     text('gate', 0, 26);
@@ -171,7 +171,7 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
       text(st > G.ch.idx('boss') ? 'gin house, burning' : 'the long barn', 4, -121);
       text('landing', 12, -148, 0.8, true);
     }
-    if (st >= G.ch.idx('bayou') || F.pot) {
+    if (st >= G.ch.idx('boss') || F.pot) {
       box(-10, -188, 3.3, 3.3);
       text('her lamp', -10, -196);
     }
@@ -244,7 +244,7 @@ export function nearText() {
     ['the forge', -14, 112],
     ['the quarters', -8, 80],
     ['the bell', 5, 79],
-    ['Crewe\u2019s house', 22, 42],
+    ['the main house', 22, 42],
     ['the smokehouse', -34, 50],
     ['the corn crib', -31, 90],
     ['the north gate', 0, 30],
@@ -258,7 +258,7 @@ export function nearText() {
     ['the gin house', 4, -130],
     ['the landing', 4, -150],
     ['the causeway', -5, -166],
-    ['Celestine\u2019s house', -10, -188],
+    ['the bayou', -10, -188],
   ];
   void R;
   let b = L[0],

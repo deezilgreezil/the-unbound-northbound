@@ -6,10 +6,12 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 
 | Check | Result |
 |---|---|
-| New game to ending, choice "Together", standard and story | reached the ending |
-| New game to ending, choice "Go quick", standard | reached the ending |
-| New game to ending, choice "Stay hid", standard and harrowing | reached the ending |
-| The Warden, all phases and the press | beaten; usually after several losses |
+| New game to ending with the prologue, Moses beside Isaiah | reached the ending, no deaths |
+| New game to ending with the prologue, Moses ahead | reached the ending, no deaths |
+| Finished build, phone-sized window with touch, new game to ending | reached the ending, no deaths, no missing files |
+| New game to ending in first person | reached the ending, one death, at the Warden |
+| Every situation the music answers to | the right piece each time; loops join within the size of the coding noise |
+| Music slider | changes music only |
 | Save, page reload, continue, death, get up, quit | all correct |
 | Touch: stick, look, buttons, three fingers, cancelled touch, lost focus, fast re-grabs | nothing stuck on |
 | Finished build with a file dropped mid-load | retried and started |

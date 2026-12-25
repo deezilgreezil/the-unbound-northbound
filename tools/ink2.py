@@ -51,15 +51,16 @@ def draw2(f,st):
         p.line([tuple(l[3]+np.array((0,.7))),tuple(l[7]+np.array((0,1.0))),tuple(l[10]+np.array((0,.8))),tuple(l[-1]+np.array((sd*1.6,.6)))],[.1,1.4*w,1.9*w,.5],B)
         p.line([(l[2][0]-sd*1.,l[2][1]+4.6),(l[6][0],l[6][1]+6.8),(l[9][0],l[9][1]+6.0)],[.2,1.5*w,.1],B,k.get('bag',.9))
     # brows: long, thick, tapered, sharp at the outer end
-    bt=k.get('browt',8.0); tl=k.get('browtilt',5.0); g=k.get('browgap',8.0); a0=ic[0]-6.5; a1=oc[0]+9; by=top-g
+    bt=k.get('browt',8.0); tl=k.get('browtilt',5.0); g=k.get('browgap',8.0); a0=ic[0]-6.5; a1=oc[0]+12; by=top-g
     X=lambda t:a0+(a1-a0)*t; p_=[(a0,by+tl-bt*.42),(X(.03),by+tl+bt*.40),(X(.30),by+tl*.40+bt*.34),(X(.62),by-3.2+bt*.18),(a1,by+5.0),(X(.80),by-6.0),(X(.60),by-3.0-bt*.62),(X(.28),by+tl*.35-bt*.62)]
     # straight-sided, so it stays a cut shape
     for q in (p_,mir(p_)): p.fill(np.array([*crom(q[1:5],8),*crom(q[4:]+q[:1],8)]),H,1,False)
     two('line',[(a0-.5,by+tl+bt*.1),(a0+1.5,by+tl-bt*.75)],[1.6,.2],H); two('line',[(a0+4,by+tl-bt*.2),(a0+7,by+tl-bt*.95)],[2.0,.2],H)
     if k.get('frown',1): p.line([(-5.5,by+tl-3),(-3.6,by+tl+3),(-4.6,by+tl+8)],[.1,1.6*w,.1],B); p.line([(5.0,by+tl-1),(3.6,by+tl+4)],[.1,1.4*w],B)
     # cheek, and the line from the nose
-    ck=(ic[1]+lz)/2; two('line',[(lipx+33,ck-6),(lipx+27,ck+4),(lipx+20,ck+13)],[.1,k.get('cheek',2.4)*w,.1],B); two('line',[(lipx+27,ck+9),(lipx+22,ck+17)],[.1,1.8*w,.1],B)
-    two('line',[(nw+2.0,tz+2),(nw+6,nb+1),(lipx+6.5,lz-6)],[.2,1.5*w,.1],B)
+    if k.get('cheek',2.4):
+        ck=(ic[1]+lz)/2; two('line',[(lipx+33,ck-6),(lipx+27,ck+4),(lipx+20,ck+13)],[.1,k.get('cheek',2.4)*w,.1],B); two('line',[(lipx+27,ck+9),(lipx+22,ck+17)],[.1,1.8*w,.1],B)
+    if k.get('naso',1): two('line',[(nw+2.0,tz+2),(nw+6,nb+1),(lipx+6.5,lz-6)],[.2,1.5*w,.1],B)
     if k.get('extra'): k['extra'](p,dict(S=S,D=D,H=H,ic=ic,oc=oc,by=by,tl=tl,tz=tz,lz=lz,lipx=lipx,nw=nw,nb=nb,top=top,B=B,bz=by))
     # moustache, drawn over the lip line's ends
     if k.get('mus',1):
@@ -79,7 +80,7 @@ def skinpaint(c,st):
         hd&=np.abs(P[...,0])<.13
         cz_=(f.cz-k['chinz'])*1000; jaw=cz_+2-np.clip((s_-34)/70,0,1)**1.3*62; nk=hd&(z_>jaw-6)&(s_<124)&(P[...,1]<k['ear'][1]+.045); col[nk&(z_<jaw+27-10*np.clip(s_/110,0,1)+4*np.sin(s_*.055+.8))]=D
         for m,cc in p.layers: a=ndi.map_coordinates(m,[np.clip(z,0,f.H-1),np.clip(x,0,f.W-1)],order=1)*face; col=col*(1-a[...,None])+cc*a[...,None]
-        ear=(np.abs(P[...,0])>k['w']*.86)&hd&(np.abs(P[...,1]-k['ear'][1])<.030)&(np.abs(P[...,2]-k['ear'][2])<.040)
+        ear=(np.abs(P[...,0])>k['w']*.86)&hd&(((P[...,1]-k['ear'][1]-.004)/.026)**2+((P[...,2]-k['ear'][2]+.002)/.036)**2<1)
         # fade: the side of the head darkens in fine steps toward the hair
         if fadeh:
             hm=w.at(st['_fade'],P)*(~ear)*hd; st_=np.floor(hm*5+.35*np.sin(s_*2.1+z_*.7))/5; a=np.clip(st_,0,1)*.92; col=col*(1-a[...,None])+H*a[...,None]
@@ -177,7 +178,7 @@ def buckle(c,U,x,z,w=.040,h=.034,bone='spine.003',cy=0.,name='bk'):
     """a square frame on the strap, and the stud below it"""
     t=bvh(U); hit=t.ray_cast(Vector((x,-1,z)),Vector((0,1,0)),2); p,n=hit[0],Vector(hit[1]); n.z*=.4; n.normalize(); u=Vector((0,0,1)); u=(u-n*u.dot(n)).normalized(); s=u.cross(n).normalized(); obs=[]
     M=Matrix((s,n,u)).transposed().to_4x4(); M.translation=p+n*.004
-    bars=[((w,.007,.006),(0,0,h/2)),((w,.007,.006),(0,0,-h/2)),((.006,.007,h+.006),(w/2,0,0)),((.006,.007,h+.006),(-w/2,0,0)),((.0045,.005,h*.9),(0,.002,0))]
+    bars=[((w,.006,.0046),(0,0,h/2)),((w,.006,.0046),(0,0,-h/2)),((.0046,.006,h+.0046),(w/2,0,0)),((.0046,.006,h+.0046),(-w/2,0,0)),((.0036,.004,h*.9),(0,.002,0))]
     for q,(sz,lc) in enumerate(bars): b_=box('b',sz,lc,.001,seg=1); b_.data.transform(M); obs.append(b_)
     cb=cyl('stud',(0,0,-h*.5-.022),.0068,.006,rot=(math.pi/2,0,0),v=10); cb.data.transform(M); obs.append(cb); bl.sel(*obs); bpy.ops.object.join(); o=obs[0]; o.name=name; add(c,o,190,'steel'); c.cfg.setdefault('rigid',{})[name]=bone
     tb=box('tab',(w*.86,.0045,.050),(0,-.002,-h*.5-.016),.002,seg=1); tb.data.transform(M); tb.name=name+'t'; add(c,tb,44,'brace'); c.cfg['rigid'][name+'t']=bone; return o
@@ -255,7 +256,7 @@ def body_skin(paint,glove=None,nails=True):
     return fn
 A_=lambda x:np.array(x,float)
 
-def kerchief(c,U,mat='indigo',cy=None):
+def kerchief(c,U,mat='indigo',cy=None,front=None):
     """a square folded to a triangle: rolled round the neck, full at the front, knotted, with two loose ends"""
     H=c.HB; t=bvh(U); nk=np.array(H['neck'])+np.array([0,-.010,.030]); n=48; rows=7; V=[];F=[]; tilt=.30
     for r in range(rows):
@@ -271,11 +272,13 @@ def kerchief(c,U,mat='indigo',cy=None):
     for r in range(rows-1):
         for i in range(n): j=(i+1)%n; F.append([r*n+i,(r+1)*n+i,(r+1)*n+j,r*n+j])
     o=bl.mesh('kerchief',X.reshape(-1,3),F); s=o.modifiers.new('s','SOLIDIFY'); s.thickness=.007; s.offset=-1; bl.apply(o); s=o.modifiers.new('b','SUBSURF'); s.levels=1; bl.apply(o); fixn(o); add(c,o,900,mat)
-    p=Vector(X[-1,n//2]); obs=[]; k=box('knot',(.027,.022,.024),tuple(p+Vector((0,-.007,-.005))),.009,seg=3); obs.append(k)
-    for sg,ln,sp,wd in ((1,.092,.030,.0155),(-1,.080,.036,.0145)):
-        b_=[];m=9
+    p=Vector(X[-1,n//2]); obs=[]; k=box('knot',(.030,.024,.028),tuple(p+Vector((0,-.007,-.005))),.009,seg=3); obs.append(k)
+    for sg,ln,sp,wd in ((1,.078,.030,.0165),(-1,.070,.036,.0155)):
+        b_=[];m=9; ft=np.linspace(0,1,m); BT_=bvh(front) if front is not None else t; ys=[]
+        for f in ft: h=BT_.ray_cast(Vector((p.x+sg*(.006+sp*f**.9),-1,p.z-.010-ln*f)),Vector((0,1,0)),2); ys.append(h[0].y if h[0] is not None else p.y)
+        ys=np.array(ys); ys[0]=min(ys[0],p.y); ys=np.polyval(np.polyfit(ft,ys,2),ft)-np.maximum(0,(np.polyval(np.polyfit(ft,ys,2),ft)-ys)).max()*0-.012; ys=np.minimum(ys,np.array([ys.min()+.012]*m))
         for q in range(m):
-            f=q/(m-1); w=.004+wd*math.sin(min(1,f/.62)*math.pi/2)*(1 if f<.62 else max(0,1-((f-.62)/.38)**1.15)); cx=p.x+sg*(.006+sp*f**.9); zz=p.z-.010-ln*f; h=t.ray_cast(Vector((cx,-1,zz)),Vector((0,1,0)),2); y=(h[0].y if h[0] is not None else p.y)-.014-.009*math.sin(f*math.pi); sl=.010*sg*f
+            f=ft[q]; w=.004+wd*math.sin(min(1,f/.62)*math.pi/2)*(1 if f<.62 else max(0,1-((f-.62)/.38)**1.15)); cx=p.x+sg*(.006+sp*f**.9); zz=p.z-.010-ln*f; y=ys[q]-.007*math.sin(f*math.pi); sl=.010*sg*f
             b_+= [(cx-w,y+.004,zz+sl),(cx-w*.1,y-.006,zz),(cx+w,y+.004,zz-sl)]
         F2=[[q*3+j,(q+1)*3+j,(q+1)*3+j+1,q*3+j+1] for q in range(m-1) for j in (0,1)]; e=bl.mesh('tail',b_,F2); s=e.modifiers.new('s','SOLIDIFY'); s.thickness=.006; bl.apply(e); fixn(e); obs.append(e)
     bl.sel(*obs); bpy.ops.object.join(); obs[0].name='knot'; add(c,obs[0],620,mat); c.cfg['_knot']=np.array(p); return join_tmp([o,obs[0]])
@@ -290,7 +293,7 @@ def kerch_lines(c,mat='indigo'):
             S.append((mat,P,[.3,w,w*.8,.3],'b'))
     kz=c.cfg.get('_knot')
     if kz is not None:
-        for sg in (1,-1): S.append((mat,[kz+np.array([sg*.004,-.02,-.018]),kz+np.array([sg*.017,-.02,-.050]),kz+np.array([sg*.026,-.02,-.078])],[5,3.5,.3],'b')); S.append((mat,[kz+np.array([sg*.011,-.02,.006]),kz+np.array([sg*.009,-.02,-.010]),kz+np.array([sg*.004,-.02,-.018])],[1.6,1.8,1.2],'l'))
+        for sg in (1,-1): S.append((mat,[kz+np.array([sg*.004,-.02,-.018]),kz+np.array([sg*.017,-.02,-.050]),kz+np.array([sg*.026,-.02,-.078])],[5,3.5,.3],'b'))
     return S
 
 UVW=dict(linen=1.35,apron=1.1,indigo=1.3,trouser=.85,hair=.75,boot=.6,leather=.7,bag=.6,brace=.8,steel=.7,brass=.4,iron=.7,glove=.9)

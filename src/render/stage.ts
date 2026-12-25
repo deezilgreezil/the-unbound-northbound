@@ -3,6 +3,7 @@ import { MOON, patchFog } from './fog';
 import { Post } from './post';
 import { Sky } from './sky';
 import { shared } from './materials';
+import { inkU } from './ink';
 import { Fx, Rain } from './fx';
 import { isTouch, settings } from '../core/settings';
 import { clamp, damp } from '../core/math';
@@ -34,6 +35,14 @@ export const TIERS = {
   },
   high: { dpr: 1.5, maxPx: 3.2e6, shadow: 2048, msaa: 4, bloom: true, lights: 6, dens: 1, view: 1, rain: 2400, normals: true },
 } as const;
+/** what the sky is doing: the story keeps four hours, and most of it happens in the first */
+export const HOURS = {
+  night: { moon: 0x9fb6d8, moonI: 2.9, sky: 0x6d86a4, ground: 0x2a2824, hemi: 4.0, top: 0x05070c, cloud: [0.2, 0.235, 0.3], halo: [0.34, 0.42, 0.55], disc: 2.6, exp: 1.85, sh: [0.33, 0.36, 0.62] },
+  day: { moon: 0xffe2b0, moonI: 9.5, sky: 0xa9c4dc, ground: 0x8a6f4c, hemi: 15, top: 0x2f6fa8, cloud: [0.95, 0.93, 0.86], halo: [0.75, 0.62, 0.4], disc: 5, exp: 2.1, sh: [0.44, 0.42, 0.62] },
+  dusk: { moon: 0xff9a5a, moonI: 6.2, sky: 0xb08aa0, ground: 0x5a3f38, hemi: 6.0, top: 0x2c2a58, cloud: [1.0, 0.46, 0.3], halo: [1.0, 0.42, 0.16], disc: 4, exp: 1.65, sh: [0.4, 0.3, 0.58] },
+  morning: { moon: 0xffd9a8, moonI: 6.6, sky: 0x9fb4c4, ground: 0x6b6252, hemi: 7.4, top: 0x6f93ad, cloud: [0.86, 0.8, 0.74], halo: [0.9, 0.7, 0.45], disc: 3, exp: 1.95, sh: [0.4, 0.42, 0.6] },
+} as const;
+export type Hour = keyof typeof HOURS;
 export type Tier = keyof typeof TIERS;
 /** renderer, sky, moon, fog and the adaptive-resolution governor */
 export class Stage {
@@ -58,6 +67,24 @@ export class Stage {
   w = 1;
   h = 1;
   flashT = 0;
+  hour: Hour = 'night';
+  /** out under the sky the night is a little easier to read than under a roof */
+  lift = 1;
+  setHour(h: Hour) {
+    if (this.hour === h) return;
+    this.hour = h;
+    const q = HOURS[h],
+      u = this.sky.u;
+    this.moon.color.setHex(q.moon);
+    this.hemi.color.setHex(q.sky);
+    this.hemi.groundColor.setHex(q.ground);
+    u.top.value.setHex(q.top);
+    u.cloud.value.setRGB(q.cloud[0], q.cloud[1], q.cloud[2]);
+    u.halo.value.setRGB(q.halo[0], q.halo[1], q.halo[2]);
+    u.disc.value = q.disc;
+    inkU.inkSh.value.setRGB(q.sh[0], q.sh[1], q.sh[2]);
+    this.sky.stars.visible = h === 'night' || h === 'dusk';
+  }
   constructor(public canvas: HTMLCanvasElement) {
     this.tier = settings.quality === 'auto' ? (isTouch ? 'medium' : 'high') : settings.quality;
     this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -144,6 +171,12 @@ export class Stage {
       this.resize(true);
     }
   }
+  /** cut straight to the fog the scene wants, as after a change of hour */
+  fogNow() {
+    this.fogSnap = 3;
+    this.rain.u.amount.value = this.hour === 'night' ? this.rain.u.amount.value : 0;
+  }
+  private fogSnap = 0;
   lightning() {
     this.flashT = 0.42;
   }
@@ -155,11 +188,12 @@ export class Stage {
       shared.flash.value = Math.max(0, q < 0.07 ? 1 : q < 0.13 ? 0.15 : q < 0.2 ? 0.8 : 1 - (q - 0.2) / 0.22);
     } else shared.flash.value = 0;
     const fl = shared.flash.value;
-    this.fog.density = damp(this.fog.density, this.fogTo.d, 0.8, dt);
-    this.fog.color.lerp(this.fogTo.c, 1 - Math.exp(-0.8 * dt));
+    const fk = this.fogSnap-- > 0 ? 1 : 1 - Math.exp(-0.8 * dt);
+    this.fog.density += (this.fogTo.d - this.fog.density) * fk;
+    this.fog.color.lerp(this.fogTo.c, fk);
     this.sky.u.horizon.value.copy(this.fog.color).multiplyScalar(1.05);
-    this.moon.intensity = 2.9 + this.sky.u.clear.value * 0.6 + fl * 5;
-    this.hemi.intensity = (4.0 + fl * 3) * settings.brightness;
+    this.moon.intensity = HOURS[this.hour].moonI + this.sky.u.clear.value * 0.6 + fl * 5;
+    this.hemi.intensity = (HOURS[this.hour].hemi * this.lift + fl * 3) * settings.brightness;
     const s = 42 / this.moon.shadow.mapSize.x;
     const f = focus.clone();
     const right = new T.Vector3(0, 1, 0).cross(MOON).normalize(),
@@ -172,7 +206,7 @@ export class Stage {
     this.moon.position.copy(f).addScaledVector(MOON, 45);
     this.moon.target.updateMatrixWorld();
     if (shadows) this.r.shadowMap.needsUpdate = true;
-    this.post.grade.uniforms.exposure.value = 1.85 * Math.pow(settings.brightness, 1.2);
+    this.post.grade.uniforms.exposure.value = HOURS[this.hour].exp * Math.pow(settings.brightness, 1.2);
     this.post.grade.uniforms.time.value = shared.time.value;
     this.rain.u.fogDensity.value = this.fog.density;
     this.rain.update(this.cam.position);

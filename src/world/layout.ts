@@ -3,7 +3,7 @@ import * as T from 'three';
 import { World } from './world';
 import { PATHS, WATER } from './terrain';
 import { Rng } from '../core/math';
-/** Harrow Hall, St. Alcide Parish (fictional), Louisiana. Everything between the smithy and the bayou. North is -z. */
+/** The Ashcroft plantation (fictional), Louisiana. Everything between the smithy and the bayou. North is -z. */
 const Q = Math.PI / 2;
 const rot = (yaw: number, x: number, z: number): [number, number] => [
   x * Math.cos(yaw) + z * Math.sin(yaw),
@@ -12,7 +12,7 @@ const rot = (yaw: number, x: number, z: number): [number, number] => [
 export function buildLayout(w: World) {
   smithy(w);
   quarters(w);
-  overseerHouse(w);
+  mainHouse(w);
   smokehouse(w);
   crib(w);
   gate(w);
@@ -20,7 +20,7 @@ export function buildLayout(w: World) {
   forest(w);
   ginHouse(w);
   landing(w);
-  safeHouse(w);
+  safeHouse(w); // chapter two's ground
   margins(w);
 }
 function room(w: World, x: number, z: number, hx: number, hz: number, top: number) {
@@ -370,81 +370,151 @@ function wagon(w: World, x: number, z: number, yaw: number) {
   w.keep(x, z, 1.6, 2);
   w.cover.push({ x, z, r: 2 });
 }
-function overseerHouse(w: World) {
-  const X = 22,
+/** The main house. Two storeys, white, and every nail in it somebody else's work. The front is to the west, toward the quarters. */
+function mainHouse(w: World) {
+  const X = 23,
     Z = 42,
-    y = w.H(X, Z) + 0.45,
+    HX = 5.5,
+    HZ = 5.6;
+  let hi = -9;
+  for (const x of [-HX - 2.6, 0, HX]) for (const z of [-HZ, 0, HZ]) hi = Math.max(hi, w.H(X + x, Z + z));
+  const y = hi + 0.42,
     b = w.b.at(X, y, Z),
-    HX = 4.2,
-    HZ = 3.4;
-  room(w, X, Z, HX, HZ, y + 5);
-  room(w, X - HX - 0.9, Z, 0.95, HZ, y + 2.6);
-  const g = (t: number) => 2 * (1 - Math.abs(t * 2 - 1));
-  b.wall(
-    'white',
-    -HZ,
-    HZ,
-    -HX,
-    -0.1,
-    2.7,
-    [
-      { a: -0.55, b: 0.55, y0: 0, y1: 2.1 },
-      { a: 1.5, b: 2.5, y0: 0.8, y1: 1.9 },
-      { a: -2.5, b: -1.5, y0: 0.8, y1: 1.9 },
-    ],
-    { axis: 'z', horiz: true },
-  );
-  b.wall('white', -HZ, HZ, HX, -0.1, 2.7, [{ a: -0.6, b: 0.4, y0: 0.8, y1: 1.9 }], { axis: 'z', horiz: true });
-  b.wall('white', -HX, HX, -HZ, -0.1, 2.7, [{ a: 1.6, b: 2.6, y0: 0.8, y1: 1.9 }], { horiz: true, gable: g });
-  b.wall(
-    'white',
-    -HX,
-    HX,
-    HZ,
-    -0.1,
-    2.7,
-    [
-      { a: -2.4, b: -1.3, y0: 0, y1: 2.1 },
-      { a: 1.6, b: 2.6, y0: 0.8, y1: 1.9 },
-    ],
-    { horiz: true, gable: g },
-  );
-  // plaster lining so the inside doesn't read as siding
+    T1 = 3.0,
+    T2 = 5.9;
+  room(w, X, Z, HX, HZ, y + 8);
+  room(w, X - HX - 1.2, Z, 1.25, HZ, y + 6);
+  const win = (a: number, y0 = 0.85, y1 = 2.15) => ({ a: a - 0.5, b: a + 0.5, y0, y1 });
+  const up = [-4.2, -1.9, 1.9, 4.2].map((a) => win(a, T1 + 0.75, T1 + 2.05));
+  const door = (a: number, wd = 1.2, h = 2.2) => ({ a: a - wd / 2, b: a + wd / 2, y0: 0, y1: h });
+  b.wall('white', -HZ, HZ, -HX, -0.3, T2, [door(0), win(-4.2), win(-2.2), win(2.2), win(4.2), ...up, win(0, T1 + 0.2, T1 + 2.1)], { axis: 'z', horiz: true });
+  b.wall('white', -HZ, HZ, HX, -0.3, T2, [door(0, 1.1), win(-3.6), win(3.4), ...up], { axis: 'z', horiz: true });
+  for (const z of [-HZ, HZ]) b.wall('white', -HX, HX, z, -0.3, T2, [win(-3.2), win(3.2), ...up], { horiz: true });
   b.floor('floor', -HX, HX, -HZ, HZ, 0, { along: 'x' });
-  b.floor('planks', -HX, HX, -HZ, HZ, 2.75, { col: false });
-  b.gable('plankd', -HX, HX, -HZ, HZ, 2.8, 2, { over: 0.4 });
-  for (let k = -3; k <= 3; k++) b.beam('beam', [-HX, 2.62, k], [HX, 2.62, k], 0.13);
-  b.wall('siding', -HZ, 0.6, 0.6, 0, 2.7, [], { axis: 'z' });
-  b.wall('siding', 1.7, HZ, 0.6, 0, 2.7, [], { axis: 'z' });
-  b.wall('siding', 0.6, 1.7, 0.6, 2.1, 2.7, [], { axis: 'z', col: false });
-  b.floor('planks', -HX - 1.8, -HX, -HZ, HZ, -0.05, { along: 'x' });
-  for (const z of [-3.3, -1, 1, 3.3]) b.post('white', -HX - 1.65, z, -0.8, 2.5, 0.14);
-  for (let k = 0; k < 7; k++)
-    b.board('plankd', -HX - 0.12 - k * 0.3, 2.78 - k * 0.07, 0, 0.36, 0.025, 2 * HZ + 0.5, { rz: 0.23 });
-  b.board('plankd', -HX - 2, -0.25, 0, 0.34, 0.06, 1.8);
-  b.solid(-HX - 2, 0, 0.4, 1.8, -0.7, -0.22, { walk: true, solid: false, sight: false });
-  b.board('plankd', -1.85, -0.25, HZ + 0.2, 1.4, 0.06, 0.36);
-  b.solid(-1.85, HZ + 0.2, 1.4, 0.4, -0.7, -0.22, { walk: true, solid: false, sight: false });
-  for (const x of [-HX, 0, HX]) for (const z of [-HZ, HZ]) b.slab('brick', x, -0.55, z, 0.45, 0.95, 0.45, 0.8, 0.6);
-  w.door('oh', X - HX, y, Z + 0.55, Q, 1.1, 2.1, { max: -1.8, mat: 'floor', locked: 'bolt' });
-  w.door('ohb', X - 2.4, y, Z + HZ, 0, 1.1, 2.1, { max: 1.8, mat: 'floor' });
-  w.ref.oh = { x: X, y, z: Z };
-  w.prop('props', 'table', X + 2.4, Z - 1.4, { y, yaw: 0 });
-  w.prop('props', 'chair', X + 2.4, Z - 0.5, { y, yaw: Math.PI });
-  w.lamp(X + 2.85, y + 0.8, Z - 1.55, 8, 8, 'oillamp');
-  b.at(X, y, Z);
-  b.slab('brick', 0.3, 1.3, -2.4, 0.4, 2.7, 1.6, 0.8, 0.6);
-  b.board('siding', -3.7, 0.95, -2.6, 0.55, 1.9, 1.2, { plank: false });
-  b.solid(-3.7, -2.6, 0.55, 1.2, 0, 1.9);
-  b.board('floor', 3.3, 0.35, 2.3, 1.5, 0.1, 1.9, { plank: false });
-  b.board('cloth', 3.3, 0.48, 2.3, 1.4, 0.18, 1.8, { plank: false, shade: 1.3 });
-  b.solid(3.3, 2.3, 1.5, 1.9, 0, 0.58, { sight: false });
-  b.board('floor', -1.2, 0.45, -3.0, 1.2, 0.9, 0.5);
-  b.solid(-1.2, -3, 1.2, 0.5, 0, 0.9, { sight: false });
-  b.board('beam', -3.98, 1.65, 2.6, 0.03, 0.08, 0.8, { plank: false });
-  w.ref.keyhook = { x: X - 3.95, y: y + 1.5, z: Z + 2.6 };
-  w.prop('props', 'jug', X - 1.0, Z - 3.0, { y: y + 0.9, col: false });
-  w.lamp(X - HX - 1.2, y + 1.7, Z + 1.6, 9, 10);
+  b.board('planks', 0, T1 - 0.03, 0, 2 * HX, 0.05, 2 * HZ, { plank: false });
+  b.board('planks', 0, T2 - 0.08, 0, 2 * HX, 0.05, 2 * HZ, { plank: false });
+  for (let k = -5; k <= 5; k++) b.beam('beam', [-HX, T1 - 0.14, k], [HX, T1 - 0.14, k], 0.13);
+  // the roof runs out over the gallery
+  b.gable('plankd', -HX - 2.6, HX, -HZ, HZ, T2 + 0.06, 2.3, { over: 0.45, ridge: 'x' });
+  b.wall('white', -HZ, HZ, -HX - 2.45, T2 - 0.42, T2 + 0.02, [], { axis: 'z', horiz: true, col: false, gable: (t: number) => 2.25 * (1 - Math.abs(t * 2 - 1)) });
+  b.wall('white', -HZ, HZ, HX, T2, T2 + 0.02, [], { axis: 'z', horiz: true, col: false, gable: (t: number) => 2.25 * (1 - Math.abs(t * 2 - 1)) });
+  for (const s of [-1, 1]) b.board('white', -HX - 1.2, T2 - 0.2, s * HZ, 2.6, 0.42, 0.14, { plank: false });
+  // gallery below and gallery above, and the six columns that hold the picture up
+  b.floor('planks', -HX - 2.6, -HX, -HZ, HZ, -0.04, { along: 'x' });
+  b.board('planks', -HX - 1.25, T1 - 0.03, 0, 2.5, 0.07, 2 * HZ, { plank: false });
+  for (const z of [-HZ + 0.15, -3.3, -1.25, 1.25, 3.3, HZ - 0.15]) {
+    b.slab('white', -HX - 2.3, 0.12, z, 0.56, 0.24, 0.56, 1, 1);
+    b.slab('white', -HX - 2.3, T2 / 2, z, 0.38, T2 - 0.5, 0.38, 1, 1);
+    b.slab('white', -HX - 2.3, T2 - 0.35, z, 0.54, 0.18, 0.54, 1, 1);
+    b.solid(-HX - 2.3, z, 0.42, 0.42, -0.8, T2);
+  }
+  b.beam('white', [-HX - 2.3, T1 + 0.95, -HZ], [-HX - 2.3, T1 + 0.95, HZ], 0.09);
+  for (let k = 0; k < 38; k++) b.board('white', -HX - 2.3, T1 + 0.48, -HZ + 0.2 + (k * (2 * HZ - 0.4)) / 37, 0.035, 0.9, 0.035, { plank: false });
+  for (const [h, r] of [
+    [-0.2, 2.8],
+    [-0.4, 3.12],
+  ]) {
+    b.board('planks', -HX - r, h, 0, 0.36, 0.07, 3);
+    b.solid(-HX - r, 0, 0.4, 3, -1.2, h + 0.04, { walk: true, solid: false, sight: false, surf: 'wood' });
+  }
+  b.board('planks', HX + 0.25, -0.2, 0, 0.42, 0.07, 1.5);
+  b.solid(HX + 0.25, 0, 0.46, 1.5, -1.2, -0.16, { walk: true, solid: false, sight: false, surf: 'wood' });
+  b.board('planks', HX + 0.62, -0.42, 0, 0.42, 0.07, 1.5);
+  b.solid(HX + 0.62, 0, 0.46, 1.5, -1.2, -0.38, { walk: true, solid: false, sight: false, surf: 'wood' });
+  // brick footing all round
+  for (const s of [-1, 1]) {
+    b.slab('brick', -1.2, -0.62, s * HZ, 2 * HX + 2.6, 0.9, 0.3, 0.8, 0.7);
+    b.slab('brick', s > 0 ? HX : -HX - 2.45, -0.62, 0, 0.3, 0.9, 2 * HZ, 0.8, 0.7);
+    b.slab('brick', -1.0, 5.2, s * (HZ - 0.55), 1.1, 7.6, 0.7, 0.8, 0.8);
+  }
+  // hall down the middle, a room each side in front, the office behind on the south, a shut store on the north
+  const sd = (a0: number, a1: number, z: number, op: any[] = []) => b.wall('siding', a0, a1, z, 0, T1 - 0.05, op, {});
+  sd(-HX, HX, -1.4, [door(-3.4, 1.3)]);
+  sd(-HX, HX, 1.4, [door(-3.4, 1.3), door(3.4, 1.1)]);
+  b.wall('siding', -HZ, -1.4, 0.4, 0, T1 - 0.05, [], { axis: 'z' });
+  b.wall('siding', 1.4, HZ, -0.2, 0, T1 - 0.05, [], { axis: 'z' });
+  // stairs along the north wall of the hall, with a wardrobe thrown down them
+  for (let k = 0; k < 11; k++) b.board('floor', 4.4 - k * 0.3, 0.13 + k * 0.265, -0.92, 0.34, 0.26, 0.86, { plank: false });
+  b.beam('beam', [4.5, 1.0, -0.46], [1.2, 3.7, -0.46], 0.07);
+  for (let k = 0; k < 9; k++) b.beam('white', [4.3 - k * 0.37, 0.2 + k * 0.31, -0.46], [4.3 - k * 0.37, 1.1 + k * 0.31, -0.46], 0.035);
+  b.solid(2.8, -0.95, 3.5, 0.86, 0, 2.6);
+  b.board('floor', 3.5, 1.25, -0.9, 0.7, 1.6, 0.6, { plank: false, rz: 0.75 });
+  w.door('oh', X - HX, y, Z + 0.6, Q, 1.2, 2.2, { max: -1.8, mat: 'floor', locked: 'bolt' });
+  w.door('ohb', X + HX, y, Z + 0.55, Q, 1.1, 2.2, { max: 1.8, mat: 'floor' });
+  w.door('office', X + 2.85, y, Z + 1.4, 0, 1.1, 2.2, { max: 1.8, mat: 'floor' });
+  w.ref.oh = { x: X, y, z: Z, hx: HX, hz: HZ };
+  const P = (n: string, x: number, z: number, o: any = {}) => w.prop('props', n, X + x, Z + z, { y: y + (o.h || 0), ...o });
+  const at = () => b.at(X, y, Z);
+  // north front: the parlor, turned over
+  P('table', -3.0, -3.7, { h: 0.42, roll: 1.4, yaw: 0.6, col: false });
+  w.col.add({ kind: 1, x: X - 3, z: Z - 3.7, r: 0.55, y0: y, y1: y + 0.8, sight: false } as any);
+  P('chair', -4.6, -2.6, { h: 0.2, roll: 1.5, yaw: 0.4, col: false });
+  P('chair', -1.2, -4.6, { yaw: 2.2 });
+  P('basket', -0.3, -2.1, { col: false });
+  at();
+  b.board('cloth', -2.6, 0.012, -3.4, 3.6, 0.02, 2.6, { plank: false, shade: 0.55 });
+  // the loom Dinah works: posts, beams and a web half done
+  for (const [x, z] of [
+    [-5.0, -5.2],
+    [-3.7, -5.2],
+    [-5.0, -4.3],
+    [-3.7, -4.3],
+  ])
+    b.post('beam', x, z, 0, 1.7, 0.1);
+  for (const z of [-5.2, -4.3]) for (const h of [0.75, 1.65]) b.beam('beam', [-5.05, h, z], [-3.65, h, z], 0.09);
+  b.board('cloth', -4.35, 0.86, -4.75, 1.15, 0.02, 0.9, { plank: false, shade: 1.25 });
+  b.solid(-4.35, -4.75, 1.5, 1.1, 0, 1.5, { sight: false });
+  // south front: dining room
+  P('table', -3.3, 3.6, { s: 1.35, yaw: 0 });
+  P('chair', -4.6, 4.7, { yaw: 2.6 });
+  P('chair', -1.7, 3.2, { yaw: -1.2 });
+  P('jug', -3.0, 3.5, { h: 1.02, col: false });
+  P('crate', -0.8, 5.0, { yaw: 0.3 });
+  at();
+  b.board('floor', -5.15, 0.5, 2.3, 0.5, 1.0, 1.2, { plank: false });
+  b.solid(-5.15, 2.3, 0.5, 1.2, 0, 1.0, { sight: false });
+  // the Colonel's office
+  b.board('cloth', 2.9, 0.012, 3.7, 3.4, 0.02, 2.6, { plank: false, shade: 0.5 });
+  b.board('floor', 2.9, 0.76, 4.25, 1.8, 0.07, 0.85, { plank: false });
+  for (const x of [2.18, 3.62]) b.board('floor', x, 0.38, 4.25, 0.36, 0.74, 0.78, { plank: false });
+  b.solid(2.9, 4.25, 1.8, 0.85, 0, 0.8, { sight: false });
+  P('chair', 2.9, 5.0, { yaw: Math.PI });
+  at();
+  // a wall of books, and in the middle of it the piece that is not a wall
+  for (const x of [0.55, 1.65]) b.board('floor', -0.02, 1.2, x + 1.65, 0.3, 2.4, 0.06, { plank: false });
+  for (let s = 0; s < 6; s++) {
+    b.board('floor', -0.02, 0.1 + s * 0.44, 3.4, 0.3, 0.04, 2.5, { plank: false });
+    if (s < 5)
+      for (let k = 0; k < 15; k++) {
+        const z = 2.25 + k * 0.155,
+          h = 0.24 + ((k * 7 + s * 3) % 5) * 0.022;
+        if (s === 2 && k > 5 && k < 9) continue;
+        b.board((k * 5 + s) % 3 ? 'floor' : 'cloth', 0.0, 0.12 + s * 0.44 + h / 2, z, 0.2, h, 0.09 + ((k + s) % 3) * 0.018, { plank: false, shade: 0.55 + ((k * 3 + s * 5) % 7) * 0.13 });
+      }
+  }
+  b.solid(-0.02, 3.4, 0.32, 2.5, 0, 2.4);
+  // map table and strongbox under the window
+  b.board('floor', 5.1, 0.4, 2.3, 0.55, 0.8, 0.9, { plank: false });
+  b.solid(5.1, 2.3, 0.55, 0.9, 0, 0.8, { sight: false });
+  // the panel low in the shelves, on the hinges he made
+  const pan = new T.Group(),
+    slab = new T.Mesh(new T.BoxGeometry(0.05, 0.42, 0.62), w.mats.floor);
+  slab.position.z = 0.31;
+  pan.add(slab);
+  pan.position.set(X + 0.17, y + 1.2, Z + 3.1);
+  w.group.add(pan);
+  w.ref.panel = { g: pan, x: X + 0.3, y: y + 1.2, z: Z + 3.4 };
+  w.ref.desk = { x: X + 2.9, y: y + 0.85, z: Z + 4.1 };
+  // a side table in the hall and the row of key hooks by the back door
+  b.board('floor', -1.4, 0.44, 1.08, 1.1, 0.88, 0.42, { plank: false });
+  b.solid(-1.4, 1.08, 1.1, 0.42, 0, 0.88, { sight: false });
+  b.board('beam', 4.9, 1.65, 1.3, 0.8, 0.08, 0.03, { plank: false });
+  w.ref.keyhook = { x: X + 4.9, y: y + 1.5, z: Z + 1.24 };
+  w.lamp(X - 1.4, y + 0.88, Z + 1.05, 8, 7, 'oillamp');
+  w.lamp(X + 2.25, y + 0.8, Z + 4.1, 11, 8, 'oillamp');
+  w.lamp(X - 3.6, y + 1.02, Z + 3.8, 7, 7, 'oillamp');
+  w.lamp(X - HX - 1.2, y + 2.35, Z, 10, 11);
+  w.lamp(X + HX + 0.5, y + 1.8, Z - 0.9, 8, 9);
 }
 function smokehouse(w: World) {
   const X = -34,
@@ -833,7 +903,26 @@ function ginHouse(w: World) {
       f.set(false);
       return { ...f, x: X + x, z: Z + z };
     });
-  void 0;
+  // fire in the roof, the loft and the high windows: seen from a long way off, and out of reach of anyone's boots
+  const up: T.Object3D[] = [];
+  const fl = (x: number, yy: number, z: number, ww: number, h: number) => up.push(w.fires.add(X + x, y + yy, Z + z, ww, h));
+  for (let k = 0; k < 9; k++) fl(-10 + k * 2.5, 8.7 - Math.abs((k % 3) - 1) * 0.5, (k % 2 ? 0.7 : -0.6), 3.6 + (k % 3) * 1.1, 5 + ((k * 5) % 4) * 1.1);
+  for (let k = 0; k < 7; k++) for (const s of [-1, 1]) if ((k + (s > 0 ? 0 : 1)) % 2) fl(-9.5 + k * 3.1, 5.5 + (k % 3) * 0.6, s * (HZ - 0.4 - (k % 3) * 1.1), 2.9 + (k % 2) * 1.2, 3.8 + (k % 3) * 0.9);
+  for (const z of [-7.9, -6.2]) for (const x of [-6, 6]) fl(x, 3.0, z, 1.5, 2.2);
+  for (const x of [-9.8, -8.2]) for (const z of [-6, -2, 3, 6.6]) fl(x, 3.45, z, 1.3, 1.9);
+  for (const x of [-6, 0, 6]) for (const z of [-3.2, 3.2]) if ((x + z) % 2 > 0) fl(x + 0.8, 5.25, z, 1.5, 1.5);
+  const lit = [
+    w.lights.add(X + 2, y + 6.5, Z - HZ - 3.5, 0xff7a2c, 60, 24, { flicker: 0.4, prio: 3 }),
+    w.lights.add(X - 1, y + 6.5, Z + HZ + 3.5, 0xff7a2c, 60, 24, { flicker: 0.4, prio: 3 }),
+    w.lights.add(X, y + 6.2, Z, 0xff8a3a, 46, 20, { flicker: 0.35, prio: 3 }),
+  ];
+  w.ref.roofFire = {
+    set: (v: boolean) => {
+      up.forEach((m) => (m.visible = v));
+      lit.forEach((s) => (s.on = v));
+    },
+  };
+  w.ref.roofFire.set(false);
 }
 function landing(w: World) {
   const b = w.b;
@@ -864,6 +953,19 @@ function landing(w: World) {
       w.keep((ax + bx) / 2 + a, (az + bz) / 2 + c, 1, 1);
     }
   }
+  // the Colonel's line. Everything he has ever been allowed to stand on is south of it.
+  const B = { x: 3, z: -150.4 };
+  w.ref.border = B;
+  for (const s of [-1, 1]) {
+    const x = B.x + s * 1.7;
+    b.at(x, w.H(x, B.z), B.z);
+    b.post('beam', 0, 0, -0.6, 2.3, 0.2);
+    b.board('beam', 0, 2.36, 0, 0.28, 0.08, 0.28, { plank: false });
+    w.col.add({ kind: 1, x, z: B.z, r: 0.14, y0: -2, y1: 4, sight: false } as any);
+  }
+  fence(w, [[-13, B.z + 0.3], [B.x - 1.75, B.z]]);
+  fence(w, [[B.x + 1.75, B.z], [17, B.z + 0.3]]);
+  w.keep(B.x, B.z, 2.2, 4);
   const e = { x: 2.6, z: -155 };
   b.at(e.x, 0, e.z);
   b.post('beam', 0.9, 0, -0.5, 1.9, 0.14);

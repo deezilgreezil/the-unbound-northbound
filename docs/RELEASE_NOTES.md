@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.3.0 (25 December 2026)
+
+Chapter 1 is redrawn, rewritten and scored.
+
+- The whole chapter is in the drawn look: ink lines, flat shadow, lamp orange against night blue. All 14 figures and every building are redrawn
+- New playable prologue: the forge with Samuel, the walk home to Sarah, the morning they are taken, the empty cabin. It can be skipped from the pause menu
+- The chapter follows the campaign story: Jeremiah comes to the forge, the ledger is hidden in the main house, Moses Carter is in the smokehouse, Silas Rusk becomes the Warden, and the chapter ends at the fence line
+- A new choice, which changes the walk north and the Warden fight: Moses stays with you, or goes ahead with the others
+- Official soundtrack by Deezil Greezil, cut into 17 pieces that follow the danger, the place and the story. Music has its own slider. See SOUNDTRACK.md
+- First person as well as third, switched with the eye button, X, or left on the pad. Finishers and story scenes stay in third person
+- Old saves do not carry over, because the chapter's stages have changed
+
+Known issues: the moods of the music were judged from measurements and not by ear; nobody has played this on a real phone; no frame rate is claimed; the voices are still subtitles.
+
 
 ## Look test 2 (forge scene, drawn look)
 

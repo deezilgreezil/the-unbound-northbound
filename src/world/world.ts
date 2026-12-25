@@ -52,6 +52,13 @@ export class World {
   water!: T.Mesh;
   burn: { x: number; y: number; z: number; r: number; k: number; src?: Src }[] = [];
   ref: Record<string, any> = {};
+  torches: { set: (v: boolean) => void }[] = [];
+  lanterns: Src[] = [];
+  /** by day the torches are out and only the forge burns */
+  daylight(v: boolean) {
+    for (const t of this.torches) t.set(!v);
+    for (const s of this.lanterns) s.on = !v;
+  }
   movers: ((dt: number) => void)[] = [];
   cover: { x: number; z: number; r: number }[] = [];
   constructor(
@@ -230,15 +237,18 @@ export class World {
     const s = this.lights.add(x, y + 0.28, z, 0xff8a3a, o.power ?? 16, 12);
     const e = { x, y: y + 0.2, z, r: 0.05, k: 0.35, src: s };
     this.burn.push(e);
-    return {
+    const t = {
       f,
       s,
-      off: () => {
-        f.visible = false;
-        s.on = false;
-        e.k = 0;
+      set: (v: boolean) => {
+        f.visible = v;
+        s.on = v;
+        e.k = v ? 0.35 : 0;
       },
+      off: () => t.set(false),
     };
+    this.torches.push(t);
+    return t;
   }
   lamp(x: number, y: number, z: number, power = 7, range = 8, name = 'lantern') {
     const m = this.one('props', name, x, y, z, 0, name === 'lantern' ? 0.8 : 0.6);
@@ -247,7 +257,9 @@ export class World {
     g.scale.y = 1.6;
     g.position.y = name === 'lantern' ? 0.17 : 0.42;
     m.add(g);
-    return { m, s: this.lights.add(x, y + 0.25, z, 0xffa04d, power, range, { flicker: 0.12 }) };
+    const s = this.lights.add(x, y + 0.25, z, 0xffa04d, power, range, { flicker: 0.12 });
+    this.lanterns.push(s);
+    return { m, s };
   }
   /** a six-sided tin lantern, all flat panes and dark frame, with the glow drawn round it */
   private drawnLamp(m: T.Mesh, x: number, y: number, z: number, power: number, range: number) {
@@ -280,6 +292,7 @@ export class World {
     void ring;
     m.children.forEach((q: any) => q.material === tin && (q.castShadow = false));
     const s = this.lights.add(x, y + 0.2, z, 0xffa04d, power, range, { flicker: 0.12 });
+    this.lanterns.push(s);
     this.halo(x, y + 0.15, z, 0.95, 0.5, s);
     return { m, s };
   }

@@ -1,0 +1,113 @@
+{
+"title": {
+"gain": -3,
+"loop": [
+27.72399,
+46.57494
+],
+"start": 0
+},
+"combat": {
+"gain": -1,
+"loop": [
+0.15,
+29.15417
+],
+"start": 0.15
+},
+"combat_high": {
+"gain": 0,
+"loop": [
+0.15,
+30.72707
+],
+"start": 0.15
+},
+"triumph": {
+"gain": -1
+},
+"boss": {
+"gain": 0,
+"loop": [
+13.81998,
+34.10268
+],
+"start": 0
+},
+"suspicion": {
+"gain": -3,
+"loop": [
+0.15,
+10.33939
+],
+"start": 0.15
+},
+"coda": {
+"gain": -3
+},
+"sorrow": {
+"gain": -3,
+"loop": [
+15.84698,
+31.02989
+],
+"start": 0
+},
+"explore": {
+"gain": -6,
+"loop": [
+14.118,
+42.9841
+],
+"start": 0
+},
+"sanctuary": {
+"gain": -5,
+"loop": [
+0.15,
+28.89435
+],
+"start": 0.15
+},
+"north": {
+"gain": -4,
+"loop": [
+14.489,
+32.38862
+],
+"start": 0
+},
+"reveal": {
+"gain": -2
+},
+"stealth": {
+"gain": -5,
+"loop": [
+1.53098,
+12.06628
+],
+"start": 0
+},
+"freedom": {
+"gain": 0
+},
+"pursuit": {
+"gain": -1,
+"loop": [
+0.15,
+21.00739
+],
+"start": 0.15
+},
+"dread": {
+"gain": -2,
+"loop": [
+1.07798,
+12.382
+],
+"start": 0
+},
+"last_blow": {
+"gain": -2
+}
+}

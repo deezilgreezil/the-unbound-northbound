@@ -2,6 +2,7 @@ import * as T from 'three';
 import { G } from '../game/ctx';
 import { clamp, damp, dampAngle, noise2, wrap } from '../core/math';
 import { settings } from '../core/settings';
+import { inkU } from '../render/ink';
 /** Over-the-shoulder rig: spring arm with wall avoidance, shoulder swap, aim zoom, recoil, shake and a cinematic override. */
 export class CameraRig {
   yaw = Math.PI;
@@ -30,6 +31,14 @@ export class CameraRig {
   frame: { x: number; y: number; z: number; w: number } | null = null;
   fwd = new T.Vector3(0, 0, -1);
   low = 0;
+  /** how far into his own eyes the view has gone, 0 to 1 */
+  fp = 0;
+  private eye = new T.Vector3();
+  private lean = new T.Vector3();
+  /** first person is on and nothing (a scene, a finisher, a roll) has borrowed the view */
+  get first() {
+    return settings.first && !this.cine && !this.hold && G.player.alive;
+  }
   shot0(a: number[]) {
     this.cine = { p: new T.Vector3(a[0], a[1], a[2]), l: new T.Vector3(a[3], a[4], a[5]), fov: a[6] };
   }
@@ -111,8 +120,39 @@ export class CameraRig {
     this.pos.set(sx - fx * this.arm, oy - fy * this.arm, sz - fz * this.arm);
     const g = G.world.H(this.pos.x, this.pos.z) + 0.16;
     if (this.pos.y < g) this.pos.y = g;
-    p.fadeNear(this.arm);
-    const fov = settings.fov + (a ? -14 * a : 0) + sp * 4 - this.punch * 4.5 * settings.shake;
+    // his own eyes: a steady point at head height that leans with the head, so blows and wounds are felt but walking is not
+    const inside = this.first && hk < 0.3;
+    this.fp = inside ? damp(this.fp, 1, 14, dt) : damp(this.fp, 0, this.hold ? 20 : 9, dt);
+    if (this.cine) this.fp = settings.first ? 1 : 0;
+    if (this.fp > 0.995) this.fp = 1;
+    if (this.fp < 0.005) this.fp = 0;
+    if (this.fp > 0) {
+      const h = p.ch.bonePos('head', this.cl),
+        rolling = p.act === 'dodge' || p.act === 'vault',
+        by = Math.sin(p.yaw),
+        bz = Math.cos(p.yaw),
+        ey = 1.62 - 0.52 * this.low - (rolling ? 0.5 : 0);
+      const k = rolling ? 0 : 0.8;
+      this.lean.x = damp(this.lean.x, clamp(h.x + by * 0.07 - p.pos.x, -0.4, 0.4) * k, 12, dt);
+      this.lean.z = damp(this.lean.z, clamp(h.z + bz * 0.07 - p.pos.z, -0.4, 0.4) * k, 12, dt);
+      this.lean.y = damp(this.lean.y, clamp(h.y + 0.1 - p.pos.y - ey, -0.5, 0.12) * k, 9, dt);
+      this.eye.set(p.pos.x + this.lean.x, this.py + ey + this.lean.y, p.pos.z + this.lean.z);
+      const l = Math.hypot(this.lean.x, this.lean.z);
+      if (l > 0.02) {
+        const q = W.ray(p.pos.x, this.eye.y, p.pos.z, this.lean.x / l, 0, this.lean.z / l, l + 0.14, 'shot', false);
+        if (q) {
+          const m = Math.max(0, q.t - 0.14) / l;
+          this.eye.x = p.pos.x + this.lean.x * m;
+          this.eye.z = p.pos.z + this.lean.z * m;
+        }
+      }
+      const e = this.fp * this.fp * (3 - 2 * this.fp);
+      this.pos.lerp(this.eye, e);
+      if (inside && (p.act === 'swing' || p.guard) && p.foe?.alive) this.yaw = dampAngle(this.yaw, Math.atan2(p.foe.pos.x - p.pos.x, p.foe.pos.z - p.pos.z), 5, dt);
+      p.fadeNear(rolling && this.fp > 0.5 ? 0 : 9);
+    } else p.fadeNear(this.arm);
+    inkU.inkNear.value = this.fp > 0.4 && !this.cine ? (p.act === 'swing' ? 0.46 : p.act === 'none' ? 0.31 : 0.38) : 0;
+    const fov = settings.fov + 8 * this.fp + (a ? -14 * a : 0) + sp * 4 - this.punch * 4.5 * settings.shake;
     this.fov = damp(this.fov, fov, this.punch > 0.3 ? 30 : 8, dt);
     const t = G.time * 22,
       q = this.trauma * this.trauma;

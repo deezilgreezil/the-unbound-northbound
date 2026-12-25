@@ -1,10 +1,9 @@
 import { assets } from '../core/assets';
 import { settings } from '../core/settings';
 import { bus } from '../core/events';
+import { Score, type Cue, type Want } from './score';
 import { clamp } from '../core/math';
 type Loop = { src: AudioBufferSourceNode; g: GainNode; to: number; pan?: PannerNode };
-const MUS = ['title', 'explore', 'suspense', 'pursuit', 'combat', 'boss', 'sanctuary'] as const;
-export type Track = (typeof MUS)[number] | 'none';
 /** Web Audio mixer: positional effects with muffling through walls, crossfading score layers, ambient beds, generated reverb. */
 export class Sound {
   ctx: AudioContext | null = null;
@@ -19,8 +18,9 @@ export class Sound {
   rev!: ConvolverNode;
   revG!: GainNode;
   loops = new Map<string, Loop>();
-  music = new Map<string, Loop>();
-  track: Track = 'none';
+  score: Score | null = null;
+  /** the piece the game asked for before a tap allowed any sound */
+  private asked: Want = 'none';
   ears = { x: 0, y: 0, z: 0 };
   occl: (x: number, y: number, z: number) => boolean = () => false;
   log: string[] = [];
@@ -81,6 +81,8 @@ export class Sound {
     this.rev.buffer = ir;
     this.revG = G(this.master, 0.35);
     this.rev.connect(this.revG);
+    this.score = new Score(c, this.mus);
+    this.score.play(this.asked);
     bus.on('settings', () => this.levels());
     this.levels();
     this.prime();
@@ -246,48 +248,18 @@ export class Sound {
       this.loops.delete(k);
     }
   }
-  /** the score: one track fades up, the rest fall away and are freed */
-  async setTrack(t: Track, fade = 1.6) {
-    if (this.track === t) return;
-    this.track = t;
-    const c = this.ctx;
-    if (!c) return;
-    for (const [k, m] of this.music)
-      if (k !== t && m.to !== 0) {
-        m.to = 0;
-        m.g.gain.setTargetAtTime(0, c.currentTime, fade / 3);
-      }
-    if (t === 'none') return;
-    const have = this.music.get(t);
-    if (have) {
-      have.to = 1;
-      have.g.gain.setTargetAtTime(1, c.currentTime, fade / 3);
-      return;
-    }
-    const m: Loop = { src: null as any, g: c.createGain(), to: 1 };
-    m.g.gain.value = 0;
-    m.g.connect(this.mus);
-    this.music.set(t, m);
-    let b = this.buf.get('m_' + t);
-    if (!b) {
-      try {
-        const r = await fetch(`audio/m_${t}.mp3`);
-        b = await c.decodeAudioData(await r.arrayBuffer());
-        this.buf.set('m_' + t, b);
-      } catch {
-        this.music.delete(t);
-        return;
-      }
-    }
-    const s = c.createBufferSource();
-    s.buffer = b;
-    s.loop = true;
-    s.loopStart = 0.025;
-    s.loopEnd = b.duration - 0.03;
-    s.connect(m.g);
-    s.start();
-    m.src = s;
-    m.g.gain.setTargetAtTime(m.to, c.currentTime, fade / 3);
+  /** music goes through the score, which decides when to change */
+  music(cue: Want, dt = 0) {
+    this.asked = cue;
+    if (!this.score) return;
+    if (dt) this.score.want(cue, dt);
+    else this.score.play(cue);
+  }
+  sting(cue: Cue, duck?: number) {
+    this.score?.once(cue, duck);
+  }
+  preload(...c: Cue[]) {
+    for (const k of c) this.score?.ready(k);
   }
   update(cam: { x: number; y: number; z: number }, fx: number, fz: number) {
     this.ears = cam;

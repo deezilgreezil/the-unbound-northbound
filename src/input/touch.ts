@@ -19,6 +19,7 @@ const ICON: Record<string, string> = {
   lure: '<path d="M8 22c-3-5 0-12 6-13M24 22c3-5 0-12-6-13M16 14v9"/>',
   guard: '<path d="M16 4 26 8v8c0 6-4 10-10 13C10 26 6 22 6 16V8z"/>',
   finish: '<path d="M16 4v14M9 12l7 7 7-7M7 27h18"/>',
+  view: '<path d="M4 16c5-8 19-8 24 0-5 8-19 8-24 0z"/><circle cx="16" cy="16" r="3.600"/>',
   lantern: '<path d="M11 12h10l2 12H9zM12 12a4 4 0 0 1 8 0M16 3v5M16 16v4"/>',
 };
 interface B {
@@ -73,6 +74,7 @@ export class TouchLayer {
     add('heal', 'b-heal', 'Treat wounds');
     add('lure', 'b-lure', 'Strike iron to lure');
     add('lantern', 'b-lantern', 'Lantern');
+    add('view', 'b-view', 'First or third person');
     add('inventory', 'b-inv', 'Satchel');
     add('pause', 'b-pause', 'Pause');
     const o = { passive: false } as any;
