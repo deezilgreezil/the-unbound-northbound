@@ -70,7 +70,7 @@ def enc(a,k): return subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',st
 if __name__=='__main__':
     with ThreadPoolExecutor(8) as ex:   # warm the file cache in parallel: replay the spec's lookups
         import re; src=open(__file__).read(); subs=set(re.findall(r"load\('([^']+)'\)",src)); list(ex.map(load,subs))
-    spec(); idx={};buf=b''
+    spec(); idx={};buf=b'NBPACK01'+b'\0'*8   # own header, so nothing takes the pack for a single mp3 and writes tags into it
     with ThreadPoolExecutor(4) as ex: E=dict(zip(S,ex.map(lambda k:enc(S[k],k),S)))
     for k,b in E.items(): idx[k]=[len(buf),len(b),round(len(S[k])/SR,3)]; buf+=b
     open(OUT+'sfx.bin','wb').write(buf); json.dump(idx,open(OUT+'sfx.json','w')); json.dump({k:sorted(v) for k,v in CR.items()},open('/root/work/out/sfx_credits.json','w'),indent=0); print(len(S),'sounds',len(buf)//1024,'KB'); print({k:v[2] for k,v in idx.items()})

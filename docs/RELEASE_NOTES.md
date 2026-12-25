@@ -11,6 +11,7 @@ The fighting is rebuilt.
 - Two patrol men, Cobb and Teague, now come into the forge after Josiah, and are Isaiah's first blows struck for himself
 - The Warden can be brought down by turning his chains aside, and finished by hand or under the press. His fight is shorter
 - Buttons on a phone say what they will do next and light up for the blow that is coming
+- Sound effects on the hosted page were cut from the wrong places in 0.1; they are right now
 - A closer camera for finishers, and a steadier one in a fight
 
 ## 0.1.1 (24 December 2026)
