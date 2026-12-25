@@ -53,6 +53,9 @@ export class Warden {
   opt = { id: 'warden' };
   private hoistUsed = false;
   private adds = 0;
+  tellT = 0;
+  tellRed = false;
+  private turned = 0;
   constructor(x: number, z: number, yaw: number) {
     this.ch = new Character('warden', G.scene, 1.12);
     this.pos.set(x, G.world.floorAt(x, z), z);
@@ -67,7 +70,7 @@ export class Warden {
       m.scale.setScalar(s);
       m.castShadow = true;
       this.ch.an.bones[bone].add(m);
-      this.pods.push({ m, hp: 210, alive: true, bone });
+      this.pods.push({ m, hp: 175, alive: true, bone });
     };
     add('spine_003', [-0.13, 0, -0.19], 1.35);
     add('upper_arm_L', [0.05, 0.1, 0.05], 1.45);
@@ -104,10 +107,31 @@ export class Warden {
     }
     return false;
   }
+  tell(t: number, red = false) {
+    this.tellT = t;
+    this.tellRed = red;
+    const v = new T.Vector3();
+    G.player.glints.put(() => (this.alive && this.tellT > 0 ? this.ch.bonePos('hand_R', v) : null), red, 1.8, 0.4);
+    bus.emit('tell', { e: this, t, red });
+  }
+  /** turning his chains aside costs him his balance; do it often enough and he goes down */
+  opened() {
+    this.tellT = 0;
+    if (this.kneeling) return;
+    G.stage.fx.sparks(this.pos.x + Math.sin(this.yaw) * 0.8, this.pos.y + 1.5, this.pos.z + Math.cos(this.yaw) * 0.8, 30, 0, 0.6, 0, 1.4);
+    if (++this.turned >= (this.phase === 1 || this.fallen ? 2 : 3)) {
+      this.turned = 0;
+      this.kneel(3.6);
+      return;
+    }
+    this.begin('flinch', 'w_flinch', { fade: 18, rate: 0.6 });
+    this.say('warden_grunt', 1);
+  }
   say(n: string, v = 1, gap = 0) {
     sound.play(n, { x: this.pos.x, y: 2, z: this.pos.z, v, ref: 7, gap, wet: 0.35 });
   }
   push(p: T.Vector3) {
+    if (!this.solid) return;
     const dx = p.x - this.pos.x,
       dz = p.z - this.pos.z,
       d = Math.hypot(dx, dz),
@@ -137,6 +161,7 @@ export class Warden {
     }
     this.actT += dt;
     this.cd -= dt;
+    this.tellT = Math.max(0, this.tellT - dt);
     this.exposed = Math.max(0, this.exposed - dt);
     const p = G.player,
       dx = p.pos.x - this.pos.x,
@@ -169,8 +194,13 @@ export class Warden {
         this.act = want ? 'walk' : 'idle';
         if (this.cd <= 0 && p.alive && G.mode === 'play' && p.act !== 'grab') {
           if (d < 2.9 && Math.abs(ang) < 0.9) {
-            if (rnd.next() < 0.55) this.begin('sweep', 'w_sweep', { rate: spd * 0.95 });
-            else this.begin('slam', 'w_slam', { rate: spd * 0.95 });
+            if (rnd.next() < 0.55) {
+              this.begin('sweep', 'w_sweep', { rate: spd * 0.95 });
+              this.tell(0.86 / (spd * 0.95));
+            } else {
+              this.begin('slam', 'w_slam', { rate: spd * 0.95 });
+              this.tell(1.12 / (spd * 0.95), true);
+            }
             this.say('warden_grunt', 1);
           } else if (
             d > 4 &&
@@ -179,9 +209,13 @@ export class Warden {
             G.world.col.clear(this.pos.x, 1.2 + this.pos.y, this.pos.z, p.pos.x, 1.2 + this.pos.y, p.pos.z, 'sight') !== undefined
           ) {
             this.begin('wind', 'w_roar', { rate: 1.7 });
+            this.tell(1.4, true);
             this.say('warden_roar', 1);
             sound.play('chain', { x: this.pos.x, y: 1.5, z: this.pos.z, v: 1 });
-          } else if (d < 2.6) this.begin('sweep', 'w_sweep', { rate: spd });
+          } else if (d < 2.6) {
+            this.begin('sweep', 'w_sweep', { rate: spd });
+            this.tell(0.86 / (spd * 0.95));
+          }
         }
         break;
       }
@@ -196,7 +230,7 @@ export class Warden {
           const r = this.phase >= 2 ? 3.35 : 2.85;
           if (d < r && Math.abs(ang) < 1.35) {
             this.marks |= 2;
-            p.hit(24 * G.mercy, this.pos.x, this.pos.z, { heavy: true, bleed: 0.4 });
+            p.hit(24 * G.mercy, this.pos.x, this.pos.z, { heavy: true, bleed: 0.4, by: this });
           }
           this.hitWorld(r);
         }
@@ -214,8 +248,8 @@ export class Warden {
           G.stage.fx.dust(x, this.pos.y + 0.1, z, 18, 0.16, 0.7);
           G.stage.fx.decals.put(x, z, 0.8, 'scorch');
           const e = dist2(x, z, p.pos.x, p.pos.z);
-          if (e < 1.7) p.hit(32 * G.mercy, x, z, { heavy: true });
-          else if (e < 3.4) p.hit(12 * G.mercy, x, z, { heavy: true });
+          if (e < 1.7) p.hit(32 * G.mercy, x, z, { heavy: true, red: true, by: this });
+          else if (e < 3.4) p.hit(12 * G.mercy, x, z, { heavy: true, red: true, by: this });
           G.pursuit.noise(x, z, 30, 'hit', 'world');
         }
         this.fin(1.65 / agg);
@@ -241,7 +275,7 @@ export class Warden {
           nz = this.pos.z + wz * 0.95;
         if (d < 1.35 && Math.abs(ang) < 1 && !(this.marks & 1)) {
           this.marks |= 1;
-          p.hit(30 * G.mercy, this.pos.x, this.pos.z, { heavy: true, bleed: 0.5 });
+          p.hit(30 * G.mercy, this.pos.x, this.pos.z, { heavy: true, bleed: 0.5, red: true, by: this });
         }
         const h = G.world.col.ray(this.pos.x, this.pos.y + 1.1, this.pos.z, wx, 0, wz, 1.05, 'solid', false);
         void nx;
@@ -307,6 +341,7 @@ export class Warden {
     this.pos.z += this.vel.z * dt;
     G.world.col.resolve(this.pos, this.radius, 2);
     this.pos.y = damp(this.pos.y, G.world.col.floor(this.pos.x, this.pos.z, this.pos.y, 0.5).h, 14, dt);
+    if (this.act === 'kneel' && this.fallen && this.actT < dt * 1.5) bus.emit('kneel', this);
     this.speed = damp(this.speed, Math.hypot(this.vel.x, this.vel.z), 12, dt);
     this.place();
     if (this.act === 'walk' || this.act === 'idle') {
@@ -386,7 +421,22 @@ export class Warden {
     this.say('warden_grunt', 1);
   }
   shoved() {}
-  finish() {}
+  /** nothing left to hold him up: on his knees, he can be ended by hand */
+  get beaten() {
+    return this.fallen && this.act === 'kneel';
+  }
+  locked = 0;
+  hold(clip: string) {
+    this.act = 'held';
+    this.actT = 0;
+    this.tellT = 0;
+    this.solid = false;
+    this.vel.set(0, 0, 0);
+    this.ch.an.set('both', clip, { loop: false, fade: 14, restart: true });
+  }
+  finish() {
+    this.end(false, true);
+  }
   rayHit(o: T.Vector3, d: T.Vector3, max: number) {
     const dx = this.pos.x - o.x,
       dz = this.pos.z - o.z,
@@ -415,7 +465,7 @@ export class Warden {
     return b;
   }
   hit(h: HitInfo) {
-    if (!this.alive || !this.active) return;
+    if (!this.alive || !this.active || this.act === 'held') return;
     let pod: Pod | undefined = h.pod;
     if (h.kind === 'melee' && (this.kneeling || this.phase === 3)) pod = this.pods.find((q) => this.podOpen(q));
     const fx = G.stage.fx;
@@ -444,8 +494,11 @@ export class Warden {
       this.say('warden_grunt', 1);
     }
     if (this.phase === 3 && this.fallen) {
-      this.last += h.dmg * 0.4;
-      if (this.last > 240) this.end(false);
+      this.last += h.dmg * 0.6;
+      if (this.last > 240 && !this.kneeling) {
+        this.last = 120;
+        this.kneel(5.5);
+      }
     }
   }
   last = 0;
@@ -504,13 +557,14 @@ export class Warden {
     this.end(true);
     return true;
   }
-  end(press: boolean) {
+  end(press: boolean, byHand = false) {
     if (!this.alive) return;
     this.alive = false;
     this.kneeling = false;
     this.pressed = press;
     this.vel.set(0, 0, 0);
-    this.begin('dead', 'w_death');
+    if (byHand) this.act = 'dead';
+    else this.begin('dead', 'w_death');
     this.say('warden_roar', 1);
     G.stats.kills++;
     later(() => {

@@ -99,7 +99,9 @@ export class Hollow extends Enemy {
       this.vel.x = damp(this.vel.x, Math.sin(this.yaw) * s, 14, dt);
       this.vel.z = damp(this.vel.z, Math.cos(this.yaw) * s, 14, dt);
       if (this.mark(0, reach) && d < 1.12 && Math.abs(wrap(yawOf(dx, dz) - this.yaw)) < 0.7) {
-        if (p.grab(this)) {
+        const got = p.grab(this);
+        if ((this.act as string) !== 'grab') return; // turned aside
+        if (got) {
           this.act = 'grabhold';
           this.actT = 0;
           this.marks = 0;
@@ -145,7 +147,7 @@ export class Hollow extends Enemy {
       this.vel.z = damp(this.vel.z, Math.cos(this.yaw) * s, 12, dt);
       if (this.mark(0, 0.36)) sound.play('whoosh', { x: this.pos.x, y: 1.3, z: this.pos.z, v: 0.6, r: 0.85 });
       if (this.mark(1, 0.5) && d < 1.55 && Math.abs(wrap(yawOf(dx, dz) - this.yaw)) < 0.85)
-        p.hit(13, this.pos.x, this.pos.z, { bleed: 0.35 });
+        p.hit(13, this.pos.x, this.pos.z, { bleed: 0.35, by: this });
       if (this.actT > this.actDur * 0.95) {
         this.act = 'none';
         this.cd = rnd.range(0.9, 1.9) / diff().aggro;
@@ -211,8 +213,17 @@ export class Hollow extends Enemy {
           (d > 5 && d < 11 && (this.pos.x * 7 + this.id.length) % 3 < 1.2) ||
           this.risen;
         if (d < 2.0 && this.cd <= 0 && this.seen && Math.abs(wrap(yawOf(dx, dz) - this.yaw)) < 0.6 && Tokens.take(this)) {
-          if (rnd.next() < 0.52 && !p.grabber && !this.nograb) this.begin('grab', 'h_grab');
-          else this.begin('swipe', 'h_swipe');
+          if (rnd.next() < 0.45 && !p.grabber && !this.nograb && Tokens.room(0.6, this)) {
+            this.begin('grab', 'h_grab');
+            this.tell(0.6);
+          } else if (Tokens.room(0.5, this)) {
+            this.begin('swipe', 'h_swipe');
+            this.tell(0.5);
+          } else {
+            this.cd = 0.25;
+            Tokens.drop(this);
+            break;
+          }
           this.say('hollow', 1);
           break;
         }
@@ -329,6 +340,14 @@ export class Hollow extends Enemy {
     Tokens.drop(this);
   }
 }
+/** the club man's blows. go: how long before landing he drives forward, and sp how fast. red: a guard will not hold it */
+const BLOWS: Record<string, { clip: string; rate: number; hit: number; reach: number; arc: number; dmg: number; go: number; sp: number; red?: boolean; next?: string }> = {
+  swing: { clip: 'o_swing', rate: 1, hit: 0.62, reach: 1.95, arc: 1, dmg: 16, go: 0.22, sp: 3.6, next: 'back' },
+  back: { clip: 'o_back', rate: 1, hit: 0.44, reach: 1.95, arc: 1.2, dmg: 14, go: 0.2, sp: 3.2 },
+  heavy: { clip: 'o_heavy', rate: 1, hit: 0.98, reach: 2.0, arc: 0.7, dmg: 30, go: 0.2, sp: 3.4, red: true },
+  kick: { clip: 'o_kick', rate: 1, hit: 0.42, reach: 1.7, arc: 0.7, dmg: 8, go: 0.14, sp: 2, next: 'swing' },
+  rushin: { clip: 'o_swing', rate: 0.95, hit: 0.62, reach: 2.0, arc: 0.9, dmg: 18, go: 0.46, sp: 7.5, next: 'back' },
+};
 /** OVERSEERS: men with guns who talk to each other. They read footprints, check open doors, raise the alarm and shoot from the hip of the law. */
 export class Overseer extends Enemy {
   name = 'Overseer';
@@ -344,15 +363,30 @@ export class Overseer extends Enemy {
   sawBody = false;
   private fired = 0;
   barks = true;
-  constructor(o: EnemyOpt) {
+  /** a patrol man with a club: he comes to you */
+  club: boolean;
+  private blow = '';
+  private n = 0;
+  private circ = rnd.sign();
+  private hits = 0;
+  constructor(o: EnemyOpt & { club?: boolean }) {
     super('overseer', o, 1);
+    this.club = !!o.club;
+    this.edge = 1;
     this.maxHp = this.hp = 100;
     this.sight = 21;
     this.fov = 0.98;
     const a = G.world.at.guns;
-    this.gun = new T.Mesh(a.geo.shotgun, a.mat);
+    if (this.club) {
+      this.maxHp = this.hp = 150;
+      const g = new T.CylinderGeometry(0.031, 0.017, 0.68, 9);
+      g.translate(0, 0.2, 0);
+      const n = g.attributes.position.count;
+      g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3).fill(0.55), 3));
+      this.gun = new T.Mesh(g, G.world.mats.beam);
+    } else this.gun = new T.Mesh(a.geo.shotgun, a.mat);
     this.gun.castShadow = true;
-    this.ch.hold(this.gun, 'long');
+    this.ch.hold(this.gun, this.club ? 'haft' : 'long');
     const l = G.world.one('props', 'lantern', 0, 0, 0, 0, 0.42);
     l.removeFromParent();
     this.ch.an.bones.hips.add(l);
@@ -393,15 +427,20 @@ export class Overseer extends Enemy {
     }
     if (this.busyTick(dt)) {
       this.aimT = 0;
+      if (this.club) {
+        Tokens.drop(this);
+        this.cd = Math.max(this.cd, 0.35);
+      }
       return;
     }
     const dx = p.pos.x - this.pos.x,
       dz = p.pos.z - this.pos.z,
       d = Math.hypot(dx, dz);
+    if (this.act === 'blow') return this.strike(dt, d);
     if (this.act === 'butt') {
       this.face(p.pos.x, p.pos.z, 4, dt);
       this.brake(dt);
-      if (this.mark(0, 0.34) && d < 1.6) p.hit(15, this.pos.x, this.pos.z, { heavy: true });
+      if (this.mark(0, 0.34) && d < 1.6) p.hit(15, this.pos.x, this.pos.z, { heavy: true, by: this });
       if (this.actT > this.actDur * 0.95) {
         this.act = 'none';
         this.cd = 1.3;
@@ -478,8 +517,10 @@ export class Overseer extends Enemy {
           break;
         }
         this.setAlert(this.seen ? 'engaged' : 'hunting');
-        if (d < 1.55 && this.cd <= 0 && this.seen) {
+        if (this.club) return this.close(dt, d);
+        if (d < 1.55 && this.cd <= 0 && this.seen && Tokens.room(0.34, this)) {
           this.begin('butt', 'shove', { rate: 0.95 });
+          this.tell(0.34);
           this.say('ov', 0.9);
           this.aimT = 0;
           break;
@@ -519,6 +560,104 @@ export class Overseer extends Enemy {
       }
     }
   }
+  /** walk him down, circle, pick a moment */
+  march: { x: number; z: number } | null = null;
+  private close(dt: number, d: number) {
+    const p = G.player;
+    if (this.march) {
+      this.moveTo(this.march.x, this.march.z, 1.5, dt, 0.3);
+      this.face(p.pos.x, p.pos.z, 4, dt);
+      return;
+    }
+    const clear = G.world.col.clear(this.pos.x, this.pos.y + 1.2, this.pos.z, p.pos.x, p.pos.y + 1.2, p.pos.z);
+    if (!this.seen && G.time - this.know.t > 1) {
+      this.moveTo(this.know.x, this.know.z, 3, dt, 0.8);
+      return;
+    }
+    if (d > 3.1 || !clear) {
+      this.moveTo(p.pos.x, p.pos.z, d > 5 ? 3.6 : 2.2, dt, 1.2);
+      if (d > 3.1 && d < 4.6 && this.cd <= 0 && clear && rnd.next() < dt * 1.4 && Tokens.take(this)) this.throwBlow('rushin');
+      return;
+    }
+    this.face(p.pos.x, p.pos.z, 6, dt);
+    this.strafeT -= dt;
+    if (this.strafeT < 0) {
+      this.strafeT = rnd.range(0.8, 1.8);
+      this.circ = rnd.pick([-1, 1, this.circ]);
+    }
+    const back = d < 1.45 ? -0.9 : d > 2.2 ? 0.9 : 0,
+      f = this.yaw,
+      s = this.circ * 0.85;
+    const vx = Math.sin(f) * back + Math.cos(f) * s,
+      vz = Math.cos(f) * back - Math.sin(f) * s;
+    if (G.world.nav.ok(this.pos.x + vx * 0.6, this.pos.z + vz * 0.6)) {
+      this.vel.x = damp(this.vel.x, vx, 7, dt);
+      this.vel.z = damp(this.vel.z, vz, 7, dt);
+    } else {
+      this.circ *= -1;
+      this.brake(dt);
+    }
+    if (this.cd <= 0 && p.alive && !p.fin && Tokens.take(this)) {
+      const r = rnd.next();
+      this.throwBlow(d < 1.5 && (p.guard || r < 0.25) ? 'kick' : r > 0.78 ? 'heavy' : 'swing');
+    }
+  }
+  private throwBlow(b: string) {
+    const B = BLOWS[b],
+      T0 = B.hit / B.rate;
+    if (!Tokens.room(T0, this)) {
+      this.cd = 0.2;
+      Tokens.drop(this);
+      return;
+    }
+    this.blow = b;
+    this.begin('blow', B.clip, { rate: B.rate, fade: 16 });
+    this.tell(T0, B.red, b === 'kick' ? 'foot_R' : 'hand_R');
+    if (B.red) this.say('ov_shout', 0.9, 2);
+    else this.say('ov', 0.7, 1);
+  }
+  private strike(dt: number, d: number) {
+    const B = BLOWS[this.blow],
+      p = G.player,
+      t = this.actT * B.rate;
+    if (t < B.hit) {
+      this.face(p.pos.x, p.pos.z, t < B.hit - 0.14 ? 5 : 1.2, dt);
+      const s = t > B.hit - B.go ? clamp((d - 1.0) * 6, 0, B.sp) : d > 2 ? 0.8 : 0;
+      this.vel.x = damp(this.vel.x, Math.sin(this.yaw) * s, 14, dt);
+      this.vel.z = damp(this.vel.z, Math.cos(this.yaw) * s, 14, dt);
+    } else this.brake(dt);
+    if (this.mark(0, (B.hit - 0.1) / B.rate)) sound.play('whoosh', { x: this.pos.x, y: 1.3, z: this.pos.z, v: 0.9, r: B.red ? 0.7 : 0.9 });
+    if (this.mark(1, B.hit / B.rate)) {
+      this.tellT = 0;
+      const a = Math.abs(wrap(yawOf(p.pos.x - this.pos.x, p.pos.z - this.pos.z) - this.yaw));
+      if (d < B.reach && a < B.arc) p.hit(B.dmg, this.pos.x, this.pos.z, { heavy: B.red || this.blow === 'kick', red: B.red, bleed: 0.15, by: this });
+      if (B.red) {
+        sound.play('slam', { x: this.pos.x, y: 0.2, z: this.pos.z, v: 0.7 });
+        G.stage.fx.dust(this.pos.x + Math.sin(this.yaw), this.pos.y, this.pos.z + Math.cos(this.yaw), 8, 0.2, 0.4);
+      }
+    }
+    if ((this.act as string) !== 'blow') return;
+    if (B.next && t > B.hit + 0.28 && !(this.marks & 4)) {
+      this.marks |= 4;
+      if (rnd.next() < 0.6 * diff().aggro && d < 2.6) return this.throwBlow(B.next);
+    }
+    if (t > this.ch.an.dur(B.clip) * 0.95) {
+      this.act = 'none';
+      this.cd = rnd.range(0.7, 1.5) / diff().aggro;
+      Tokens.drop(this);
+    }
+  }
+  braced(h: HitInfo) {
+    // hit too often by the same light blow he sets his feet and swings through it
+    if (h.heavy || h.react === 'drive') {
+      this.hits = 0;
+      return false;
+    }
+    if (this.act === 'blow' && BLOWS[this.blow].red && this.tellT < 0.4) return true;
+    if (!this.club || ++this.hits % 3) return false;
+    if (this.act !== 'blow' && Tokens.take(this)) this.throwBlow(rnd.next() < 0.5 ? 'heavy' : 'back');
+    return true;
+  }
   private shoot(d: number) {
     this.aimT = 0;
     this.loaded--;
@@ -539,14 +678,17 @@ export class Overseer extends Enemy {
     const clear = G.world.col.clear(m.x, m.y, m.z, p.pos.x, p.pos.y + (p.crouching ? 0.75 : 1.15), p.pos.z, 'shot');
     const hitK = clear && off < 0.25 ? clamp(1.12 - d / 21, 0.1, 1) * clamp(1 - p.speed * 0.085, 0.45, 1) : 0;
     const n = Math.round(9 * hitK * rnd.range(0.65, 1.15));
-    if (n > 0) p.hit(n * 3.1, this.pos.x, this.pos.z, { bleed: 0.5, heavy: n > 5 });
+    if (n > 0) p.hit(n * 3.1, this.pos.x, this.pos.z, { bleed: 0.5, heavy: n > 5, kind: 'shot' });
     G.pursuit.noise(this.pos.x, this.pos.z, 55, 'shot', 'world');
   }
   animate(dt: number) {
     this.fired = Math.max(0, this.fired - dt);
     if (this.act === 'none') {
-      this.gaits(dt, 'idle', 'walk', 1.4, 'jog', 3.9, 2.4, 'lo');
-      if (this.fired <= 0 && !(this.ch.an.hi.cur === 'shout' && !this.ch.an.done('hi')))
+      const hot = this.club && RANK[this.alert] >= 5;
+      this.gaits(dt, hot ? 'o_guard' : 'idle', 'walk', 1.4, 'jog', 3.9, 2.4, 'lo');
+      if (this.club) {
+        if (!(this.ch.an.hi.cur === 'shout' && !this.ch.an.done('hi'))) this.ch.an.set('hi', hot ? 'o_guard' : this.speed > 0.3 ? 'walk' : 'idle', { fade: 7 });
+      } else if (this.fired <= 0 && !(this.ch.an.hi.cur === 'shout' && !this.ch.an.done('hi')))
         this.ch.an.set('hi', RANK[this.alert] >= 5 && (this.aimT > 0 || this.seen) ? 'long_aim' : 'long_idle', {
           fade: this.aimT > 0 ? 9 : 5,
         });
@@ -566,13 +708,16 @@ export class Overseer extends Enemy {
       this.lamp.z = V.z + Math.cos(this.yaw) * 0.7;
     }
   }
-  onDeath() {
-    this.say('ov_die', 1);
+  onDeath(h?: any) {
+    Tokens.drop(this);
+    if (h?.finisher) later(() => this.say('ov_die', 0.5), 200);
+    else this.say('ov_die', 1);
     this.lamp.on = false;
     this.gun.visible = true;
   }
   dispose() {
     super.dispose();
+    Tokens.drop(this);
     G.world.lights.remove(this.lamp);
   }
 }
@@ -580,6 +725,7 @@ export class Overseer extends Enemy {
 export class Hound extends Enemy {
   name = 'Hound';
   handler: Enemy | null = null;
+  canKneel = false;
   howled = -99;
   private leap = 0;
   private circ = rnd.sign();
@@ -655,7 +801,7 @@ export class Hound extends Enemy {
         this.vel.z = Math.cos(this.yaw) * 7.4;
         if (!this.leap && d < 1.05) {
           this.leap = 1;
-          p.hit(12, this.pos.x, this.pos.z, { bleed: 0.65 });
+          p.hit(12, this.pos.x, this.pos.z, { bleed: 0.65, by: this });
           this.say('dog_snarl', 1);
         }
       } else this.brake(dt);
@@ -677,6 +823,7 @@ export class Hound extends Enemy {
       this.setAlert(d < 8 ? 'engaged' : 'hunting');
       if (this.seen && d < 4.6 && d > 1.4 && this.cd <= 0 && Tokens.take(this)) {
         this.begin('bite', 'attack', { rate: 1 });
+        this.tell(0.5, false, 'head');
         this.say('dog_snarl', 1);
         this.leap = 0;
         return;

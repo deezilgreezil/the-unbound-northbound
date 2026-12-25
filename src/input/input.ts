@@ -76,6 +76,8 @@ export class Input {
   locked = false;
   wantLock = false;
   aimToggle = false;
+  /** with iron in hand the aim button raises a guard, and a guard is held */
+  guardMode = false;
   capture: ((code: string) => void) | null = null;
   ui = true;
   script: Partial<{ mx: number; my: number; lx: number; ly: number; down: Act[] }> | null = null;
@@ -239,7 +241,7 @@ export class Input {
     this.ly = (this.dy + cr(ply) * ps * 0.75 * dt + this.touch.ly) * (settings.invertY ? -1 : 1);
     this.dx = this.dy = this.touch.lx = this.touch.ly = 0;
     if (this.touch.sprint) this.down.add('sprint');
-    if (!settings.holdAim || this.device === 'touch') {
+    if ((!settings.holdAim || this.device === 'touch') && !this.guardMode) {
       if (this.hit.has('aim')) this.aimToggle = !this.aimToggle;
       this.aimToggle ? this.down.add('aim') : this.down.delete('aim');
     } else this.aimToggle = false;

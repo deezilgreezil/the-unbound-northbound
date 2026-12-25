@@ -1,5 +1,18 @@
 # Release notes
 
+## 0.2.0 (25 December 2026)
+
+The fighting is rebuilt.
+
+- Hammer blows chain, and a press made early is kept until the blow can follow. Light blows run one, two, three; a heavy blow launches after one, sweeps after two, and slams a man who is off his feet
+- Guard with the haft. Raised just before a pale glint lands, it turns the blow and opens a counter. Red glints cannot be turned and have to be dodged. Stepping aside at the last moment slows the world for a beat
+- Enemies stagger, are thrown, hit walls, go down and get up again. One close to beaten drops to his knees
+- Seven finishers, chosen by who it is and what is near: over the anvil, into the hearth, against a wall, with the chain, by hammer alone, one for the Warden, and a quiet release for the Hollow. Turning Blood off leaves only the quick ones
+- Two patrol men, Cobb and Teague, now come into the forge after Josiah, and are Isaiah's first blows struck for himself
+- The Warden can be brought down by turning his chains aside, and finished by hand or under the press. His fight is shorter
+- Buttons on a phone say what they will do next and light up for the blow that is coming
+- A closer camera for finishers, and a steadier one in a fight
+
 ## 0.1.1 (24 December 2026)
 
 - Closed three ways round the story: a gap where the outer fence met the stockade, and open marsh on both sides of the gin house

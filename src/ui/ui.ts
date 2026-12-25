@@ -12,7 +12,9 @@ import { sound } from '../audio/audio';
 import { keyName, type Act } from '../input/input';
 import { drawMap, nearText, sheetNow } from './map';
 import { Icons } from './icons';
-import { clamp, wrap, yawOf } from '../core/math';
+import { clamp, dist2, wrap, yawOf } from '../core/math';
+import { PARRY, heavyWord } from '../game/moves';
+import * as T3 from 'three';
 import type { SaveState } from '../game/chapter1';
 type Kid = Node | string | null | undefined | false;
 const h = (tag: string, cls = '', kids: Kid[] | string = [], on: Record<string, any> = {}) => {
@@ -83,6 +85,7 @@ export class Ui {
       mk('got', 'got'),
       mk('dirs', 'dirs'),
       mk('nav', 'nav', [h('i'), h('span')]),
+      mk('fin', 'finp'),
     ]);
     for (let i = 0; i < 6; i++) {
       const d = h('i');
@@ -222,9 +225,12 @@ export class Ui {
     const t = G.input.device === 'touch';
     const M: Record<string, string> = {
       melee: t
-        ? 'Tap the hammer to strike. Hold off, then use the heavy strike to stagger. Roll out of its reach.'
-        : `Strike ${L('fire')}. Heavy blow ${L('heavy')}. Dodge ${L('dodge')}.`,
-      finish: t ? 'It is on its knees. Strike now to finish it.' : `It is on its knees. Strike ${L('melee')} to finish it.`,
+        ? 'Tap or hold the hammer to keep striking. After one blow, Heavy lifts him off his feet. After two, it sweeps.'
+        : `Strike ${L('fire')}, and again. After one blow, ${L('heavy')} lifts him off his feet. After two, it sweeps.`,
+      guard: t
+        ? 'A pale glint can be turned: raise the shield just before it lands, then strike back. A red one cannot. Dodge it.'
+        : `A pale glint can be turned: raise the haft ${L('aim')} just before it lands, then strike back. A red one cannot. Dodge ${L('dodge')}.`,
+      finish: t ? 'Beaten to the knees. Tap Finish to end it.' : `Beaten to the knees. End it ${L('heavy')}.`,
       bleed: t
         ? 'You are bleeding, and leaving a trail. Tap the cross to bind the wound.'
         : `You are bleeding, and leaving a trail. Bind it ${L('heal')}.`,
@@ -381,11 +387,40 @@ export class Ui {
     G.touch.state({
       interact: !!c || p.act === 'grab' || !!G.ch.beat,
       reload: w.kind === 'gun',
-      aim: w.kind === 'gun',
+      aim: true,
       heavy: w.kind !== 'gun',
       heal: p.hp < 97 || p.bleeding,
       next: G.inv.s.quick.filter(Boolean).length > 1,
     });
+    this.cues();
+  }
+  /** the fight, told at the edge of the eye: what the next press does, and which button answers the blow that is coming */
+  private cues() {
+    const p = G.player,
+      t = G.touch,
+      melee = p.weapon.kind === 'melee';
+    let q: any = null;
+    const L: any[] = G.boss?.active ? [...G.enemies, G.boss] : G.enemies;
+    for (const e of L) if (e.alive && e.tellT > 0 && e.tellT < 0.75 && (!q || e.tellT < q.tellT) && dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < 6) q = e;
+    const now = q && q.tellT < PARRY[settings.difficulty] ? ' now' : '';
+    const fin = melee && !p.fin ? p.finishable() : null;
+    if (G.input.device === 'touch') {
+      t.mark('aim', melee ? 'guard' : 'aim', '', q && melee && !q.tellRed ? 'pale' + now : '');
+      t.mark('dodge', 'dodge', '', q?.tellRed ? 'red' + now : '');
+      t.mark('heavy', fin ? 'finish' : 'heavy', melee && (p.foe || fin) ? heavyWord({ ...p.choice(true), finish: !!fin }) : '', fin ? 'gold' : '');
+      t.mark('fire', 'fire', melee && p.counterT > 0 ? 'Answer' : '', melee && p.counterT > 0 ? 'gold now' : '');
+    }
+    document.documentElement.classList.toggle('finning', !!p.fin);
+    const E = this.el.fin;
+    E.classList.toggle('on', !!fin);
+    if (fin) {
+      const v = fin.ch.bonePos('head', new T3.Vector3());
+      v.y += 0.42;
+      v.project(G.stage.cam);
+      E.style.transform = `translate(${(((v.x + 1) / 2) * innerWidth).toFixed(0)}px,${(((1 - v.y) / 2) * innerHeight).toFixed(0)}px) translate(-50%,-100%)`;
+      const w = (G.input.device === 'touch' ? '' : (G.input.device === 'pad' ? 'RB' : G.input.label('heavy')) + '  ') + (fin.dark ? 'Release' : 'Finish');
+      if (E.textContent !== w) E.textContent = w;
+    }
   }
   // ---- menus
   private push(name: string, el: HTMLElement, back: () => void) {
@@ -653,7 +688,7 @@ export class Ui {
           ['Right side, drag', 'Look around'],
           ['Hammer', 'Strike or fire'],
           ['Crosshair', 'Aim (guns)'],
-          ['Curved arrow', 'Dodge, or vault when facing a low fence'],
+          ['Curved arrow', 'Step aside. Twice to roll. Vaults a low fence'],
           ['Hand', 'Use, pick up, break free'],
           ['Chevron', 'Crouch'],
           ['Double tap, right side', 'Swap shoulder'],
@@ -662,11 +697,11 @@ export class Ui {
           [G.input.device === 'pad' ? 'Left stick' : 'W A S D', 'Move'],
           [L('sprint'), 'Sprint'],
           [L('crouch'), 'Crouch'],
-          [L('dodge'), 'Dodge, or vault a low fence'],
+          [L('dodge'), 'Step aside, twice to roll, or vault a low fence'],
           [L('fire'), 'Strike or fire'],
-          [L('aim'), 'Aim'],
+          [L('aim'), 'Aim a gun, or guard with the hammer'],
           [L('melee'), 'Hammer strike'],
-          ['Heavy: ' + L('heavy'), 'Heavy blow'],
+          [L('heavy'), 'Heavy blow, launch, sweep, finish'],
           [L('reload'), 'Reload'],
           [L('heal'), 'Treat wounds'],
           [L('interact'), 'Use, pick up, break free'],

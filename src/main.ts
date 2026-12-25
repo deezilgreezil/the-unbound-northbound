@@ -31,6 +31,7 @@ Object.assign(G, {
   time: 0,
   dt: 0,
   slow: 1,
+  slowT: 0,
   hitstop: 0,
   mercy: 1,
   debug: false,
@@ -184,6 +185,9 @@ export function step(dt: number) {
   if (G.hitstop > 0) {
     G.hitstop -= dt;
     s = dt * 0.05;
+  } else if (G.slowT > 0) {
+    G.slowT -= dt;
+    s = dt * G.slow;
   }
   if (run) {
     G.player.ch.g.visible = true;

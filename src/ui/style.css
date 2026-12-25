@@ -1172,8 +1172,55 @@ summary {
   --y: 74px;
 }
 .b-heavy {
-  --x: 112px;
-  --y: 74px;
+  --x: 34px;
+  --y: 148px;
+  width: calc(56px * var(--tc));
+  height: calc(56px * var(--tc));
+}
+.tb em {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  font: 400 calc(12px * var(--tc)) / 1 'IM Fell English SC', serif;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: #f0dfb6;
+  text-shadow: 0 1px 2px #000, 0 0 5px #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tb[data-cue^='pale'] {
+  border-color: #fff3cf;
+  box-shadow: 0 0 0 2px #fff3cf88, 0 0 14px #ffe9b0aa;
+}
+.tb[data-cue^='red'] {
+  border-color: #ff5a33;
+  box-shadow: 0 0 0 2px #ff5a3388, 0 0 14px #ff4a22bb;
+}
+.tb[data-cue^='gold'] {
+  border-color: #ffc766;
+  background: #7a3d18dd;
+  box-shadow: 0 0 0 2px #ffc76688, 0 0 16px #ffb04a99;
+}
+.tb[data-cue$='now'] {
+  transform: scale(1.12);
+}
+.finp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  padding: 0.12em 0.7em 0.2em;
+  font: 400 calc(17px * var(--ts)) / 1.2 'IM Fell English SC', serif;
+  color: #ffe2ab;
+  background: #150d08d9;
+  border: 1px solid #c98a46;
+  white-space: pre;
+  pointer-events: none;
+}
+.finp.on {
+  opacity: 1;
 }
 .b-dodge {
   --x: 92px;
@@ -1387,4 +1434,17 @@ summary {
   .meter.mash {
     animation: none;
   }
+}
+
+/* a finisher has the screen to itself */
+.finning .tip,
+.finning .obj,
+.finning .finp,
+.finning .tb {
+  opacity: 0 !important;
+}
+
+/* the word on the big button sits inside it, clear of the one above */
+.b-fire em {
+  bottom: 7px;
 }

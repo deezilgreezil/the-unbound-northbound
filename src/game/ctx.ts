@@ -36,6 +36,7 @@ export interface Ctx {
   time: number;
   dt: number;
   slow: number;
+  slowT: number;
   hitstop: number;
   /** eases the boss a little after each death to it, never below half */
   mercy: number;

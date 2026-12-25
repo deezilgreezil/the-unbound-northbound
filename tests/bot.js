@@ -10,7 +10,8 @@ window.bot = (() => {
   let t = 0;
   const stat = { grabs: 0, dodges: 0 };
   const say = (m) => log.push(`${t.toFixed(0)}s ${m}`);
-  let tick = 0;
+  let tick = 0,
+    guardFor = 0;
   const press = (...a) => a;
   const send = (o) => {
     G.input.script = { mx: 0, my: 0, lx: 0, ly: 0, down: [], ...o };
@@ -45,14 +46,25 @@ window.bot = (() => {
     if (d > (e.name === 'Overseer' ? 21 : 16) && !e.isBoss) return false;
     const c = e.chest(new game.T.Vector3());
     const a = lookAt(c.x, c.y, c.z, 0.5);
-    const threat = ['grab', 'swipe', 'bite', 'butt', 'sweep', 'slam', 'charge'].includes(e.act) && e.actT < 0.9 && d < 3.4;
-    if (p.hp < 45 && (G.inv.has('salve') || G.inv.has('cloth') || G.inv.has('bread')) && d > 4 && !p.over) {
-      send({ ...a, my: -1, down: alt() ? ['heal'] : [] });
+    const soon = L.map((f) => f.e).find((f) => f.tellT > 0 && f.tellT < 0.2);
+    if (guardFor > 0) {
+      guardFor--;
+      send({ ...a, down: ['aim'] });
       return true;
     }
-    if (threat && p.act === 'none' && p.stam > 20 && tick % 3 === 0 && Math.random() < 0.6) {
-      stat.dodges++;
-      send({ ...a, mx: Math.random() < 0.5 ? 1 : -1, my: -0.3, down: ['dodge'] });
+    if (soon && tick % 5 === 0 && Math.random() < (bot.skill ?? 0.6)) {
+      if (!soon.tellRed && p.weapon.kind === 'melee' && Math.random() < 0.6) {
+        stat.guards = (stat.guards || 0) + 1;
+        guardFor = 7;
+        send({ ...a, down: ['aim'] });
+      } else if (p.stam > 20) {
+        stat.dodges++;
+        send({ ...a, mx: Math.random() < 0.5 ? 1 : -1, my: -0.3, down: ['dodge'] });
+      } else send(a);
+      return true;
+    }
+    if (p.hp < 45 && (G.inv.has('salve') || G.inv.has('cloth') || G.inv.has('bread')) && d > 4 && !p.over) {
+      send({ ...a, my: -1, down: alt() ? ['heal'] : [] });
       return true;
     }
     const melee = d < 2.6 || !gunReady();
@@ -62,7 +74,7 @@ window.bot = (() => {
       send({
         ...a,
         my: far ? 1 : 0,
-        down: !far && alt() ? [e.kneeling ? 'melee' : tick % 40 < 8 ? 'heavy' : 'melee'] : far && d > 4 ? ['sprint'] : [],
+        down: !far && alt() ? [e.kneeling ? 'heavy' : tick % 40 < 8 ? 'heavy' : 'melee'] : far && d > 4 ? ['sprint'] : [],
       });
       return true;
     }
@@ -374,6 +386,7 @@ window.play = {
   boss() {
     const g = G();
     const R = g.world.ref;
+    let hold = 0;
     bot.until(
       () => !g.boss || !g.boss.alive,
       420,
@@ -396,6 +409,20 @@ window.play = {
         ) {
           if (bot.fightAdds()) return;
         }
+        // answer what he does the way a person would: raise the haft at a pale glint, step out of a red one, then hit back
+        if (hold > 0) {
+          hold--;
+          return bot.send({ ...bot.lookAt(b.pos.x, 1.4, b.pos.z, 0.4), down: ['aim'] });
+        }
+        if (b.tellT > 0 && b.tellT < 0.2 && b.act !== 'wind' && d < 4 && !b.kneeling && Math.random() < 0.8) {
+          if (!b.tellRed && p.weapon.kind === 'melee') {
+            hold = 7;
+            return bot.send({ ...bot.lookAt(b.pos.x, 1.4, b.pos.z, 0.4), down: ['aim'] });
+          }
+          if (p.stam > 20) return bot.send({ ...bot.lookAt(b.pos.x, 1.4, b.pos.z, 0.3), my: -1, down: ['dodge'] });
+        }
+        if ((b.act === 'flinch' || (b.fallen && b.cd > 0.5 && b.act === 'idle')) && d < 3.4 && !b.kneeling)
+          return bot.send({ ...bot.lookAt(b.pos.x, 1.4, b.pos.z, 0.4), my: d > 1.8 ? 1 : 0, down: bot.alt() ? ['melee'] : [] });
         if (p.hp < 50 && d > 5 && !p.over && (g.inv.has('salve') || g.inv.has('cloth')))
           return bot.send({ down: bot.alt() ? ['heal'] : [] });
         if (b.fallen) {
@@ -406,7 +433,7 @@ window.play = {
             Math.hypot(L.x - p.pos.x, L.z - p.pos.z) < 1.5
           )
             return bot.send({ ...bot.lookAt(L.x, L.z ? 1 : 1, L.z, 0.4), down: bot.alt() ? ['interact'] : [] });
-          if (['charge', 'sweep', 'slam'].includes(b.act) && d < 4 && p.act === 'none' && p.stam > 20 && Math.random() < 0.3)
+          if (b.act === 'charge' && d < 4 && p.act === 'none' && p.stam > 20 && Math.random() < 0.3)
             return bot.send({ mx: Math.random() < 0.5 ? 1 : -1, down: ['dodge'] });
         }
         if (
@@ -453,8 +480,6 @@ window.play = {
         }
         if (b.act === 'charge' && d < 3.2 && p.act === 'none' && p.stam > 18)
           return bot.send({ ...bot.lookAt(b.pos.x, 1.3, b.pos.z, 0.4), mx: 1, my: 0, down: ['dodge'] });
-        if (d < 3.2 && ['sweep', 'slam'].includes(b.act) && p.act === 'none' && p.stam > 20)
-          return bot.send({ ...bot.lookAt(b.pos.x, 1.3, b.pos.z, 0.4), my: -1, down: ['dodge'] });
         if (best && Math.hypot(best[0] - p.pos.x, best[1] - p.pos.z) > 0.7) {
           const pa = g.world.nav.path(p.pos.x, p.pos.z, best[0], best[1]) || [best];
           const n = pa[0];

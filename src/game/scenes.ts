@@ -190,11 +190,102 @@ export function* opening(ch: Chapter): Scene {
 export function* josiahGone(ch: Chapter): Scene {
   yield 0.8;
   yield mine('I heard you. They won\u2019t take you anywhere.', 3);
+  yield 1.1;
+  yield* patrolComes(ch);
+}
+function* cobbEnters(ch: Chapter, got: (e: any) => void): Scene {
+  const R = G.world.ref,
+    p = G.player,
+    y = p.pos.y,
+    h = R.hinges,
+    door = { x: -11.9, y: 1, z: 107.5 };
+  p.act = 'none';
+  p.pos.set(-13.3, y, 111.7);
+  p.yaw = yawOf(-11.9 - p.pos.x, 107.5 - p.pos.z);
+  p.place();
+  // over his shoulder, and the bar comes up
+  G.cine.shot([-13.95, y + 1.62, 113.1, -11.9, y + 1.25, 107.4, 44], [-13.75, y + 1.55, 112.75, -11.9, y + 1.25, 107.4, 38], 3.4);
+  sound.play('irondoor', { ...door, v: 0.8 });
+  yield 0.7;
+  G.world.setDoor(R.door_smithy, true);
+  sound.play('door', { ...door, v: 1 });
+  G.stage.lightning();
+  const c: any = ch.clubman('cobb');
+  got(c);
+  if (c) c.march = { x: -12.0, z: 109.0 };
+  yield 1.5;
+  if (c) c.say('ov', 1);
+  sub('Cobb', 'Smith\u2019s still standing. Put it down, Isaiah. You know how this goes.', 3.1);
+  // up at the man in the doorway
+  G.cine.shot([-13.0, y + 0.75, 110.9, -11.95, y + 1.45, 108.6, 40], [-12.95, y + 0.8, 110.75, -11.98, y + 1.5, 108.8, 36], 3);
+  yield 1.0;
+  G.world.setDoor(R.door_smithy, false);
+  ch.inside.add('cobb');
+  sound.play('slam', { x: h.x, y: 1, z: h.z, v: 0.9, r: 1.3 });
+  yield 1.7;
+  // his hand, then his face
+  p.ch.morph('strain', 0.6);
+  G.cine.shot([-12.75, y + 1.15, 110.6, -13.3, y + 1.5, 111.7, 34], [-12.8, y + 1.3, 110.75, -13.3, y + 1.56, 111.7, 28], 1.9);
+  sound.play('iron', { v: 0.35 });
+  yield 0.35;
+  mine('Not tonight.', 1.4);
+  yield 1.55;
+  p.ch.morph('strain', 0);
+  if (c) (c.march = null), (c.cd = 0.5);
+  G.cam.yaw = p.yaw;
+  G.cam.pitch = -0.1;
+  G.cam.snap();
+}
+function* shutBehind(ch: Chapter, c: { id: string; alive: boolean; pos: { x: number; z: number } } | null): Scene {
+  const R = G.world.ref,
+    h = R.hinges;
+  for (let i = 0; i < 24 && c?.alive && !ch.inside.has(c.id); i++) yield 0.2;
+  if (c && !ch.inside.has(c.id)) {
+    c.pos.x = h.x + 0.45;
+    c.pos.z = h.z + 0.9;
+  }
+  yield 0.5;
+  G.world.setDoor(R.door_smithy, false);
+  sound.play('slam', { x: h.x, y: 1, z: h.z, v: 0.9, r: 1.3 });
+}
+/** They come to see which of the two is left. They bar the door behind themselves, which is their mistake. */
+export function* patrolComes(ch: Chapter): Scene {
+  const R = G.world.ref,
+    door = { x: R.hinges.x, y: 1, z: R.hinges.z };
+  const gone = (id: string) => ch.dead.has(id);
+  if (!gone('cobb')) {
+    ch.checkpoint();
+    sound.play('locked', { ...door, v: 1 });
+    sub('A voice outside', 'It\u2019s gone quiet. Go in and see which one\u2019s left, Cobb.', 3);
+    yield 2.6;
+    let c: any = null;
+    G.cine.play(cobbEnters(ch, (e) => (c = e)));
+    yield 0.05;
+    if (c?.alive && !ch.inside.has('cobb')) (c.pos.x = -12.1), (c.pos.z = 108.9), ch.inside.add('cobb');
+    ch.goal('Do not let them take you.');
+    bus.emit('tip', 'guard');
+    while (!gone('cobb') && !(c && c.weakDone)) yield 0.3;
+  }
+  if (!gone('teague')) {
+    yield 0.7;
+    sub('A voice outside', 'Cobb? \u2026Cobb! Teague, get in there!', 2.4);
+    yield 1.2;
+    G.world.setDoor(R.door_smithy, true);
+    sound.play('door', { ...door, v: 1 });
+    const c = ch.clubman('teague');
+    yield* shutBehind(ch, c);
+    if (c?.alive) sub('Teague', 'You\u2019ll hang for this!', 2);
+    while (!gone('teague') || !gone('cobb')) yield 0.3;
+  }
+  yield 1.4;
+  sub('A voice outside', 'Christ. Bar it. Bar it! Ring the bell again!', 2.8);
+  sound.play('slam', { ...door, v: 1, r: 1.1 });
+  yield 2.6;
+  ch.to('forge');
   yield 1.2;
-  yield mine('Three weeks they\u2019ve told me Abigail and Sam went to Texas. They told me you went to Natchez.', 5.2);
+  yield mine('Three weeks they\u2019ve told me Abigail and Sam went to Texas. They told me Josiah went to Natchez.', 5.2);
   yield 0.4;
   yield mine('No more being told.', 2.2);
-  void ch;
 }
 export function* intoTheRain(ch: Chapter): Scene {
   const p = G.player,

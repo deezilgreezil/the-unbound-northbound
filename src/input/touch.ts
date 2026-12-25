@@ -17,6 +17,8 @@ const ICON: Record<string, string> = {
   inventory: '<path d="M7 12h18v15H7zM12 12V8a4 4 0 0 1 8 0v4M7 18h18"/>',
   pause: '<path d="M11 7v18M21 7v18"/>',
   lure: '<path d="M8 22c-3-5 0-12 6-13M24 22c3-5 0-12-6-13M16 14v9"/>',
+  guard: '<path d="M16 4 26 8v8c0 6-4 10-10 13C10 26 6 22 6 16V8z"/>',
+  finish: '<path d="M16 4v14M9 12l7 7 7-7M7 27h18"/>',
   lantern: '<path d="M11 12h10l2 12H9zM12 12a4 4 0 0 1 8 0M16 3v5M16 16v4"/>',
 };
 interface B {
@@ -56,7 +58,7 @@ export class TouchLayer {
       e.dataset.a = a;
       e.setAttribute('role', 'button');
       e.setAttribute('aria-label', label);
-      e.innerHTML = `<svg viewBox="0 0 32 32">${ICON[a] || ''}</svg>`;
+      e.innerHTML = `<svg viewBox="0 0 32 32">${ICON[a] || ''}</svg><em></em>`;
       r.append(e);
       this.btns.push({ el: e, a, id: null, look });
     };
@@ -212,6 +214,22 @@ export class TouchLayer {
         b.el.classList.remove('on');
         this.inp.release('touch', b.a);
       }
+  }
+  /** what a button would do now, and whether a blow it answers is on its way */
+  mark(a: Act, icon: string, word: string, cue = '') {
+    const b = this.btns.find((q) => q.a === a)! as B & { w?: string; k?: string; c?: string };
+    if (b.k !== icon) {
+      b.k = icon;
+      b.el.querySelector('svg')!.innerHTML = ICON[icon] || '';
+    }
+    if (b.w !== word) {
+      b.w = word;
+      b.el.querySelector('em')!.textContent = word;
+    }
+    if (b.c !== cue) {
+      b.c = cue;
+      b.el.dataset.cue = cue;
+    }
   }
   state(o: Record<string, boolean>) {
     for (const b of this.btns) if (o[b.a] !== undefined) b.el.classList.toggle('hide', !o[b.a]);

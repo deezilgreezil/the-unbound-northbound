@@ -21,6 +21,12 @@ export class CameraRig {
   private cl = new T.Vector3();
   private py = 0;
   private arm = 2.3;
+  /** a short outward kick of the lens when iron lands */
+  punch = 0;
+  /** finishers borrow the view: a heading, a distance and a point to circle */
+  hold: { yaw: number; pitch: number; dist: number; x: number; z: number } | null = null;
+  private hk = 0;
+  private hl = { yaw: 0, pitch: 0, dist: 2, x: 0, z: 0 };
   frame: { x: number; y: number; z: number; w: number } | null = null;
   fwd = new T.Vector3(0, 0, -1);
   low = 0;
@@ -42,7 +48,8 @@ export class CameraRig {
     const p = G.player;
     this.py = p.pos.y;
     this.arm = 0.4;
-    this.trauma = 0;
+    this.trauma = this.punch = this.hk = 0;
+    this.hold = null;
     this.kickP = this.kickY = 0;
   }
   update(dt: number) {
@@ -56,8 +63,18 @@ export class CameraRig {
     this.low = damp(this.low, p.crouching ? 1 : 0, 8, dt);
     this.py = Math.abs(p.pos.y - this.py) > 1.5 ? p.pos.y : damp(this.py, p.pos.y, 12, dt);
     const a = this.aimK;
-    const yaw = this.yaw + this.kickY,
-      pitch = clamp(this.pitch + this.kickP, -1.2, 1.25);
+    this.punch = Math.max(0, this.punch - dt * 6);
+    if (this.hold) {
+      if (this.hk < 0.01) Object.assign(this.hl, this.hold);
+      Object.assign(this.hl, this.hold);
+    }
+    this.hk = damp(this.hk, this.hold ? 1 : 0, this.hold ? 9 : 5, dt);
+    if (this.hk < 0.003) this.hk = 0;
+    const hk = this.hk,
+      H = this.hl;
+    if (hk > 0.6 && this.hold) this.yaw = dampAngle(this.yaw, H.yaw, 2, dt);
+    const yaw = this.yaw + this.kickY + wrap(H.yaw - this.yaw) * hk,
+      pitch = clamp(this.pitch - 0.07 * p.fightK * (1 - this.aimK) + this.kickP + (H.pitch - this.pitch) * hk, -1.2, 1.25);
     const fx = Math.sin(yaw) * Math.cos(pitch),
       fy = Math.sin(pitch),
       fz = Math.cos(yaw) * Math.cos(pitch);
@@ -65,12 +82,13 @@ export class CameraRig {
     const rx = -Math.cos(yaw),
       rz = Math.sin(yaw);
     const sp = p.speed > 4.2 ? 1 : 0;
-    const side = (0.46 - 0.04 * a) * this.sideL,
+    const fk = p.fightK * (1 - a);
+    const side = (0.46 - 0.04 * a) * this.sideL * (1 - hk),
       up = 1.56 - 0.44 * this.low - 0.04 * a,
-      far = (2.35 + 0.35 * sp) * (1 - a) + 1.08 * a;
-    const ox = p.pos.x,
-      oy = this.py + up,
-      oz = p.pos.z;
+      far = ((2.35 + 0.35 * sp + 0.42 * fk) * (1 - a) + 1.08 * a) * (1 - hk) + H.dist * hk;
+    const ox = p.pos.x + (H.x - p.pos.x) * hk,
+      oy = this.py + up - 0.42 * hk,
+      oz = p.pos.z + (H.z - p.pos.z) * hk;
     const W = G.world.col; // arm out to the shoulder, then back
     let s = Math.abs(side);
     const sd = Math.sign(side) || 1;
@@ -94,8 +112,8 @@ export class CameraRig {
     const g = G.world.H(this.pos.x, this.pos.z) + 0.16;
     if (this.pos.y < g) this.pos.y = g;
     p.fadeNear(this.arm);
-    const fov = settings.fov + (a ? -14 * a : 0) + sp * 4;
-    this.fov = damp(this.fov, fov, 8, dt);
+    const fov = settings.fov + (a ? -14 * a : 0) + sp * 4 - this.punch * 4.5 * settings.shake;
+    this.fov = damp(this.fov, fov, this.punch > 0.3 ? 30 : 8, dt);
     const t = G.time * 22,
       q = this.trauma * this.trauma;
     const breathe = p.alive ? 0.0016 * Math.sin(G.time * 1.6) * (1 + 2 * (1 - p.stam / 100)) : 0;

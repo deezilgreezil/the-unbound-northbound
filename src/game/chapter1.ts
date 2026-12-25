@@ -97,6 +97,7 @@ export class Chapter {
       this.dead.add(e.id);
       if (h.part === 'head' && h.kind === 'shot') this.headshots++;
       if (e.id === 'josiah') later(() => this.afterJosiah(), 1500);
+      if ((e.id === 'cobb' || e.id === 'teague') && this.stage === 'fight') bus.emit('patroldown', e.id);
     });
     bus.on('struck', (h: any) => this.struck(h));
     bus.on('shot', (h: any) => this.shot(h));
@@ -135,7 +136,7 @@ export class Chapter {
     bus.on('kneel', () => this.once('hint_kneel', () => bus.emit('tip', 'finish')));
     bus.on('bleed', () => this.once('hint_bleed', () => bus.emit('tip', 'bleed')));
     bus.on('spotted', (e: any) => {
-      if (e.name === 'Overseer')
+      if (e.name === 'Overseer' && this.stage !== 'fight')
         this.once('hint_over', () =>
           bus.emit(
             'tip',
@@ -1163,6 +1164,11 @@ export class Chapter {
     const R = G.world.ref,
       F = this.flags;
     if (s !== 'yard' || !F.crib) this.goal(OBJ[s]);
+    if (s === 'fight' && this.dead.has('josiah')) {
+      if (loaded) later(() => this.patrol(), 600);
+      else this.patrol();
+      return;
+    }
     if (s === 'fight') {
       this.josiah = this.foe(
         'hollow',
@@ -1256,8 +1262,47 @@ export class Chapter {
   }
   // ---- set pieces
   private afterJosiah() {
-    this.to('forge');
+    if (this.stage !== 'fight') return;
+    this.goal('');
     this.run(scenes.josiahGone(this));
+  }
+  /** the bar comes up: two patrol men, one after the other, and the first blow he strikes for himself */
+  patrol() {
+    if (this.stage !== 'fight') return;
+    if (this.dead.has('cobb') && this.dead.has('teague')) {
+      this.to('forge');
+      return;
+    }
+    this.run(scenes.patrolComes(this));
+  }
+  /** four walls and one door: nobody backs out of it, or is knocked out of it, while it stands open */
+  private forgeRoom() {
+    const z = G.world.ref.hinges.z + 0.36,
+      p = G.player;
+    if (p.pos.z < z) p.pos.z = z;
+    for (const e of G.enemies) {
+      if (e.id !== 'cobb' && e.id !== 'teague') continue;
+      if (e.pos.z > z + 0.3) this.inside.add(e.id);
+      const in1 = this.inside.has(e.id);
+      e.arriving = !in1;
+      if (in1 && e.pos.z < z) e.pos.z = z;
+      if (e.alive) {
+        if (!this.inside.has(e.id)) e.locked = Math.max(e.locked, 0.1);
+        e.alert = 'engaged';
+        e.aware = 1.4;
+        e.know = { x: p.pos.x, z: p.pos.z, t: G.time };
+      }
+    }
+  }
+  inside = new Set<string>();
+  /** through the door and in: the club men start outside it */
+  clubman(id: string) {
+    const R = G.world.ref;
+    this.inside.delete(id);
+    const e = this.foe('overseer', { id, x: R.hinges.x + 0.45, z: R.hinges.z - 0.9, yaw: 0, club: true } as any, true) as Overseer | null;
+    if (e) e.arriving = true;
+    if (e) e.maxHp = e.hp = settings.difficulty === 'story' ? 130 : id === 'cobb' ? 200 : 230;
+    return e;
   }
   beat: { n: number; t: number; hits: number; per: number } | null = null;
   private startBeat() {
@@ -1487,7 +1532,7 @@ export class Chapter {
     }
     if (p === 4) {
       this.fireOn = 7;
-      this.goal('Get him under the cotton press and throw the lever.', G.world.ref.press);
+      this.goal('Drop the cotton press on him, or finish it with the hammer.', G.world.ref.press);
       this.say(
         this.helper() ? 'Dinah' : 'Isaiah',
         this.helper()
@@ -1556,6 +1601,7 @@ export class Chapter {
         else this.bgWait = r.value as number;
       }
     }
+    if (this.stage === 'fight') this.forgeRoom();
     if (G.mode === 'play') {
       for (let i = 0; i < this.trig.length; i++) {
         const t = this.trig[i];

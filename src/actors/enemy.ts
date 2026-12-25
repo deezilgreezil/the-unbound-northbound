@@ -9,6 +9,8 @@ import { RANK, type Alert, type Track } from '../game/pursuit';
 import { WATER } from '../world/terrain';
 import { spineTwist } from './pose';
 import type { Player } from './player';
+import { GAP, type React } from '../game/moves';
+import { settings } from '../core/settings';
 export interface HitInfo {
   dmg: number;
   part: string;
@@ -22,6 +24,9 @@ export interface HitInfo {
   heavy: boolean;
   weapon: string;
   pod?: any;
+  react?: React;
+  lift?: number;
+  move?: string;
 }
 const A = new T.Vector3(),
   B = new T.Vector3(),
@@ -109,6 +114,14 @@ export abstract class Enemy {
   deadT = 0;
   gone = false;
   marks = 0;
+  /** off the ground: height and rise */
+  air: { y: number; vy: number; spin: number; n: number; spiked?: boolean } | null = null;
+  private flung = false;
+  weakDone = false;
+  private thrown = -99;
+  /** seconds until the blow it has begun will land; the pad and the touch buttons read it */
+  tellT = 0;
+  tellRed = false;
   strides: Record<string, number> = {};
   private far = 0;
   private acc = 0;
@@ -302,7 +315,19 @@ export abstract class Enemy {
     this.far = dist2(this.pos.x, this.pos.z, G.player.pos.x, G.player.pos.z);
     if (!this.alive) {
       this.deadT += dt;
-      if (this.deadT < 4) this.ch.update(dt);
+      if (this.deadT < 4.5) {
+        this.ch.update(dt);
+        if (this.deadT < 3.5) {
+          this.pos.y = damp(this.pos.y, G.world.col.floor(this.pos.x, this.pos.z, this.pos.y, 0.55).h, 14, dt);
+          this.ch.g.position.copy(this.pos);
+          this.ch.g.rotation.set(0, this.yaw, 0);
+        }
+      }
+      if (this.onFire > 0) {
+        this.onFire -= dt;
+        const b = this.ch.bonePos('spine_003', A);
+        if (Math.random() < dt * 22) G.stage.fx.embers(b.x, b.y, b.z, 0.3);
+      }
       this.afterDeath(dt);
       return;
     } // distant minds tick slowly
@@ -316,6 +341,7 @@ export abstract class Enemy {
     this.actT += dt;
     this.cd = Math.max(0, this.cd - dt);
     this.locked = Math.max(0, this.locked - dt);
+    this.tellT = Math.max(0, this.tellT - dt);
     if (!this.opt.dormant) {
       this.perceive(dt);
       this.notice();
@@ -336,7 +362,17 @@ export abstract class Enemy {
   }
   integrate(dt: number) {
     const W = G.world.col;
+    if (this.act === 'held') {
+      this.pos.y = damp(this.pos.y, W.floor(this.pos.x, this.pos.z, this.pos.y, 0.55).h, 14, dt);
+      this.ch.g.position.copy(this.pos);
+      this.ch.g.rotation.set(0, this.yaw, 0);
+      this.speed = 0;
+      return;
+    }
     if (this.act !== 'grabhold') {
+      const ox = this.pos.x,
+        oz = this.pos.z,
+        sp = Math.hypot(this.vel.x, this.vel.z);
       this.pos.x += this.vel.x * dt;
       this.pos.z += this.vel.z * dt;
       for (const e of G.enemies)
@@ -351,13 +387,24 @@ export abstract class Enemy {
             this.pos.z += dz * k;
           }
         }
-      W.resolve(this.pos, this.radius, 1.6);
+      const c = W.resolve(this.pos, this.radius, 1.6);
+      if ((this.air || this.flung) && sp > 2.6 && dt > 0) {
+        const got = ((this.pos.x - ox) * this.vel.x + (this.pos.z - oz) * this.vel.z) / (sp * sp * dt);
+        if (got < 0.45 && c) this.splat(sp);
+      }
     }
     const f = W.floor(this.pos.x, this.pos.z, this.pos.y, 0.55);
     this.pos.y = Math.abs(f.h - this.pos.y) < 0.8 ? damp(this.pos.y, f.h, 14, dt) : f.h;
     this.speed = damp(this.speed, Math.hypot(this.vel.x, this.vel.z), 12, dt);
+    if (this.air) {
+      const a = this.air;
+      a.vy -= (a.vy < 1 && a.n && !a.spiked ? 9 : 16) * dt;
+      a.y += a.vy * dt;
+      this.pos.y = f.h + Math.max(0, a.y);
+      if (a.y <= 0 && a.vy < 0) this.land();
+    }
     this.ch.g.position.copy(this.pos);
-    this.ch.g.rotation.y = this.yaw;
+    this.ch.g.rotation.set(0, this.yaw, 0);
   }
   /** walk/run gait locked to distance covered */
   gaits(
@@ -434,36 +481,88 @@ export abstract class Enemy {
     return best;
   }
   hit(h: HitInfo) {
-    if (!this.alive) return;
+    if (!this.alive || this.act === 'held' || this.arriving) return;
     this.opt.dormant = false;
-    if (h.part === 'head') G.stats.heads++;
+    if (h.part === 'head' && h.kind === 'shot') G.stats.heads++;
     this.hp -= h.dmg / diff().enemyHp;
     this.poise -= h.stagger;
     const fx = G.stage.fx;
     if (h.kind === 'melee') {
-      fx.blood(h.x, h.y, h.z, h.dx, h.dz, h.heavy ? 16 : 9, this.dark);
-      sound.play(h.weapon === 'knife' ? 'flesh' : 'hit', { x: h.x, y: h.y, z: h.z, v: 1 });
-      if (h.part === 'head') sound.play('bone', { x: h.x, y: h.y, z: h.z, v: 0.7 });
+      const big = h.heavy || h.react === 'drive';
+      fx.blood(h.x, h.y, h.z, h.dx, h.dz, big ? 20 : 11, this.dark);
+      if (settings.gore && big) fx.blood(h.x, h.y + 0.1, h.z, h.dx * 0.3, h.dz * 0.3, 8, this.dark);
+      sound.play(h.weapon === 'knife' ? 'flesh' : 'hit', { x: h.x, y: h.y, z: h.z, v: 1, r: big ? 0.82 : 1 });
+      if (settings.gore && (big || h.part === 'head')) sound.play('bone', { x: h.x, y: h.y, z: h.z, v: big ? 0.9 : 0.55 });
+      if (big) sound.play('slam', { x: h.x, y: h.y, z: h.z, v: 0.35, r: 1.5 });
     } else sound.play('flesh', { x: h.x, y: h.y, z: h.z, v: 0.8 });
     this.know = { x: G.player.pos.x, z: G.player.pos.z, t: G.time };
     this.aware = 1.1;
     const was = this.alert;
     if (RANK[was] < 5) this.setAlert('hunting');
     if (this.hp <= 0) {
+      // beaten to the edge by hand, most go to their knees first
+      if (h.kind === 'melee' && this.canKneel && !this.weakDone && !this.air && this.act !== 'downed' && h.move !== 'stamp' && rnd.next() < this.edge) {
+        this.weakDone = true;
+        this.hp = 1;
+        this.poise = 100;
+        this.vel.set(h.dx * 1.4, 0, h.dz * 1.4);
+        this.kneel(3.2);
+        this.hurtSound();
+        return;
+      }
+      if (h.kind === 'melee' && this.canKneel && (h.react === 'drive' || h.react === 'up' || h.react === 'down') && this.act !== 'downed') {
+        this.fling(h, true);
+        this.doomed = true;
+        this.hp = 1;
+        return;
+      }
       this.die(h);
       return;
     }
-    this.vel.x += h.dx * (h.heavy ? 3.4 : 1.6);
-    this.vel.z += h.dz * (h.heavy ? 3.4 : 1.6);
+    const k = h.react === 'drive' ? 1.2 : h.heavy ? 3.4 : 1.7;
+    this.vel.x += h.dx * k;
+    this.vel.z += h.dz * k;
     this.react(h);
   }
+  canKneel = true;
+  /** still outside the door: cannot be struck yet */
+  arriving = false;
+  /** chance that the last blow leaves them kneeling instead of dead */
+  edge = 0.7;
+  private doomed = false;
   react(h: HitInfo) {
     if (this.act === 'grabhold') {
       G.player.release(false);
     }
+    if (this.act === 'downed') {
+      if (h.move === 'stamp' || h.move === 'smash') this.hp > 0 && (this.actT = Math.max(this.actT, 0.3));
+      return;
+    }
+    if (this.air) {
+      this.air.n++;
+      if (h.react === 'down') {
+        this.air.vy = -13;
+        this.air.spiked = true;
+      } else if (h.react === 'drive') {
+        this.air.vy = 2.2;
+        this.vel.set(h.dx * 8.5, 0, h.dz * 8.5);
+      } else this.air.vy = Math.max(1.2, 3.2 - this.air.n * 0.5);
+      return;
+    }
+    if (h.kind === 'melee' && this.canKneel) {
+      if (h.react === 'up' && G.time - this.thrown > 5) return this.fling(h);
+      if (h.react === 'drive' && (this.poise < 55 || G.time - this.thrown > 7)) return this.fling(h);
+      if (h.react === 'down' && this.poise < 78 && this.poise > 0) return this.fling(h);
+    }
     if (this.poise <= 0) {
       this.poise = 100;
       this.kneel(h.part === 'head' || h.heavy ? 3.4 : 2.6);
+      this.hurtSound();
+      return;
+    }
+    if (h.kind === 'melee' && this.canKneel && !this.braced(h)) {
+      const c = h.react === 'gut' || h.react === 'up' || h.react === 'down' ? 'r_gut' : h.react === 'right' ? 'r_right' : 'r_left';
+      this.begin('stagger', c, { rate: 1, fade: 34 });
       this.hurtSound();
       return;
     }
@@ -472,7 +571,116 @@ export abstract class Enemy {
       this.hurtSound();
     }
   }
+  /** some will swing through a light blow once they have begun */
+  braced(_h: HitInfo) {
+    return false;
+  }
+  /** off their feet, up or back */
+  fling(h: HitInfo, last = false) {
+    this.thrown = G.time;
+    this.tellT = 0;
+    const up = h.react === 'up';
+    this.kneeling = false;
+    this.air = { y: 0.05, vy: up ? h.lift || 5 : h.react === 'down' ? 0.6 : 2.6, spin: 0, n: 0 };
+    const v = up ? 1.1 : h.react === 'down' ? 0.8 : last ? 9 : 7.2;
+    this.vel.set(h.dx * v, 0, h.dz * v);
+    this.yaw = yawOf(-h.dx, -h.dz);
+    this.solid = false;
+    this.begin('air', 'thrown', { fade: 40 });
+    this.hurtSound();
+  }
+  private land() {
+    const s = this.air!.spiked;
+    this.air = null;
+    this.vel.multiplyScalar(0.25);
+    this.begin('downed', 'landback', { fade: 26, rate: s ? 1.6 : 1 });
+    G.stage.fx.dust(this.pos.x, this.pos.y + 0.05, this.pos.z, s ? 12 : 6, 0.2, 0.4);
+    sound.play('woodfall', { x: this.pos.x, y: this.pos.y, z: this.pos.z, v: 0.7, r: 0.8 });
+    if (s) {
+      sound.play('slam', { v: 0.8 });
+      G.cam.shake(0.5);
+      G.hitstop = Math.max(G.hitstop, 0.08);
+      this.hp -= 14;
+    }
+    if (this.doomed || this.hp <= 0) {
+      this.doomed = false;
+      this.hp = 0;
+      this.die({ part: 'body', kind: 'melee', heavy: true, down: true });
+    }
+  }
+  /** thrown into something that will not move */
+  private splat(sp: number) {
+    this.flung = false;
+    this.air = null;
+    this.vel.set(0, 0, 0);
+    this.solid = true;
+    sound.play('wood', { x: this.pos.x, y: 1.2, z: this.pos.z, v: 1, r: 0.8 });
+    sound.play('hit', { x: this.pos.x, y: 1.2, z: this.pos.z, v: 1, r: 0.8 });
+    G.cam.shake(0.4);
+    G.hitstop = Math.max(G.hitstop, 0.07);
+    G.stage.fx.dust(this.pos.x, this.pos.y + 1.2, this.pos.z, 10, 0.25, 0.5);
+    if (settings.gore) G.stage.fx.blood(this.pos.x, this.pos.y + 1.4, this.pos.z, 0, 0, 10, this.dark);
+    bus.emit('splat', this);
+    for (const b of G.world.burn)
+      if (dist2(b.x, b.z, this.pos.x, this.pos.z) < 1.35 + b.r && b.k > 0.3) {
+        this.onFire = Math.max(this.onFire, 4);
+        sound.play('ignite', { x: this.pos.x, y: 1, z: this.pos.z, v: 1 });
+      }
+    this.hp -= 8 + sp * 1.6;
+    if (this.doomed || this.hp <= 0) {
+      this.doomed = false;
+      if (!this.weakDone && rnd.next() < this.edge) {
+        this.weakDone = true;
+        this.hp = 1;
+      } else {
+        this.hp = 0;
+        this.die({ part: 'body', kind: 'melee', heavy: true });
+        return;
+      }
+    }
+    this.poise = 100;
+    this.kneeling = true;
+    this.kneelFor = 2.6;
+    this.begin('kneel', 'splat', { fade: 40 });
+    bus.emit('kneel', this);
+  }
+  /** their blow was turned: thrown wide open */
+  opened() {
+    this.tellT = 0;
+    this.poise = Math.min(this.poise, 78);
+    Tokens.drop(this);
+    if (!this.canKneel) {
+      this.begin('stagger', 'hit');
+      return;
+    }
+    this.vel.x += Math.sin(G.player.yaw) * 2.4;
+    this.vel.z += Math.cos(G.player.yaw) * 2.4;
+    this.begin('stagger', 'stagger', { rate: 0.62, fade: 34 });
+    this.hurtSound();
+  }
+  /** taken hold of by a finisher */
+  hold(clip: string, keep = false) {
+    this.act = 'held';
+    this.actT = 0;
+    this.kneeling = false;
+    this.solid = false;
+    this.locked = 5;
+    this.tellT = 0;
+    this.vel.set(0, 0, 0);
+    this.air = null;
+    Tokens.drop(this);
+    this.ch.an.set('both', clip, { loop: keep, fade: 16, restart: !keep });
+  }
+  /** announce a blow: when it lands, and whether a guard will do */
+  tell(t: number, red = false, bone = 'hand_R') {
+    this.tellT = t;
+    this.tellRed = red;
+    const v = new T.Vector3();
+    G.player.glints?.put(() => (this.alive && this.tellT > 0 ? this.ch.bonePos(bone, v).add(new T.Vector3(0, 0.16, 0)) : null), red, red ? 1.25 : 1, 0.3);
+    bus.emit('tell', { e: this, t, red });
+  }
   hurtSound() {}
+  downFor = 1.15;
   kneelFor = 3;
   kneel(t: number) {
     this.kneelFor = t;
@@ -483,6 +691,24 @@ export abstract class Enemy {
   /** common stagger/kneel upkeep; true while busy */
   busyTick(dt: number): boolean {
     if (this.act === 'none') return false;
+    if (this.act === 'held') {
+      this.vel.set(0, 0, 0);
+      return true;
+    }
+    if (this.act === 'air') return true;
+    if (this.act === 'downed') {
+      this.brake(dt);
+      if (this.actT > this.downFor && this.locked <= 0) {
+        this.solid = true;
+        this.begin('getup', 'h_rise', { rate: 1.7, fade: 10 });
+      }
+      return true;
+    }
+    if (this.act === 'getup') {
+      this.brake(dt);
+      if (this.actT > this.actDur * 0.92) this.act = 'none';
+      return true;
+    }
     if (this.act === 'stagger') {
       this.brake(dt);
       if (this.actT > this.actDur * 0.85) this.act = 'none';
@@ -490,7 +716,7 @@ export abstract class Enemy {
     }
     if (this.act === 'kneel') {
       this.brake(dt);
-      if (this.actT > this.actDur && !(this.marks & 1)) {
+      if (this.actT > this.actDur && !(this.marks & 1) && this.ch.an.lo.cur !== 'splat') {
         this.marks |= 1;
         this.ch.an.set('both', 'kneel_loop', { fade: 14 });
       }
@@ -541,13 +767,10 @@ export abstract class Enemy {
     this.takeT = 1.0;
   }
   takeT = 0;
-  finish(p: Player) {
+  finish(p: Player, id = 'swift') {
     this.hp = 0;
-    G.stage.fx.blood(this.pos.x, this.pos.y + 1.2, this.pos.z, Math.sin(p.yaw), Math.cos(p.yaw), 26, this.dark);
-    sound.play('hit', { v: 1, r: 0.8 });
-    sound.play('bone', { v: 1 });
-    sound.play('splat', { v: 0.8 });
-    this.die({ part: 'head', kind: 'melee', heavy: true, finisher: true } as any);
+    void p;
+    this.die({ part: 'head', kind: 'melee', heavy: true, finisher: true, held: id !== 'swift' } as any);
   }
   die(h: any) {
     if (!this.alive) return;
@@ -560,7 +783,11 @@ export abstract class Enemy {
     const k = this.kneeling;
     this.kneeling = false;
     this.act = 'dead';
-    this.ch.an.set('both', k ? 'kneel_death' : 'death', { loop: false, rate: k ? 1 : 1.35, fade: 16, restart: true });
+    this.tellT = 0;
+    this.air = null;
+    this.vel.set(0, 0, 0);
+    // a held figure plays its half of the finisher to the end; one already on the ground stays there
+    if (!h.held && !h.down) this.ch.an.set('both', k ? 'kneel_death' : 'death', { loop: false, rate: k ? 1 : 1.35, fade: 16, restart: true });
     this.onDeath(h);
     bus.emit('killed', { e: this, h });
     G.pursuit.disturb(this.pos.x, this.pos.z);
@@ -639,5 +866,10 @@ export const Tokens = {
   },
   drop(e: Enemy) {
     this.held.delete(e);
+  },
+  /** when the blows already on their way will land; a new one must leave room to be answered */
+  room(t: number, me: Enemy) {
+    for (const e of G.enemies) if (e !== me && e.alive && e.tellT > 0 && Math.abs(e.tellT - t) < GAP) return false;
+    return true;
   },
 };
