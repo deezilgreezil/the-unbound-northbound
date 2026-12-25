@@ -155,14 +155,18 @@ def finish(c,size=1024,painter=None,skin=None,headdec=1.0,hair=None,morphs=True,
     low.data.materials.clear()
     while low.data.uv_layers: low.data.uv_layers.remove(low.data.uv_layers[0])
     low.data.uv_layers.new(name='UV'); bl.sel(low); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris()
-    bpy.ops.uv.smart_project(angle_limit=1.25,island_margin=.004,area_weight=.3); bpy.ops.uv.pack_islands(margin=.004); bpy.ops.object.mode_set(mode='OBJECT'); bl.smooth(low)
+    bpy.ops.uv.smart_project(angle_limit=1.25,island_margin=.004,area_weight=.3); bpy.ops.object.mode_set(mode='OBJECT')
+    if c.cfg.get('uvw'):
+        lm_=low.data; pv=np.empty(len(lm_.vertices),int); lm_.attributes['part'].data.foreach_get('value',pv); lv_=np.empty(len(lm_.loops),int); lm_.loops.foreach_get('vertex_index',lv_); u_=np.empty(len(lm_.loops)*2,np.float32); lm_.uv_layers[0].data.foreach_get('uv',u_); u_=u_.reshape(-1,2); fac=np.array([c.cfg['uvw'].get(p[0].name,c.cfg['uvw'].get(p[2],1.)) for p in c.parts])[pv[lv_]]; lm_.uv_layers[0].data.foreach_set('uv',(u_*fac[:,None]).ravel()); lm_.update()
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.004); bpy.ops.object.mode_set(mode='OBJECT'); bl.smooth(low)
     log('low',len(low.data.polygons))
     # bake
     m=bpy.data.materials.new('bk'); m.use_nodes=True; nt=m.node_tree; low.data.materials.append(m); imgs={}
     sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.render.bake.use_selected_to_active=True; sc.render.bake.cage_extrusion=.012; sc.render.bake.max_ray_distance=.03; sc.render.bake.margin=6
     if not sc.world: sc.world=bpy.data.worlds.new('w')
     hs=[p[0] for p in c.parts]; c.body.hide_render=False
-    for kind,smp in (('NORMAL',1),('AO',14)):
+    if c.cfg.get('nobake'): imgs=dict(NORMAL=np.ones((size,size,3),np.float32)*np.array((.5,.5,1),np.float32),AO=np.ones((size,size,3),np.float32))
+    for kind,smp in (() if c.cfg.get('nobake') else (('NORMAL',1),('AO',14))):
         im=bpy.data.images.new(kind,size,size,float_buffer=False); im.colorspace_settings.name='Non-Color'; nd=nt.nodes.new('ShaderNodeTexImage'); nd.image=im; nt.nodes.active=nd; sc.cycles.samples=smp
         low.hide_render=(kind=='AO') and False
         bl.sel(low,*hs); bpy.context.view_layer.objects.active=low; bpy.ops.object.bake(type=kind,normal_space='TANGENT'); a=np.empty(size*size*4,np.float32); im.pixels.foreach_get(a); imgs[kind]=a.reshape(size,size,4)[::-1,:,:3]
@@ -194,9 +198,10 @@ def finish(c,size=1024,painter=None,skin=None,headdec=1.0,hair=None,morphs=True,
     tree=cKDTree(c.P[src]); d,i=tree.query(pos,k=6); w=1/(d+.004)**2; w/=w.sum(1)[:,None]; We=np.einsum('ij,ijk->ik',w,W[src[i]])
     for k,(o,_,m_) in enumerate(c.parts):
         if o.name in('skirt','apron','tails'):
-            s_=pp==k; x=pos[s_][:,0]; z=pos[s_][:,2]; zh=c.HB['thigh.L'][2]; l=pt.smoothstep(-.13,.13,x); f=np.clip((zh+.06-z)/.30,0,1)*(.92 if o.name!='tails' else .8); w_=np.zeros((s_.sum(),len(mh.BONES))); w_[:,BI['hips']]=1-f; w_[:,BI['thigh.L']]=f*l; w_[:,BI['thigh.R']]=f*(1-l); We[s_]=w_
+            s_=pp==k; x=pos[s_][:,0]; z=pos[s_][:,2]; zh=c.HB['thigh.L'][2]; l=pt.smoothstep(-.13,.13,x); f=np.clip((zh+.06-z)/.30,0,1)*(.92 if o.name!='tails' else .8); w_=np.zeros((s_.sum(),len(mh.BONES))); w_[:,BI['hips']]=1-f; w_[:,BI['thigh.L']]=f*l; w_[:,BI['thigh.R']]=f*(1-l); zw_=waistz(c); g_=np.clip((z-(zw_-.05))/.06,0,1)[:,None]*(o.name=='apron'); We[s_]=We[s_]*g_+w_*(1-g_)
         bone=c.cfg.get('rigid',{}).get(o.name)
         if bone: We[pp==k]=0; We[pp==k,BI[bone]]=1
+    if c.cfg.get('softn'): nor=c.cfg['softn'](c,pos,nor,pp,names,mats)
     prims=[dict(name='outfit',pos=pos,nor=nor,uv=uv,tri=tris,W=We,mat='outfit')]
     if skin: prims+=skin(c,skin_size,headdec,morphs)
     if hair: prims+=hair(c)

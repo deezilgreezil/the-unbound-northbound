@@ -5,7 +5,7 @@ const VS = `varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1
 /** the drawn picture: ink first, then a little glow, then a plain filmic shoulder so paint stays paint */
 const INKGRADE = `varying vec2 v; uniform sampler2D t,b0,b1; uniform float time,exposure,bloom,hurt,hunted,fade,desat,contrast,aim,warm; uniform vec2 res; uniform vec3 fadeCol;
  ${EDGE}
- void main(){ vec2 q=v-.5; float r2=dot(q,q); vec3 c=texture2D(t,v).rgb*exposure*.62; c=mix(c,vec3(.010,.008,.014),edge()*.93);
+ void main(){ vec2 q=v-.5; float r2=dot(q,q); vec4 c4=texture2D(t,v); vec3 c=c4.rgb*exposure*.62; c=mix(c,vec3(.010,.008,.014),edge()*.93*smoothstep(.72,.9,c4.a));
  c+=(texture2D(b0,v).rgb*.5+texture2D(b1,v).rgb*1.1)*bloom*exposure*.6;
  c=c*(1.+c*.12)/(1.+c*.42); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.14*(1.-hurt*.6));
  c*=mix(.5,1.,smoothstep(.62,.16,r2*(1.15+.3*aim+.4*hunted))); c=mix(c,vec3(l*.6+.06,.0,.01),hurt*smoothstep(.12,.42,r2)*.9);

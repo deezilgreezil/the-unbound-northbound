@@ -1,3 +1,4 @@
+import { INK } from '../render/ink';
 import * as T from 'three';
 import { World } from './world';
 import { PATHS, WATER } from './terrain';
@@ -76,14 +77,15 @@ function smithy(w: World) {
   for (let k = 0; k < 22; k++) {
     const t = k / 21,
       s = 1.85 - 1.2 * Math.pow(t, 0.8);
-    b.slab('brick', -2.95, 1.98 + k * 0.066, 3.25 + t * 0.45, s * 0.95, 0.072, s * 0.74, 0.8, 0.6);
+    b.slab('brick', -2.95, 1.98 + k * 0.066, 3.25 + t * 0.45, s * 0.95, INK ? 0.066 : 0.072, s * 0.74, INK ? 0.947 : 0.8, 0.6, 1.947);
   }
   b.slab('brick', -2.95, 4.9, 3.75, 0.75, 3.4, 0.75, 0.8, 0.9);
   b.slab('brick', -3.75, 1.5, 4.1, 0.3, 1.3, 0.6, 0.8, 0.5);
   b.slab('brick', -2.1, 1.5, 4.2, 0.2, 1.3, 0.4, 0.8, 0.5);
   w.ref.forge = { x: X - 2.75, y: y + 0.95, z: Z + 3.1, sx: X - 1.5, sz: Z + 2.0 };
   w.ref.forgeLight = w.lights.add(X - 2.55, y + 1.35, Z + 2.75, 0xff9448, 19, 13, { flicker: 0.4, prio: 2.5 });
-  w.ref.forgeFire = w.fires.add(X - 2.75, y + 0.86, Z + 3.1, 0.9, 0.55);
+  w.ref.forgeFire = w.fires.add(X - 2.75, y + (INK ? 0.9 : 0.86), Z + 3.1, INK ? 1.05 : 0.9, INK ? 0.95 : 0.55);
+  w.halo(X - 2.75, y + 1.2, Z + 3.1, 1.5, 0.5, w.ref.forgeLight);
   w.burn.push({ x: X - 2.75, y: y + 1.1, z: Z + 3.1, r: 0.4, k: 0.6 });
   w.ref.bellows = w.one('works', 'bellows', X - 3.25, y, Z + 1.05, 0);
   w.col.add({ x: X - 3.25, z: Z + 1.1, hx: 0.42, hz: 0.95, y0: y, y1: y + 0.8, sight: false });
@@ -102,7 +104,25 @@ function smithy(w: World) {
   w.prop('works', 'shackles', X + 3.85, Z - 1.2, { y: y + 1.75, col: false, yaw: Q });
   w.prop('works', 'shackles', X + 3.85, Z - 0.75, { y: y + 1.7, col: false, yaw: Q });
   w.prop('props', 'basket', X + 3.3, Z - 0.35, { y: y + 0.92, col: false });
-  for (let k = 0; k < 5; k++) b.board('iron', 3.9, 1.5, -2.2 + k * 0.16, 0.02, 0.35 + (k % 3) * 0.12, 0.035, { plank: false });
+  if (INK) {
+    // a rack of smith's tools
+    b.board('beam', 3.9, 1.93, -2.05, 0.05, 0.05, 1.5);
+    for (let k = 0; k < 7; k++) {
+      const z = -2.68 + k * 0.21,
+        l = 0.34 + (k % 3) * 0.07,
+        top = 1.9;
+      if (k % 2) {
+        // tongs
+        for (const s of [-1, 1]) {
+          b.board('iron', 3.87, top - l * 0.62, z + s * 0.018, 0.016, l * 0.8, 0.016, { plank: false, rx: s * 0.05 });
+          b.board('iron', 3.87, top - 0.07, z - s * 0.024, 0.02, 0.13, 0.02, { plank: false, rx: -s * 0.32 });
+        }
+      } else {
+        b.board('plankd', 3.87, top - l * 0.55, z, 0.026, l, 0.03, { shade: 1.25 });
+        b.board('iron', 3.87, top - 0.03, z, 0.055, 0.06, 0.13 + (k % 4) * 0.012, { plank: false });
+      }
+    }
+  } else for (let k = 0; k < 5; k++) b.board('iron', 3.9, 1.5, -2.2 + k * 0.16, 0.02, 0.35 + (k % 3) * 0.12, 0.035, { plank: false });
   w.prop('props', 'crate', X + 3.2, Z + 3.6, { y, yaw: 0.2 });
   w.prop('props', 'crate', X + 3.25, Z + 3.55, { y: y + 0.46, yaw: 0.05, s: 0.9 });
   w.prop('props', 'barrel', X + 2.2, Z + 4.0, { y, col: 'cyl' });

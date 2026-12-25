@@ -1,3 +1,4 @@
+import { INK, inkify } from '../render/ink';
 import * as T from 'three';
 import { Builder, type Opening } from './builder';
 import { Collision, type Col } from './collision';
@@ -241,12 +242,72 @@ export class World {
   }
   lamp(x: number, y: number, z: number, power = 7, range = 8, name = 'lantern') {
     const m = this.one('props', name, x, y, z, 0, name === 'lantern' ? 0.8 : 0.6);
+    if (INK && name === 'lantern') return this.drawnLamp(m, x, y, z, power, range);
     const g = new T.Mesh(new T.SphereGeometry(0.026, 8, 6), this.mats.glow);
     g.scale.y = 1.6;
     g.position.y = name === 'lantern' ? 0.17 : 0.42;
     m.add(g);
     return { m, s: this.lights.add(x, y + 0.25, z, 0xffa04d, power, range, { flicker: 0.12 }) };
   }
+  /** a six-sided tin lantern, all flat panes and dark frame, with the glow drawn round it */
+  private drawnLamp(m: T.Mesh, x: number, y: number, z: number, power: number, range: number) {
+    m.geometry = new T.BufferGeometry();
+    m.scale.setScalar(1);
+    const tin = inkify(new T.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.7 }), 'prop');
+    const add = (g: T.BufferGeometry, mt: T.Material, yy: number, ry = 0) => {
+      const q = new T.Mesh(g, mt);
+      q.position.y = yy;
+      q.rotation.y = ry;
+      m.add(q);
+      return q;
+    };
+    const R = 0.078;
+    add(new T.CylinderGeometry(R * 0.88, R * 0.88, 0.2, 6, 1, true), new T.MeshBasicMaterial({ color: new T.Color(1.9, 0.82, 0.2) }), 0.15);
+    const fl = add(new T.SphereGeometry(0.03, 8, 6), new T.MeshBasicMaterial({ color: new T.Color(5, 3.6, 1.6), depthTest: true }), 0.14);
+    fl.scale.set(1, 1.9, 1);
+    fl.renderOrder = 1;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const p = add(new T.BoxGeometry(0.014, 0.21, 0.014), tin, 0.15, a);
+      p.position.x = Math.sin(a) * R;
+      p.position.z = Math.cos(a) * R;
+    }
+    add(new T.CylinderGeometry(R * 1.12, R * 1.2, 0.022, 6), tin, 0.045);
+    add(new T.CylinderGeometry(R * 1.2, R * 1.12, 0.02, 6), tin, 0.255);
+    add(new T.CylinderGeometry(0.026, R * 1.15, 0.07, 6), tin, 0.3);
+    add(new T.CylinderGeometry(0.03, 0.022, 0.03, 6), tin, 0.348);
+    const ring = add(new T.TorusGeometry(0.036, 0.005, 5, 14), tin, 0.39);
+    void ring;
+    m.children.forEach((q: any) => q.material === tin && (q.castShadow = false));
+    const s = this.lights.add(x, y + 0.2, z, 0xffa04d, power, range, { flicker: 0.12 });
+    this.halo(x, y + 0.15, z, 0.95, 0.5, s);
+    return { m, s };
+  }
+  private haloT = 0;
+  halos: { m: T.Sprite; s: { on: boolean; power: number } | null; k: number; p: number }[] = [];
+  /** a soft round of light painted in the air about a flame */
+  halo(x: number, y: number, z: number, r: number, k: number, s: { on: boolean; power: number } | null = null) {
+    if (!INK) return;
+    if (!World.haloTex) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d')!,
+        q = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      for (const [a, v] of [[0, 1], [0.12, 0.72], [0.3, 0.34], [0.55, 0.12], [0.8, 0.03], [1, 0]]) q.addColorStop(a, `rgba(255,255,255,${v})`);
+      g.fillStyle = q;
+      g.fillRect(0, 0, 128, 128);
+      World.haloTex = new T.CanvasTexture(c);
+    }
+    const m = new T.Sprite(
+      new T.SpriteMaterial({ map: World.haloTex, color: new T.Color(1.0, 0.5, 0.16), blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: k, fog: false }),
+    );
+    m.position.set(x, y, z);
+    m.scale.setScalar(r * 2);
+    m.renderOrder = 5;
+    this.group.add(m);
+    this.halos.push({ m, s, k, p: s ? s.power : 1 });
+  }
+  private static haloTex: T.Texture | null = null;
   bigFire(x: number, y: number, z: number, w: number, h: number, power: number, range: number) {
     const fs = [
       this.fires.add(x, y, z, w, h),
@@ -299,6 +360,11 @@ export class World {
         d.g.rotation.y = d.yaw + d.a;
       }
     for (const f of this.movers) f(dt);
+    for (const h of this.halos) {
+      h.m.visible = !h.s || h.s.on;
+      if (h.s) h.m.material.opacity = h.k * Math.min(1.3, h.s.power / h.p) * (0.93 + 0.07 * Math.sin(this.haloT * 9 + h.k * 7) * Math.sin(this.haloT * 5.3));
+    }
+    this.haloT += dt;
     this.plants.update(cam.x, cam.z, this.view);
     for (const f of this.far) f.m.visible = Math.hypot(f.c.x - cam.x, f.c.z - cam.z) - f.r < 74;
     for (const m of this.terr.children as T.Mesh[]) {

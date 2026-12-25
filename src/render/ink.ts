@@ -23,6 +23,17 @@ export function inkify<M extends T.Material>(m: M, kind: Kind = 'env'): M {
     was.call(m, s, r);
     Object.assign(s.uniforms, inkU);
     let f = s.fragmentShader;
+    if (kind === 'env' && std) {
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec4 ed; varying vec4 vEd; varying vec3 vIp;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvEd=ed; vIp=(modelMatrix*vec4(transformed,1.)).xyz;');
+      f = f.replace(
+        '#include <common>',
+        `#include <common>
+varying vec4 vEd; varying vec3 vIp; float iH(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float iN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(iH(i),iH(i+vec2(1,0)),f.x),mix(iH(i+vec2(0,1)),iH(i+vec2(1,1)),f.x),f.y);}
+float iEdge(){ if(vEd.z<=0.) return 0.; vec2 q=vEd.zw-abs(vEd.xy); vec2 fw=max(fwidth(vEd.xy),vec2(1e-5)); vec2 w=vec2(.0022)+fw*.55; vec2 k=1.-smoothstep(w,w+fw,q); k*=clamp(vEd.zw*2./(fw*5.),0.,1.)*mix(vec2(1.),vec2(.55),smoothstep(vec2(.006),vec2(.03),fw)); return max(k.x,k.y); }`,
+      );
+    }
     f = f.replace('#include <common>', '#include <common>\nuniform float inkK,inkRim; uniform vec3 inkSh; vec3 iOn=vec3(0.),iAll=vec3(0.),iRim=vec3(0.),iSp=vec3(0.);');
     if (std)
       f = f.replace(
@@ -30,9 +41,9 @@ export function inkify<M extends T.Material>(m: M, kind: Kind = 'env'): M {
         `#include <lights_physical_pars_fragment>
 void RE_Direct_Ink(const in IncidentLight L,const in vec3 gP,const in vec3 gN,const in vec3 gV,const in vec3 gC,const in PhysicalMaterial mt,inout ReflectedLight rl){
  float n=dot(gN,L.direction); float w=clamp(fwidth(n)*.9,.004,.05);
- float k=smoothstep(${fig ? '.10' : '.02'}-w,${fig ? '.10' : '.02'}+w,n);
+ float k=smoothstep(${fig ? '.17' : '.02'}-w,${fig ? '.17' : '.02'}+w,n);
  iOn+=L.color*k${fig ? '' : '*(.55+.45*smoothstep(.42-w,.42+w,n))'}; iAll+=L.color;
- float nv=saturate(dot(gN,gV)); iRim+=L.color*k*smoothstep(.60,.64,1.-nv)*smoothstep(.25,-.45,dot(L.direction,gV));
+ float nv=saturate(dot(gN,gV)); iRim+=L.color*smoothstep(.24,.30,n)*smoothstep(.60,.64,1.-nv)*smoothstep(.25,-.45,dot(L.direction,gV));
  vec3 h=normalize(L.direction+gV); float sp=pow(saturate(dot(gN,h)),mix(90.,8.,mt.roughness)); iSp+=L.color*k*smoothstep(.45,.5,sp);
  rl.directDiffuse+=saturate(n)*L.color*BRDF_Lambert(mt.diffuseColor);
 }
@@ -44,20 +55,21 @@ void RE_Direct_Ink(const in IncidentLight L,const in vec3 gP,const in vec3 gN,co
       ? `{ ${base} float a=dot(iAll,${LUM}),am=dot(iAm,${LUM}),on=dot(iOn,${LUM});
  float E=(a*.32+am*1.)*inkK; float lev=E/(E+1.1); lev=mix(lev,1.,.12);
  float lit=smoothstep(.40,.44,on/max(a,1e-4))*smoothstep(.02,.10,a/(a+am*2.));
- vec3 hue=iAll/max(max(iAll.r,max(iAll.g,iAll.b)),1e-4); hue=mix(vec3(1.),hue,.62); hue/=max(dot(hue,${LUM}),.35);
- vec3 L1=iB*hue*(.16+1.25*lev), S1=iB*inkSh*(.07+.92*lev);
+ vec3 hue=iAll/max(max(iAll.r,max(iAll.g,iAll.b)),1e-4); hue=mix(vec3(1.),hue,.36)*vec3(.97,1.03,1.08); hue/=max(dot(hue,${LUM}),.35);
+ vec3 L1=iB*hue*(.14+1.12*lev), S1=iB*inkSh*(.07+.92*lev);
  outgoingLight=mix(S1,L1,lit);
  ${kind === 'eye' ? 'outgoingLight=iB*mix(vec3(1.),hue,.4)*(.3+.95*lev);' : ''}
- outgoingLight+=min(iRim*inkRim*.30,vec3(1.1))*(.25+iB*2.2)*${kind === 'hair' ? '.8' : '1.'};
+ outgoingLight+=min(iRim*inkRim*.26,vec3(.9))*(.02+iB*1.8)*${kind === 'hair' ? '.0' : '1.'};
  ${kind === 'hair' ? '' : 'outgoingLight+=min(iSp*.10,vec3(.5))*max(0.,.8-roughnessFactor)*(.2+iB);'}
  outgoingLight+=totalEmissiveRadiance; }`
       : `{ ${base} iAm*=.34; vec3 tot=reflectedLight.directDiffuse/iB+iAm; ${std ? 'tot=mix(tot,iOn*.3183+iAm,.6);' : ''}
- float l=max(tot.r,max(tot.g,tot.b))*inkK*.5; float wob=(dot(iB,${LUM})-.12)*1.2; float x=log2(max(l,1e-3))*.72+wob+.18; float fr=fract(x),w=clamp(fwidth(x)*.8,.01,.2);
+ float l=max(tot.r,max(tot.g,tot.b))*inkK*.5; float wob=${std && kind === 'env' ? '(iN(vIp.xz*.9+vIp.y*1.1)-.5)*.02' : '0.'}; float x=log2(max(l,1e-3))*.72+wob+.18; float fr=fract(x),w=clamp(fwidth(x)*.8,.01,.2);
  float q=floor(x)+smoothstep(.5-w,.5+w,fr); q=(q-wob*.35-.18)/.72; float l2=exp2(q); l2=pow(l2,1.75)*1.0;
- float br=smoothstep(.05,1.0,l2); vec3 hue=tot/max(max(tot.r,max(tot.g,tot.b)),1e-4); hue=mix(inkSh*vec3(1.15,1.45,2.0),mix(vec3(1.),hue,.86)*1.08,.12+.88*br);
- float g0=dot(iB,vec3(.3,.55,.15)); iB=mix(vec3(g0),iB,.62+.30*br); outgoingLight=iB*hue*(min(l2,3.6)*1.12+.04); ${std ? 'outgoingLight+=min(iSp*.05,vec3(.35))*(1.-roughnessFactor)*(.1+iB);' : ''}
+ float br=smoothstep(.05,1.0,l2); vec3 hue=tot/max(max(tot.r,max(tot.g,tot.b)),1e-4); hue=mix(inkSh*vec3(1.15,1.45,2.0),mix(vec3(1.),hue,.70)*vec3(.98,1.19,1.0),.12+.88*br);
+ float g0=dot(iB,vec3(.3,.55,.15)); iB=mix(vec3(g0),iB,.58+.27*br); outgoingLight=iB*hue*(min(l2,3.6)*1.12+.04); ${std ? 'outgoingLight+=min(iSp*.05,vec3(.35))*(1.-roughnessFactor)*(.1+iB);' : ''}
+ ${std && kind === 'env' ? 'outgoingLight=mix(outgoingLight,vec3(.010,.007,.010),iEdge()*.94);' : ''}
  outgoingLight+=totalEmissiveRadiance; }`;
-    f = f.replace('#include <opaque_fragment>', fin + '\n#include <opaque_fragment>');
+    f = f.replace('#include <opaque_fragment>', fin + '\n#include <opaque_fragment>' + (fig ? '\ngl_FragColor.a=.5;' : ''));
     s.fragmentShader = f;
   };
   m.customProgramCacheKey = () => 'ink' + kind + key();
@@ -77,8 +89,8 @@ function hullMat(skin: boolean) {
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=hn;')
         .replace(
           '#include <project_vertex>',
-          `#include <project_vertex>\n{ vec3 q=${skin ? 'transformedNormal' : 'normalMatrix*hn'}; vec2 d=(projectionMatrix*vec4(q,0.)).xy; d/=max(length(d),1e-5); float wv=.75+.5*sin(position.y*23.+position.x*31.);
- gl_Position.xy+=d*hPx*2.*wv*clamp(3.4/gl_Position.w,.35,2.1)*2./hRes*gl_Position.w; gl_Position.z+=.0006*gl_Position.w; }`,
+          `#include <project_vertex>\n{ vec3 q=${skin ? '-transformedNormal' : 'normalMatrix*hn'}; vec2 d=(projectionMatrix*vec4(q,0.)).xy; d/=max(length(d),1e-5); float wv=.92+.16*sin(position.y*23.+position.x*31.);
+ gl_Position.xy+=d*hPx*3.9*wv*clamp(1.9/gl_Position.w,.34,1.)*2./hRes*gl_Position.w; gl_Position.z+=.0006*gl_Position.w; }`,
         );
       if (skin && !s.vertexShader.includes('skinnormal_vertex')) console.warn('hull: no skin normals');
     };

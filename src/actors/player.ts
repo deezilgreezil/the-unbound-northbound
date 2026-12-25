@@ -2,6 +2,7 @@ import * as T from 'three';
 import { G, later } from '../game/ctx';
 import { Character } from './character';
 import { UP, spineTwist } from './pose';
+import { INK } from '../render/ink';
 import { WEAPONS, type Weapon } from '../game/items';
 import { sound } from '../audio/audio';
 import { bus } from '../core/events';
@@ -37,6 +38,49 @@ export const slowTime = (t: number, k: number) => {
 const v1 = new T.Vector3(),
   v2 = new T.Vector3();
 /** Isaiah Freeman: movement, gunplay, hammer work, wounds. */
+/** For the drawn look: a smith's hammer with a head heavy enough to read as a shape. Same grip and reach as the painted one. */
+function drawnHammer() {
+  const part = (pts: [number, number][], d: number, bevel: number) => {
+    const s = new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y)));
+    const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1 });
+    g.translate(0, 0, -d / 2);
+    return g;
+  };
+  const head = part(
+    [
+      [-0.068, 0.142],
+      [-0.03, 0.148],
+      [0.03, 0.148],
+      [0.036, 0.142],
+      [0.072, 0.142],
+      [0.072, 0.206],
+      [0.036, 0.206],
+      [0.03, 0.2],
+      [-0.03, 0.2],
+      [-0.068, 0.206],
+    ],
+    0.046,
+    0.008,
+  );
+  const haft = part(
+    [
+      [-0.013, -0.17],
+      [0.013, -0.17],
+      [0.01, 0.0],
+      [0.012, 0.225],
+      [-0.012, 0.225],
+      [-0.01, 0.0],
+    ],
+    0.014,
+    0.005,
+  );
+  const m = new T.Mesh(haft, new T.MeshStandardMaterial({ color: 0x4f3b2c, roughness: 0.8 }));
+  const h = new T.Mesh(head, new T.MeshStandardMaterial({ color: 0x5a6272, roughness: 0.6 }));
+  h.castShadow = true;
+  m.add(h);
+  return m;
+}
+
 export class Player {
   ch: Character;
   pos = new T.Vector3();
@@ -116,7 +160,7 @@ export class Player {
     this.ch = new Character('isaiah', G.scene, 1);
     for (const [id, w] of Object.entries(WEAPONS)) {
       const a = (G.world.at as any)[w.model[0]];
-      const m = new T.Mesh(a.geo[w.model[1]], a.mat);
+      const m: T.Mesh<any, any> = INK && id === 'hammer' ? drawnHammer() : new T.Mesh(a.geo[w.model[1]], a.mat);
       m.castShadow = true;
       m.visible = false;
       this.ch.hold(m, w.grip);

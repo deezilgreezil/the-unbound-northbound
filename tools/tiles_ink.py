@@ -26,7 +26,7 @@ def paint(src,dst,r=5,levels=5,sat=1.25,ink=.085,sig=9,mode='wrap',minpx=60,gain
     if os.path.basename(dst)=='props_d.webp': n=c.shape[0]//4; z_=c[2*n:3*n,n:2*n]; z_[...]=(z_@LUM)[...,None]*np.array((1.02,.70,.47))*.72 # the stool: brown wood, not pink
     Image.fromarray((np.clip(c,0,1)*255).astype(np.uint8)).save(dst,quality=q,method=5); return os.path.basename(dst),round(d.mean(),3)
 T=dict(planks=dict(ink=.06,levels=4,r=9),plankd=dict(ink=.045,levels=4,r=9),floor=dict(ink=.06,levels=4),siding=dict(ink=.06,levels=4,r=8),beam=dict(ink=.05,levels=4),brick=dict(ink=.07,levels=4,sat=1.4),bark=dict(ink=.09,r=6),pine=dict(ink=.07,r=6),iron=dict(ink=.06,levels=3),ash=dict(ink=.07,levels=4),burlap=dict(ink=.12,r=9,levels=3),leaf=dict(r=7,ink=.13,levels=4),mud=dict(r=8,ink=.10,levels=3),soil=dict(r=8,ink=.09,levels=3),grass=dict(r=7,ink=.14,levels=4))
-A=dict(props=dict(r=3,ink=.13,minpx=30),tools=dict(r=3,ink=.13,minpx=30),guns=dict(r=3,ink=.12,minpx=30),works=dict(r=3,ink=.12,minpx=30))
+A=dict(props=dict(r=9,levels=3,ink=.20,minpx=90,sat=1.15,contrast=.8),tools=dict(r=9,levels=3,ink=.20,minpx=90,sat=1.1,contrast=.8),guns=dict(r=7,levels=3,ink=.16,minpx=60),works=dict(r=8,levels=3,ink=.18,minpx=80,contrast=.8))
 def job(x): n,kw,at=x; return paint(f'{G}{n}_d.webp' if at else f'{G}t_{n}_d.webp',f'{O}{n}_d.webp' if at else f'{O}t_{n}_d.webp',mode='nearest' if at else 'wrap',**kw)
 if __name__=='__main__':
     J=[(n,k,False) for n,k in T.items()]+[(n,k,True) for n,k in A.items()]

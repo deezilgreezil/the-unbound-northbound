@@ -1,4 +1,6 @@
+import * as T from 'three';
 import { DEMO } from '../core/demo';
+import { INK } from '../render/ink';
 import { G, later } from './ctx';
 import { bus } from '../core/events';
 import { sound } from '../audio/audio';
@@ -30,6 +32,31 @@ const pose = (clip: string, o: any = {}) => {
   G.player.vel.set(0, 0, 0);
   G.player.ch.an.set('both', clip, { loop: false, fade: 7, restart: true, ...o });
 };
+/** The bar he is working: tongs' end in his hand, the other end hot from the fire. It cools as the scene goes on. */
+function hotIron(ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
+  G.scene.getObjectByName('hotIron')?.removeFromParent();
+  const g = new T.Group();
+  g.name = 'hotIron';
+  const len = Math.hypot(bx - ax, by - ay, bz - az);
+  const hot = new T.MeshBasicMaterial({ color: new T.Color(3.4, 1.5, 0.35) });
+  const cold = new T.MeshStandardMaterial({ color: 0x2a2830, roughness: 0.6 });
+  const part = (l: number, at: number, w: number, m: T.Material) => {
+    const o = new T.Mesh(new T.BoxGeometry(w, w * 0.6, l), m);
+    o.position.z = at;
+    g.add(o);
+  };
+  part(len * 0.62, len * 0.31, 0.022, cold);
+  part(len * 0.36, len * 0.8, 0.03, hot);
+  g.position.set(ax, ay, az);
+  g.lookAt(bx, by, bz);
+  const t0 = performance.now();
+  g.children[1].onBeforeRender = () => {
+    const k = Math.min(1, (performance.now() - t0) / 60000);
+    hot.color.setRGB(2.4 - 2.1 * k, 0.55 - 0.48 * k, 0.07);
+  };
+  G.scene.add(g);
+}
+
 export function* opening(ch: Chapter): Scene {
   const p = G.player,
     W = G.world,
@@ -46,6 +73,7 @@ export function* opening(ch: Chapter): Scene {
   jos.mode = 'act';
   R.smithLamp.s.on = true;
   G.stage.rain.u.amount.value = 1;
+  if (INK) hotIron(-14.33, y + 1.1, 113.27, -14.82, R.anvil.y + 0.03, 113.72);
   const strike = (v = 1) => {
     sound.play('anvil', { x: R.anvil.x, y: y + 0.9, z: R.anvil.z, v, wet: 0.3 });
     G.stage.fx.sparks(R.anvil.x, R.anvil.y + 0.14, R.anvil.z, 22, 0, 0.6, -0.2, 1.2);
@@ -61,7 +89,7 @@ export function* opening(ch: Chapter): Scene {
   yield 1.22;
   // forge light finds his face
   fade(1, 2.2);
-  G.cine.shot([-15.75, y + 1.28, 114.7, -14.62, y + 1.5, 113.0, 30], [-15.35, y + 1.42, 114.35, -14.6, y + 1.55, 113.0, 28], 6.5);
+  G.cine.shot([-15.5, y + 1.3, 114.85, -14.72, y + 1.37, 113.2, 45], [-15.4, y + 1.34, 114.74, -14.7, y + 1.39, 113.2, 44], 6.5);
   p.ch.an.set('both', 'forge', { loop: true, rate: 0.9, restart: true });
   for (let i = 0; i < 4; i++) {
     yield 0.222;

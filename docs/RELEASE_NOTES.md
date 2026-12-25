@@ -1,6 +1,12 @@
 # Release notes
 
 
+## Look test 2 (forge scene, drawn look)
+
+Redrawn toward the art direction picture: flat clean faces with strong brows and shaped beards, crisp hair, thick outer lines and thin inner lines, one clean shadow tone, warm lamp light against blue shadow, drawn planks and level brick courses. Isaiah has a buckled leather apron, gloves and a tied blue neckerchief. The opening shot now shows the raised hammer and the hot iron on the anvil. Cobb is redrawn to match.
+
+Known gaps: hands and folds are simpler than a painted still, and nothing here has been measured on a real phone.
+
 ## Look test: the forge scene, drawn
 
 - The opening forge scene in an inked, cel-shaded look. Add `?look=ink` to try it, or `?scene=forge&look=ink` for the scene alone. The game keeps its first look by default.

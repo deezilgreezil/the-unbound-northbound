@@ -9,6 +9,8 @@ class Buf {
   u: number[] = [];
   c: number[] = [];
   i: number[] = [];
+  /** for the drawn look: where each corner sits on its own face, and how big that face is */
+  e: number[] = [];
 }
 export interface Opening {
   a: number;
@@ -53,7 +55,7 @@ export class Builder {
     if (!b) this.bufs.set(k, (b = new Buf()));
     return b;
   }
-  quad(b: Buf, P: number[][], N: number[], U: number[][], shade: number[]) {
+  quad(b: Buf, P: number[][], N: number[], U: number[][], shade: number[], E?: number[][]) {
     const o = b.p.length / 3;
     for (let k = 0; k < 4; k++) {
       this.v.set(P[k][0], P[k][1], P[k][2]).applyMatrix4(this.m);
@@ -61,6 +63,7 @@ export class Builder {
       this.nn.set(N[0], N[1], N[2]).transformDirection(this.m);
       b.n.push(this.nn.x, this.nn.y, this.nn.z);
       b.u.push(U[k][0], U[k][1]);
+      if (INK) E ? b.e.push(...E[k]) : b.e.push(0, 0, 0, 0);
       const s = shade[k] * this.tint;
       b.c.push(s * (1 + this.warm), s, s * (1 - this.warm));
     }
@@ -75,7 +78,7 @@ export class Builder {
     sx: number,
     sy: number,
     sz: number,
-    o: { rx?: number; ry?: number; rz?: number; plank?: boolean; shade?: number; uv?: number; skip?: string } = {},
+    o: { v0?: number; rx?: number; ry?: number; rz?: number; plank?: boolean; shade?: number; uv?: number; skip?: string } = {},
   ) {
     const wp = this.world(cx, cy, cz);
     const b = this.buf(mat, wp.z, wp.x);
@@ -96,6 +99,7 @@ export class Builder {
         N[ax] = s;
         const P: number[][] = [],
           U: number[][] = [],
+          E: number[][] = [],
           S: number[] = [];
         const cs =
           s > 0
@@ -132,19 +136,24 @@ export class Builder {
               ax === L ? k / 8 + 0.03 + (across + 0.5) * 0.06 : (k + 0.06 + 0.88 * clamp((across + w) / (2 * w || 1))) / 8,
               along * sc + off,
             ]);
-          else U.push([across * sc + off, along * sc + off * 0.7]);
+          else if (INK && mat === 'brick') {
+            // courses lie level on every face
+            const f = ax === 1 ? [p[0] + cx, p[2] + cz] : [ax === 0 ? p[2] + cz : p[0] + cx, p[1] + cy - (o.v0 ?? 0)];
+            U.push([f[0] * sc + (ax === 0 ? 0.31 : 0), f[1] * sc]);
+          } else U.push([across * sc + off, along * sc + off * 0.7]);
+          if (INK) E.push([p[a], p[c], h[a], h[c]]);
           e.set(p[0], p[1], p[2]).applyQuaternion(q);
           const y = e.y + cy - this.aoY;
           S.push(base * lerp(0.55, 1, clamp(y / 0.7 + 0.15)));
           P.push([e.x + cx, e.y + cy, e.z + cz]);
         }
         e.set(N[0], N[1], N[2]).applyQuaternion(q);
-        this.quad(b, P, [e.x, e.y, e.z], U, S);
+        this.quad(b, P, [e.x, e.y, e.z], U, S, INK ? E : undefined);
       }
   }
   /** plain textured slab with world-scaled uvs (brick, earth, tin) */
-  slab(mat: string, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, uv = 0.5, shade = 1) {
-    this.board(mat, cx, cy, cz, sx, sy, sz, { plank: false, uv, shade });
+  slab(mat: string, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, uv = 0.5, shade = 1, v0 = 0) {
+    this.board(mat, cx, cy, cz, sx, sy, sz, { plank: false, uv, shade, v0 });
   }
   solid(cx: number, cz: number, sx: number, sz: number, y0: number, y1: number, o: any = {}) {
     const w = this.world(cx, 0, cz);
@@ -401,6 +410,7 @@ export class Builder {
       const cc = new Uint8Array(b.c.length);
       for (let i = 0; i < cc.length; i++) cc[i] = clamp(b.c[i] * 0.82) * 255;
       geo.setAttribute('color', new T.BufferAttribute(cc, 3, true));
+      if (INK && b.e.length) geo.setAttribute('ed', new T.Float32BufferAttribute(b.e, 4));
       geo.setIndex(b.i);
       geo.computeBoundingSphere();
       const name = k.split('|')[0];
