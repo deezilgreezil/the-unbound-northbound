@@ -1,3 +1,4 @@
+import { DEMO } from '../core/demo';
 import * as T from 'three';
 import { G, clearLater, later, newStats } from './ctx';
 import { bus } from '../core/events';
@@ -239,6 +240,21 @@ export class Chapter {
     this.build('open');
     this.stage = 'open';
     G.cine.play(scenes.opening(this), () => this.to('fight'));
+  }
+  /** the forge scene from the moment before Cobb comes through the door */
+  toCobb() {
+    this.stage = 'fight';
+    this.flags = { josCam: 1 };
+    this.dead = new Set(['josiah']);
+    G.player.hp = 100;
+    G.player.stam = 100;
+    G.player.bleeding = false;
+    G.player.pos.x = -14.3;
+    G.player.pos.z = 111;
+    G.inv.load(freshInv());
+    const s = this.snapshot();
+    this.last = s;
+    this.load(s);
   }
   private reset() {
     clearLater();
@@ -1008,6 +1024,7 @@ export class Chapter {
     }
   }
   private people(at: Stage) {
+    if (DEMO) return;
     const n = ORDER.indexOf(at),
       F = this.flags,
       R = G.world.ref;

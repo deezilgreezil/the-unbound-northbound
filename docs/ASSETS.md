@@ -79,3 +79,7 @@ Lantern_01, Rockingchair_01, WoodenChair_01, WoodenTable_02, bark_debris_01, bra
 - [zombie-noises-and-moans](https://opengameart.org/content/zombie-noises-and-moans): fastzombie1.ogg, zombienoise2.ogg
 - [zombie-pain](https://opengameart.org/content/zombie-pain): zombie_pain.wav
 - [zombies-sound-pack](https://opengameart.org/content/zombies-sound-pack): zombie-1.wav, zombie-13.wav, zombie-17.wav, zombie-4.wav, zombie-6.wav, zombie-8.wav
+
+## The drawn look (forge scene, look test)
+
+Isaiah, Josiah and Cobb were redrawn for it: new hair, eyes, brows, noses, mouths, beards, shadow shapes and cloth folds, drawn by `tools/ink.py` and the `c_*_ink.py` scripts onto the same base bodies. The room's surfaces are the CC0 photographs listed above, painted over in flat strokes with inked gaps by `tools/tiles_ink.py`. The ink lines, cel shading, fire and sky are the game's own shaders. No artwork, character or design was taken from any show.

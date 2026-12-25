@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { Rng, dist2, distPath, fbm2, smooth } from '../core/math';
 import { shared } from '../render/materials';
+import { inkify } from '../render/ink';
 import type { Collision } from './collision';
 import { CREEK, DITCH, PATHS, WATER, splat } from './terrain';
 type Rect = [number, number, number, number];
@@ -26,6 +27,7 @@ export function cardMat(tex: T.Texture, push: boolean) {
       .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n diffuseColor.rgb*=1.75;');
   };
   m.customProgramCacheKey = () => 'card' + push;
+  inkify(m);
   return m;
 }
 class G {

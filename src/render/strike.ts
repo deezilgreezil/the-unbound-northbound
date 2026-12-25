@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { FOG_FADE } from './fog';
+import { INK } from './ink';
 /** The marks a fight leaves in the air: the arc of a swung weapon, the glint that warns of a blow, and a length of chain. */
 const N = 18;
 export class Trail {
@@ -22,7 +23,7 @@ export class Trail {
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
-      uniforms: { c: { value: new T.Color(0.62, 0.6, 0.55) }, ink: { value: 0 } },
+      uniforms: { c: { value: new T.Color(0.62, 0.6, 0.55) }, ink: { value: INK ? 1 : 0 } },
       vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader:
         'varying vec2 u; uniform vec3 c; uniform float ink; void main(){ float a=u.x*u.x*smoothstep(0.,.75,u.y); if(ink>.5){ float s=step(.42,u.x*(.55+.6*u.y)+.10*sin(u.y*31.)); gl_FragColor=vec4(c*(1.+.6*step(.86,u.y)),s*.92); } else gl_FragColor=vec4(c,a*.42); if(gl_FragColor.a<.01) discard; }',

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { FOG_FADE } from './fog';
 import { shared } from './materials';
+import { INK } from './ink';
 import { Rng, clamp } from '../core/math';
 const rng = new Rng(5);
 /** soft sprite sheet drawn at load: smoke, spark, droplet, flake, ring, blood */
@@ -142,7 +143,7 @@ class Layer {
       depthWrite: false,
       blending: add ? T.AdditiveBlending : T.NormalBlending,
       vertexShader: `attribute vec4 ia,ib,ic; varying vec2 u; varying vec4 c; varying vec3 rel; void main(){ float tx=floor(ic.x); float s=sin(ic.y),k=cos(ic.y); vec2 q=position.xy; vec4 v=viewMatrix*vec4(ia.xyz,1.); vec2 o=vec2(q.x*k-q.y*s,q.x*s+q.y*k); if(ic.z>0.){ vec2 d=vec2(ic.w,ic.z); o=vec2(-d.y,d.x)*q.x*.25/length(d)+d*q.y; } v.xy+=o*(ia.w<.03?min(ia.w,-v.z*.0055):ia.w); rel=v.xyz; gl_Position=projectionMatrix*v; u=(vec2(mod(tx,4.),floor(tx/4.))+position.xy*.5+.5)*vec2(.25,.5); c=ib; }`,
-      fragmentShader: `uniform sampler2D t; uniform vec3 amb; uniform float fogDensity; varying vec2 u; varying vec4 c; varying vec3 rel; ${FOG_FADE} void main(){ float a=texture2D(t,u).a*c.a*ubFade(rel,fogDensity)*smoothstep(${add ? '.6,1.9' : '.15,.6'},-rel.z); if(a<.004) discard; gl_FragColor=vec4(c.rgb*amb,a); }`,
+      fragmentShader: `uniform sampler2D t; uniform vec3 amb; uniform float fogDensity; varying vec2 u; varying vec4 c; varying vec3 rel; ${FOG_FADE} void main(){ float ta=texture2D(t,u).a; ${INK && !add ? 'ta=smoothstep(.36,.42,ta)*.8;' : ''} float a=ta*c.a*ubFade(rel,fogDensity)*smoothstep(${add ? '.6,1.9' : '.15,.6'},-rel.z); if(a<.004) discard; gl_FragColor=vec4(c.rgb*amb,a); }`,
     });
     this.mesh = new T.Mesh(g, m) as any;
     this.mesh.frustumCulled = false;
@@ -478,7 +479,7 @@ export class Decals {
       polygonOffsetFactor: -4,
       polygonOffsetUnits: -4,
       vertexShader: `attribute vec4 ic; varying vec2 u; varying vec4 c; varying vec3 rel; void main(){ float k=floor(ic.w); u=(vec2(mod(k,4.),floor(k/4.))+uv)*vec2(.25,.5); c=vec4(ic.rgb,fract(ic.w)); vec4 v=viewMatrix*instanceMatrix*vec4(position,1.); rel=v.xyz; gl_Position=projectionMatrix*v; }`,
-      fragmentShader: `uniform sampler2D t; varying vec2 u; varying vec4 c; varying vec3 rel; void main(){ float a=texture2D(t,u).a*c.a*exp(-length(rel)*.05); if(a<.01)discard; gl_FragColor=vec4(c.rgb,a); }`,
+      fragmentShader: `uniform sampler2D t; varying vec2 u; varying vec4 c; varying vec3 rel; void main(){ float ta=texture2D(t,u).a; ${INK ? 'ta=smoothstep(.36,.42,ta)*.8;' : ''} float a=ta*c.a*exp(-length(rel)*.05); if(a<.01)discard; gl_FragColor=vec4(c.rgb,a); }`,
     });
     this.mesh = new T.InstancedMesh(g, mat, this.n);
     this.mesh.frustumCulled = false;
@@ -582,10 +583,10 @@ export class Fires {
       uniforms: { time: shared.time, seed: { value: 0 }, k: { value: 1 }, fogDensity: { value: 0.02 } },
       transparent: true,
       depthWrite: false,
-      blending: T.AdditiveBlending,
+      blending: INK ? T.NormalBlending : T.AdditiveBlending,
       side: T.DoubleSide,
       vertexShader: `varying vec2 u; varying vec3 rel; varying float sd; void main(){ u=uv; vec4 c=modelMatrix*vec4(0.,0.,0.,1.); sd=c.x*3.1+c.z*1.7; vec3 s=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),1.); vec3 r=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0])); vec4 v=viewMatrix*vec4(c.xyz+r*position.x*s.x+vec3(0.,position.y*s.y,0.),1.); rel=v.xyz; gl_Position=projectionMatrix*v; }`,
-      fragmentShader: `varying vec2 u; varying vec3 rel; varying float sd; uniform float time,k,fogDensity; ${FOG_FADE} float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} void main(){ vec2 p=u; p.x-=.5; float t=time*1.7+sd; p.x+=(n(vec2(p.y*3.-t*1.6,sd))-.5)*.34*p.y; float w=.42*(1.-p.y)*(1.-pow(1.-min(1.,p.y*5.),3.)*.5); float ns=n(vec2(p.x*7.+sd,p.y*4.5-t*2.6))*.6+n(vec2(p.x*15.,p.y*9.-t*4.))*.4; float f=smoothstep(0.,.32,w-abs(p.x)+(ns-.55)*.42*(.35+p.y)); f*=smoothstep(1.,.45,p.y+ns*.25); vec3 c=mix(vec3(2.6,.42,.03),vec3(6.,3.6,1.15),smoothstep(.25,1.,f*(1.25-p.y))); gl_FragColor=vec4(c*f*k*ubFade(rel,fogDensity),1.); }`,
+      fragmentShader: `varying vec2 u; varying vec3 rel; varying float sd; uniform float time,k,fogDensity; ${FOG_FADE} float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} void main(){ vec2 p=u; p.x-=.5; float t=time*1.7+sd; p.x+=(n(vec2(p.y*3.-t*1.6,sd))-.5)*.34*p.y; float w=.42*(1.-p.y)*(1.-pow(1.-min(1.,p.y*5.),3.)*.5); float ns=n(vec2(p.x*7.+sd,p.y*4.5-t*2.6))*.6+n(vec2(p.x*15.,p.y*9.-t*4.))*.4; float f=smoothstep(0.,.32,w-abs(p.x)+(ns-.55)*.42*(.35+p.y)); f*=smoothstep(1.,.45,p.y+ns*.25); vec3 c=mix(vec3(2.6,.42,.03),vec3(6.,3.6,1.15),smoothstep(.25,1.,f*(1.25-p.y))); ${INK ? 'float e=max(fwidth(f),.03); float o=smoothstep(.16-e,.16+e,f); c=mix(vec3(.95,.13,.02),vec3(2.0,.62,.07),smoothstep(.45-e,.45+e,f)); c=mix(c,vec3(3.4,2.3,.85),smoothstep(.80-e,.80+e,f*(1.2-p.y*.8))); f=o;' : ''} gl_FragColor=vec4(c*f*k*ubFade(rel,fogDensity),${INK ? 'f*k' : '1.'}); }`,
     });
   }
   add(x: number, y: number, z: number, w: number, h: number) {

@@ -1,5 +1,14 @@
 # Release notes
 
+
+## Look test: the forge scene, drawn
+
+- The opening forge scene in an inked, cel-shaded look. Add `?look=ink` to try it, or `?scene=forge&look=ink` for the scene alone. The game keeps its first look by default.
+- Isaiah, Josiah and Cobb redrawn, with faces that can show strain and fear. The room, fire, sky, blood and weapon trails are painted to match.
+- Josiah's arrival restaged in both looks, with a close-up for each brother.
+- Checked with scripted play in a phone-sized window. Not yet played on a real phone, and no frame rate measured.
+- Outside the forge, and on the other characters, the drawn look is unfinished.
+
 ## 0.2.0 (25 December 2026)
 
 The fighting is rebuilt.

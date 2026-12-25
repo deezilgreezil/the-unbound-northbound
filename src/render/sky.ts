@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { MOON } from './fog';
 import { shared } from './materials';
+import { INK } from './ink';
 /** Night sky for the Gulf states in November. The pole star stands 31 degrees up, due north; Cassiopeia's crooked W hangs above it while the Dipper is down on the horizon. */
 const dir = (az: number, alt: number) => {
   const a = (az * Math.PI) / 180,
@@ -51,7 +52,7 @@ export class Sky {
       fog: false,
       vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*400.,1.); gl_Position=p.xyww; }`,
       fragmentShader: `varying vec3 d; uniform float time,clear,flash; uniform vec3 horizon,top; uniform vec4 glow; float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float fb(vec2 p){float a=.5,r=0.;for(int i=0;i<5;i++){r+=a*n(p);p=p*2.03+7.;a*=.5;}return r;}
- void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 moon=vec3(${MOON.x},${MOON.y},${MOON.z}); float md=dot(v,moon); vec2 p=v.xz/(y+.22); float c=fb(p*1.1+time*.008); float c2=fb(p*2.6-time*.013+c); float cov=smoothstep(.42-.02,.66,c*.65+c2*.35+(.17-clear*.42)); vec3 s=mix(horizon,top,smoothstep(0.,.55,y)); s+=vec3(.34,.42,.55)*(pow(max(md,0.),220.)*2.2+pow(max(md,0.),14.)*.16); float disc=smoothstep(.99935,.9996,md); s+=vec3(1.,.96,.86)*disc*2.6*(.8+.2*n(v.xy*90.)); vec3 cl=mix(horizon*.75,vec3(.20,.235,.30),pow(max(md,0.),5.)*.9+.05)*(.55+.9*c2); cl+=vec3(.6,.7,.95)*flash*(.3+c2)*.9; s=mix(s,cl,cov*(1.-disc*.35)); s=mix(horizon,s,smoothstep(-.02,.2,v.y)); s+=vec3(1.,.36,.08)*glow.w*pow(max(dot(normalize(vec3(v.x,0.,v.z)+1e-4),glow.xyz),0.),18.)*smoothstep(.4,0.,v.y); gl_FragColor=vec4(s,1.-cov); }`,
+ void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 moon=vec3(${MOON.x},${MOON.y},${MOON.z}); float md=dot(v,moon); vec2 p=v.xz/(y+.22); float c=fb(p*1.1+time*.008); float c2=fb(p*2.6-time*.013+c); float cov=smoothstep(.42-.02,.66,c*.65+c2*.35+(.17-clear*.42)); ${INK ? 'cov=.12*smoothstep(.10,.14,cov)+.38*smoothstep(.42,.47,cov)+.45*smoothstep(.78,.83,cov); c2=.35+.25*smoothstep(.44,.47,c2)+.22*smoothstep(.60,.63,c2);' : ''} vec3 s=mix(horizon,top,smoothstep(0.,.55,y)); s+=vec3(.34,.42,.55)*(pow(max(md,0.),220.)*2.2+pow(max(md,0.),14.)*.16); float disc=smoothstep(.99935,.9996,md); s+=vec3(1.,.96,.86)*disc*2.6*(.8+.2*n(v.xy*90.)); vec3 cl=mix(horizon*.75,vec3(.20,.235,.30),pow(max(md,0.),5.)*.9+.05)*(.55+.9*c2); cl+=vec3(.6,.7,.95)*flash*(.3+c2)*.9; s=mix(s,cl,cov*(1.-disc*.35)); s=mix(horizon,s,smoothstep(-.02,.2,v.y)); s+=vec3(1.,.36,.08)*glow.w*pow(max(dot(normalize(vec3(v.x,0.,v.z)+1e-4),glow.xyz),0.),18.)*smoothstep(.4,0.,v.y); gl_FragColor=vec4(s,1.-cov); }`,
     });
     this.mesh = new T.Mesh(new T.SphereGeometry(1, 32, 20), m);
     this.mesh.frustumCulled = false;

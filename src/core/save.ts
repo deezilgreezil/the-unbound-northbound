@@ -1,5 +1,6 @@
 /** Saves live in IndexedDB; if the browser refuses it, fall back to localStorage, then to memory for the session. */
-const DB = 'unbound-northbound',
+import { DEMO } from './demo';
+const DB = 'unbound-northbound' + (DEMO ? '-forge' : ''),
   ST = 'saves';
 const mem = new Map<string, any>();
 let dbp: Promise<IDBDatabase | null> | null = null;
@@ -37,7 +38,7 @@ export async function put(k: string, v: any) {
       /* fall through */
     }
   try {
-    localStorage.setItem('ub.' + k, JSON.stringify(v));
+    localStorage.setItem((DEMO ? 'ubf.' : 'ub.') + k, JSON.stringify(v));
     return true;
   } catch {
     storageKind = 'memory';
@@ -58,7 +59,7 @@ export async function get(k: string) {
       /* fall through */
     }
   try {
-    const s = localStorage.getItem('ub.' + k);
+    const s = localStorage.getItem((DEMO ? 'ubf.' : 'ub.') + k);
     if (s) return JSON.parse(s);
   } catch {
     /* ignore */
@@ -75,7 +76,7 @@ export async function del(k: string) {
       /* ignore */
     }
   try {
-    localStorage.removeItem('ub.' + k);
+    localStorage.removeItem((DEMO ? 'ubf.' : 'ub.') + k);
   } catch {
     /* ignore */
   }

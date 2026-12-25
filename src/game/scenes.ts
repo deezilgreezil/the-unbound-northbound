@@ -1,3 +1,4 @@
+import { DEMO } from '../core/demo';
 import { G, later } from './ctx';
 import { bus } from '../core/events';
 import { sound } from '../audio/audio';
@@ -98,28 +99,48 @@ export function* opening(ch: Chapter): Scene {
     jos.ch.morph('strain', 0.9);
     yield 0.11;
   }
-  jos.mode = 'act';
-  jos.play('n_collapse', false);
+  // he is on his feet long enough to be seen
   jos.vel.set(0, 0, 0);
+  jos.goal = null;
+  jos.mode = 'act';
+  jos.play('idle', true, { fade: 5, rate: 1.5 });
+  p.pos.set(-13.55, y, 111.35);
+  p.yaw = yawOf(jos.pos.x - p.pos.x, jos.pos.z - p.pos.z);
+  jos.yaw = yawOf(p.pos.x - jos.pos.x, p.pos.z - jos.pos.z);
+  p.place();
+  pose('idle', { loop: true, fade: 30 });
+  const hx = jos.pos.x,
+    hz = jos.pos.z,
+    dx = Math.sin(jos.yaw),
+    dz = Math.cos(jos.yaw);
+  p.ch.morph('strain', 0.4);
+  G.cine.shot([hx + dx * 0.55 - dz * 0.42, y + 1.5, hz + dz * 0.55 + dx * 0.42, p.pos.x, y + 1.6, p.pos.z, 30], [hx + dx * 0.62 - dz * 0.36, y + 1.52, hz + dz * 0.62 + dx * 0.36, p.pos.x, y + 1.61, p.pos.z, 27], 3);
+  yield mine('Josiah. They said you were sold to Natchez.', 2.6);
+  p.ch.morph('strain', 0);
+  jos.ch.morph('strain', 0);
+  jos.ch.morph('fear', 1);
+  const jh = jos.ch.bonePos('head');
+  G.cine.shot([jh.x + dx * 1.05 + dz * 0.4, jh.y + 0.02, jh.z + dz * 1.05 - dx * 0.4, jh.x, jh.y + 0.06, jh.z, 30], [jh.x + dx * 0.95 + dz * 0.32, jh.y + 0.04, jh.z + dz * 0.95 - dx * 0.32, jh.x, jh.y + 0.06, jh.z, 25], 3.6);
+  yield speak(jos, 'Josiah', 'Isaiah\u2026 don\u2019t let them take me back.', 3.2);
+  jos.play('n_collapse', false);
   jos.actLoop = false;
+  G.cine.shot([-11.35, y + 1.25, 111.7, -12.6, y + 0.8, 109.9, 50], [-11.35, y + 1.15, 111.6, -12.7, y + 0.5, 110.1, 48], 1.4);
   sound.play('woodfall', { x: -12.6, y: 0, z: 109.7, v: 0.5 });
   yield 0.62;
   jos.play('n_convulse', true, { rate: 0.16, fade: 10 });
+  jos.ch.morph('fear', 0);
   jos.ch.morph('strain', 1);
   p.pos.set(-12.75, y, 110.95);
   p.yaw = Math.PI;
   p.place();
   pose('kneelfix', { loop: true, fade: 30 });
-  G.cine.shot([-11.35, y + 1.2, 111.6, -12.75, y + 0.62, 110.35, 50], [-11.4, y + 1.0, 110.9, -12.72, y + 0.6, 110.3, 46], 9);
-  yield 0.5;
-  yield mine('Josiah. They said you were sold to Natchez.', 2.8);
-  jos.ch.morph('mouth', 0.4);
-  yield speak(jos, 'Josiah', 'Isaiah\u2026 don\u2019t let them take me back.', 3.3);
+  yield 0.4;
+  G.cine.shot([-11.35, y + 1.2, 111.6, -12.75, y + 0.62, 110.35, 50], [-11.4, y + 1.0, 110.9, -12.72, y + 0.6, 110.3, 46], 6);
   sound.play('breath', { v: 1 });
   yield mine('Lie still. Let me see it.', 2);
   yield speak(jos, 'Josiah', 'It\u2019s in the irons. It gets in where the iron sits. I can hear it\u2026 counting.', 4.4);
   // under the skin
-  G.cine.shot([-11.5, y + 0.75, 110.2, -12.62, y + 0.42, 109.8, 34], [-11.75, y + 0.6, 109.95, -12.62, y + 0.4, 109.78, 28], 3.4);
+  G.cine.shot([-11.5, y + 0.75, 110.2, -12.62, y + 0.42, 109.8, 34], [-11.44, y + 0.7, 110.12, -12.62, y + 0.42, 109.8, 32], 3.4);
   const sk = (jos.ch.ownMats(), jos.ch.mats.skin as any);
   for (let i = 0; i < 20; i++) {
     const k = i / 20;
@@ -265,6 +286,14 @@ export function* patrolComes(ch: Chapter): Scene {
     ch.goal('Do not let them take you.');
     bus.emit('tip', 'guard');
     while (!gone('cobb') && !(c && c.weakDone)) yield 0.3;
+  }
+  if (DEMO) {
+    yield 1.6;
+    yield mine('No more being told.', 2.2);
+    fade(0, 1.4);
+    yield 1.5;
+    bus.emit('sceneend');
+    return;
   }
   if (!gone('teague')) {
     yield 0.7;

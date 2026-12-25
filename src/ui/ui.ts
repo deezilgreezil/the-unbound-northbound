@@ -1,3 +1,4 @@
+import { DEMO } from '../core/demo';
 import '@fontsource/im-fell-english/latin-400.css';
 import '@fontsource/im-fell-english/latin-400-italic.css';
 import '@fontsource/im-fell-english-sc/latin-400.css';
@@ -196,6 +197,7 @@ export class Ui {
     });
     on('died', () => setTimeout(() => this.dead(), 2600));
     on('chapterend', () => this.ending());
+    on('sceneend', () => this.sceneEnd());
     on('unlock', () => {
       if (G.mode === 'play' && !this.open) this.pause();
     });
@@ -481,8 +483,44 @@ export class Ui {
     if (this.stack.length) this.stack.pop();
     this.push(name, el, back);
   }
+  /** the forge scene on its own */
+  private sceneTitle() {
+    const el = h('div', 'titlep', [
+      h('div', 'tw', [
+        h('small', '', 'Deezil Greezil Entertainment presents'),
+        h('h1', '', 'The Unbound'),
+        h('h2', '', 'Northbound'),
+        h('p', 'tag', 'The forge scene, redrawn.'),
+      ]),
+      h('div', 'tm', [
+        btn('Play the scene', () => this.start(() => G.ch.newGame()), 'big'),
+        btn('Straight to the fight', () => this.start(() => G.ch.toCobb())),
+        btn('Settings', () => this.settings()),
+      ]),
+      h('p', 'ver', 'Look test, version ' + __VER__),
+    ]);
+    this.stack = [];
+    this.push('title', el, () => {});
+  }
+  private sceneEnd() {
+    G.mode = 'dead';
+    this.stack = [];
+    this.push(
+      'deadm',
+      h('div', 'deadp', [
+        h('h2', '', 'End of the scene'),
+        h('p', '', 'Everything in this room was redrawn. The rest of the game still has its first look.'),
+        btn('Fight Cobb again', () => this.start(() => G.ch.toCobb()), 'big'),
+        btn('From the beginning', () => this.start(() => G.ch.newGame())),
+        btn('Back to the title', () => bus.emit('quit')),
+      ]),
+      () => {},
+    );
+    bus.emit('fade', { to: 1, d: 0.8 });
+  }
   async title() {
     G.mode = 'title';
+    if (DEMO) return this.sceneTitle();
     const s = await save.list();
     if ((G.mode as string) !== 'title') return;
     const has = Object.values(s).filter(Boolean) as SaveState[];

@@ -24,8 +24,8 @@ def wrap_cloth(c,mat='wrap',infl=.020,tris=900,knot='front',seed=0,low=.0):
     dirv=Vector((0,-1,.35)) if knot=='front' else Vector((0,1,-.25)); ob_=Vector(ce)+dirv*.3; h=t.ray_cast(ob_,-dirv,1)[0]; kn=[]
     for sg in (1,-1): kn.append(tube([h+Vector((sg*.004,0,0)),h+dirv.normalized()*.018+Vector((sg*.022,0,.008)),h+dirv.normalized()*.012+Vector((sg*.048,0,.004+.012*sg)),h+Vector((sg*.066,0,-.018))],[.012,.019,.015,.003]))
     kn.append(tube([h+Vector((-.014,0,0)),h+dirv.normalized()*.02,h+Vector((.014,0,0))],[.012,.017,.012])); bl.sel(*kn); bpy.ops.object.join(); kn[0].name='knot'; add(c,kn[0],260,mat); c.cover|=m; c.wrapmask=m; c.cfg.setdefault('rigid',{}).update(wrap='head',knot='head')
-def hat(c,mat='felt',brim=.085,crown=.115,tris=900,seed=0):
-    k=skinp.face_marks(c); P=c.P[:13380]; hd=W[:13380,BI['head']]>.8; z0=k['eye'][2]+.050; ring=P[hd&(np.abs(P[:,2]-z0)<.02)]; cx=0;cy=(ring[:,1].min()+ring[:,1].max())/2; rx=np.abs(ring[:,0]).max()+.012; ry=(ring[:,1].max()-ring[:,1].min())/2+.012
+def hat(c,mat='felt',brim=.085,crown=.115,tris=900,seed=0,lift=0.):
+    k=skinp.face_marks(c); P=c.P[:13380]; hd=W[:13380,BI['head']]>.8; z0=k['eye'][2]+.050+lift; ring=P[hd&(np.abs(P[:,2]-z0)<.02)]; cx=0;cy=(ring[:,1].min()+ring[:,1].max())/2; rx=np.abs(ring[:,0]).max()+.012; ry=(ring[:,1].max()-ring[:,1].min())/2+.012
     prof=[(1+brim/rx*1.0,-.012),(1+brim/rx*.7,-.006),(1+brim/rx*.35,0),(1.04,.0),(1.0,.006),(1.0,.03),(1.01,.032),(.99,crown*.6),(.95,crown*.92),(.84,crown),(.5,crown*.97),(.18,crown*.86),(0.02,crown*.84)]; n=36; V=[];F=[]
     for i,(r,z) in enumerate(prof):
         for j in range(n):

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { assets } from '../core/assets';
+import { INK, inkify } from './ink';
 export const shared = {
   time: { value: 0 },
   wind: { value: 1 },
@@ -31,8 +32,8 @@ export async function loadMaterials(normals = true): Promise<Mats> {
     n: Record<string, T.Texture> = {};
   await Promise.all(
     TILES.flatMap((t) => [
-      assets.loadTex(`world/t_${t}_d.webp`, true).then((x) => (d[t] = x)),
-      normals ? assets.loadTex(`world/t_${t}_n.webp`).then((x) => (n[t] = x)) : null,
+      assets.loadTex(`${INK ? 'ink/' : ''}world/t_${t}_d.webp`, true).then((x) => (d[t] = x)),
+      normals && !INK ? assets.loadTex(`world/t_${t}_n.webp`).then((x) => (n[t] = x)) : null,
     ]),
   );
   const std = (t: string, o: any = {}) =>
@@ -57,9 +58,12 @@ export async function loadMaterials(normals = true): Promise<Mats> {
   M.glow = new T.MeshBasicMaterial({ color: new T.Color(2.6, 1.35, 0.45) });
   M.coal = coalMat();
   M.dirtfloor = std('soil', { color: 0x8b7f70 });
-  for (const m of Object.values(M) as any[]) wetten(m);
+  for (const m of Object.values(M) as any[]) {
+    wetten(m);
+    if (m.isMeshStandardMaterial) inkify(m);
+  }
   // ground: four layers blended by a per-vertex weight, height-sharpened by the texture itself, with puddles in the mud
-  const g = new T.MeshStandardMaterial({ roughness: 0.95, map: d.leaf, normalMap: normals ? n.leaf : null });
+  const g = new T.MeshStandardMaterial({ roughness: 0.95, map: d.leaf, normalMap: n.leaf || null });
   g.onBeforeCompile = (s) => {
     s.uniforms.t1 = { value: d.mud };
     s.uniforms.t2 = { value: d.soil };
@@ -97,6 +101,7 @@ export async function loadMaterials(normals = true): Promise<Mats> {
         `{ vec3 V=normalize(vWp-cameraPosition); vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz); float fr=pow(1.-max(dot(-V,wn),0.),3.); outgoingLight+=pud*(vec3(.075,.09,.115)*(1.+.7*reflect(V,wn).y)+flash*.2)*(.16+fr); }\n#include <opaque_fragment>`,
       );
   };
+  inkify(g);
   M.ground = g;
   g.userData.key = 'ground';
   return M;
@@ -126,19 +131,20 @@ function coalMat() {
 export async function loadAtlas(name: string) {
   const [g, d, n, m] = await Promise.all([
     assets.loadGlb(`world/${name}.glb`),
-    assets.loadTex(`world/${name}_d.webp`, true, false, false),
-    assets.loadTex(`world/${name}_n.webp`, false, false, false),
+    assets.loadTex(`${INK ? 'ink/' : ''}world/${name}_d.webp`, true, false, false),
+    INK ? null : assets.loadTex(`world/${name}_n.webp`, false, false, false),
     assets.loadTex(`world/${name}_m.webp`, false, false, false),
   ]);
   const mat = new T.MeshStandardMaterial({
     map: d,
-    normalMap: n,
+    normalMap: INK ? null : n,
     aoMap: m,
     roughnessMap: m,
     metalnessMap: m,
     roughness: 1,
     metalness: 1,
   });
+  inkify(mat, 'prop');
   const geo: Record<string, T.BufferGeometry> = {};
   g.scene.traverse((o: any) => {
     if (o.isMesh) {

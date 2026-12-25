@@ -8,6 +8,7 @@ class C: pass
 def lerp(a,b,t): return a+(b-a)*t
 def start(cfg):
     bl.reset(); c=C(); c.cfg=cfg; c.V=mh.shape(**cfg['shape'])
+    if cfg.get('warp'): c.V=cfg['warp'](c.V)
     c.V=c.V*cfg.get('scale',1.0)
     c.H=mh.bone_heads(c.V); c.P=bl.toB(c.V); c.HB={k:bl.toB([v])[0] for k,v in c.H.items()}
     c.fl=c.P[:13380,2].min(); c.parts=[]  # (obj, tris, material key)
@@ -180,10 +181,14 @@ def finish(c,size=1024,painter=None,skin=None,headdec=1.0,hair=None,morphs=True,
         if not s.any(): continue
         d,r,me,h=painter(c,mats[k],names[k],Pm[s],Nm[s],ao[s]); D[s]=d; O[s,1]=r; O[s,2]=me
         if h is not None: hh=np.zeros((size,size),np.float32); hh[s]=h; DN[s]=pt.height_to_normal(hh,1.0)[s]
-    O[...,0]=ao; D*=(.55+.45*ao)[...,None]
+    if c.cfg.get('ink'): D=c.cfg['ink'](c,D,imgs['NORMAL']*2-1,ao,K,mask,mats,Pm,Nm)
+    else: D*=(.55+.45*ao)[...,None]
+    O[...,0]=ao
     nm=pt.mixn(imgs['NORMAL']*2-1,DN); 
     f=lambda a:pt.dilate(a,mask)
-    pt.save(f(D)**(1/2.2) if False else f(D),f'{OUT}/{name}_o_d.webp'); pt.save(f(O),f'{OUT}/{name}_o_m.webp',80); pt.save(f(nm*.5+.5),f'{OUT}/{name}_o_n.webp',88); log('paint outfit')
+    if c.cfg.get('ink'): pt.save(f(D),f'{c.cfg["out"]}/{name}_o_d.webp',90)
+    else: pt.save(f(D),f'{OUT}/{name}_o_d.webp'); pt.save(f(O),f'{OUT}/{name}_o_m.webp',80); pt.save(f(nm*.5+.5),f'{OUT}/{name}_o_n.webp',88)
+    log('paint outfit')
     # weights
     src=np.arange(15328,18722); src=np.r_[src,np.arange(0,13380)]; 
     tree=cKDTree(c.P[src]); d,i=tree.query(pos,k=6); w=1/(d+.004)**2; w/=w.sum(1)[:,None]; We=np.einsum('ij,ijk->ik',w,W[src[i]])
@@ -198,4 +203,4 @@ def finish(c,size=1024,painter=None,skin=None,headdec=1.0,hair=None,morphs=True,
     export(c,prims); return prims
 def export(c,prims):
     H={k:np.array([v[0]*.1,v[1]*.1-c.fl,v[2]*.1]) for k,v in c.H.items()}; A=rig.bind(H)
-    pickle.dump(dict(name=c.cfg['name'],prims=prims,H=H,A=A,fl=c.fl),open(f"{OUT}/{c.cfg['name']}.pkl",'wb')); glb.write_char(f"{OUT}/{c.cfg['name']}.glb",c.cfg,prims,H,A,c.fl); log('exported',sum(len(p['tri']) for p in prims),'tris')
+    pickle.dump(dict(name=c.cfg['name'],prims=prims,H=H,A=A,fl=c.fl),open(f"{c.cfg.get('out',OUT)}/{c.cfg['name']}.pkl",'wb')); glb.write_char(f"{c.cfg.get('out',OUT)}/{c.cfg['name']}.glb",c.cfg,prims,H,A,c.fl); log('exported',sum(len(p['tri']) for p in prims),'tris')

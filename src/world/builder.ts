@@ -1,3 +1,4 @@
+import { INK } from '../render/ink';
 import * as T from 'three';
 import { Rng, clamp, lerp } from '../core/math';
 import type { Collision } from './collision';
@@ -185,7 +186,7 @@ export class Builder {
     const w0 = o.w ?? (o.horiz ? 0.19 : 0.21),
       t = o.t ?? 0.035,
       ax = o.axis ?? 'x',
-      g = o.gap ?? 0.006;
+      g = o.gap ?? (INK ? -0.003 : 0.006); // drawn walls carry their own ink lines
     const put = (u: number, y: number, du: number, dy: number, dz = 0) => {
       if (dy < 0.03 || du < 0.03) return;
       ax === 'x'

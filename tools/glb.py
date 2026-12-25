@@ -24,7 +24,9 @@ def write_char(path,cfg,prims,H,A,fl):
     def texi(f): im.append(dict(uri=f)); tx.append(dict(extensions=dict(EXT_texture_webp=dict(source=len(im)-1)))); return len(tx)-1
     for m in dict.fromkeys(p['mat'] for p in prims):
         mi[m]=len(mats); d=dict(name=m)
-        if m in('outfit','skin'):
+        if cfg.get('ink') and m in('outfit','skin'):
+            d.update(pbrMetallicRoughness=dict(baseColorTexture=dict(index=texi(f"{name}_{'o' if m=='outfit' else 's'}_d.webp")),metallicFactor=0,roughnessFactor=.85),**(dict(doubleSided=True) if m=='outfit' else {}))
+        elif m in('outfit','skin'):
             k='o' if m=='outfit' else 's'; t=texi(f'{name}_{k}_m.webp'); d.update(pbrMetallicRoughness=dict(baseColorTexture=dict(index=texi(f'{name}_{k}_d.webp')),metallicRoughnessTexture=dict(index=t)),normalTexture=dict(index=texi(f'{name}_{k}_n.webp')))
             if m=='outfit': d['occlusionTexture']=dict(index=t); d['doubleSided']=True
         elif m=='eye': d.update(pbrMetallicRoughness=dict(baseColorTexture=dict(index=texi(cfg.get('eyetex','eye_brown.webp'))),metallicFactor=0,roughnessFactor=.18))

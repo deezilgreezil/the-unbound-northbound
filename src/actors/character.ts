@@ -1,8 +1,12 @@
 import * as T from 'three';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assets } from '../core/assets';
+import { DEMO } from '../core/demo';
+import { INK, addHull, inkify, smoothNormals } from '../render/ink';
 import { Animator, type ClipSet } from './animator';
 export const CAST = ['isaiah', 'josiah', 'hollow_a', 'hollow_b', 'overseer', 'warden', 'dinah', 'celestine', 'hound'] as const;
+/** figures that have been redrawn for the inked look so far */
+const REDRAWN: string[] = ['isaiah', 'josiah', 'overseer'];
 export type CastName = (typeof CAST)[number];
 export let clips: ClipSet = {};
 export let houndClips: ClipSet = {};
@@ -13,14 +17,16 @@ export async function loadCast() {
   for (const a of an.animations) clips[a.name] = a;
   attach = at as any;
   await Promise.all(
-    CAST.map(async (n) => {
-      const g = await assets.loadGlb(`chars/${n}.glb`);
+    CAST.filter((n) => !DEMO || REDRAWN.includes(n)).map(async (n) => {
+      const g = await assets.loadGlb(`${INK && REDRAWN.includes(n) ? 'ink' : 'chars'}/${n}.glb`);
       const mats: Record<string, T.Material> = {};
       g.scene.traverse((o: any) => {
         if (!o.isSkinnedMesh) return;
         const m = o.material as T.MeshStandardMaterial;
         const nm = m.name;
         if (!mats[nm]) mats[nm] = nm === 'hair' ? hairMat() : nm === 'eye' ? eyeMat(m) : tune(m, nm);
+        inkify(mats[nm], nm === 'hair' ? 'hair' : nm === 'eye' ? 'eye' : 'body');
+        if (INK && nm !== 'eye') smoothNormals(o.geometry);
         o.material = mats[nm];
         o.castShadow = nm !== 'hair' && nm !== 'eye';
         o.receiveShadow = true;
@@ -123,11 +129,16 @@ export class Character {
     this.shade.position.y = 0.015;
     this.g.add(this.shade);
     this.body.traverse((o: any) => {
-      if (o.isSkinnedMesh) {
+      if (o.isSkinnedMesh && !o.userData.hull) {
         o.frustumCulled = false;
         if (o.morphTargetDictionary) this.morphs.push(o);
       }
     });
+    if (INK) {
+      const L: any[] = [];
+      this.body.traverse((o: any) => o.isSkinnedMesh && o.material.name !== 'eye' && o.material !== p.mats.hair && L.push(o));
+      L.forEach(addHull);
+    }
     this.an = new Animator(this.body, name === 'hound' ? houndClips : clips, name !== 'hound');
     if (name === 'hound') this.an.useOffset = false;
     this.hand = this.an.bones.hand_R || null;
@@ -142,7 +153,7 @@ export class Character {
     this.own = true;
     const m: Record<string, T.Material> = {};
     this.body.traverse((o: any) => {
-      if (o.isSkinnedMesh) {
+      if (o.isSkinnedMesh && !o.userData.hull) {
         const n = o.material.name || (o.material === this.mats.hair ? 'hair' : 'x');
         m[n] ??= Object.assign(o.material.clone(), {
           onBeforeCompile: o.material.onBeforeCompile,

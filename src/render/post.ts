@@ -1,6 +1,15 @@
 import * as T from 'three';
+import { EDGE, INK, hullSize } from './ink';
 /** Small bespoke post chain: HDR target (MSAA) -> half/quarter bloom -> filmic grade, vignette, grain, state effects. */
 const VS = `varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`;
+/** the drawn picture: ink first, then a little glow, then a plain filmic shoulder so paint stays paint */
+const INKGRADE = `varying vec2 v; uniform sampler2D t,b0,b1; uniform float time,exposure,bloom,hurt,hunted,fade,desat,contrast,aim,warm; uniform vec2 res; uniform vec3 fadeCol;
+ ${EDGE}
+ void main(){ vec2 q=v-.5; float r2=dot(q,q); vec3 c=texture2D(t,v).rgb*exposure*.62; c=mix(c,vec3(.010,.008,.014),edge()*.93);
+ c+=(texture2D(b0,v).rgb*.5+texture2D(b1,v).rgb*1.1)*bloom*exposure*.6;
+ c=c*(1.+c*.12)/(1.+c*.42); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.14*(1.-hurt*.6));
+ c*=mix(.5,1.,smoothstep(.62,.16,r2*(1.15+.3*aim+.4*hunted))); c=mix(c,vec3(l*.6+.06,.0,.01),hurt*smoothstep(.12,.42,r2)*.9);
+ c=pow(clamp(c,0.,1.),vec3(1./2.2)); c=mix(fadeCol,c,fade); gl_FragColor=vec4(c,1.); }`;
 export class Post {
   scene = new T.Scene();
   cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -28,7 +37,7 @@ export class Post {
       { t: { value: null }, d: { value: new T.Vector2() } },
     );
     this.grade = mk(
-      `varying vec2 v; uniform sampler2D t,b0,b1; uniform float time,exposure,bloom,hurt,hunted,fade,desat,contrast,aim,warm; uniform vec2 res; uniform vec3 fadeCol;
+      INK ? INKGRADE : `varying vec2 v; uniform sampler2D t,b0,b1; uniform float time,exposure,bloom,hurt,hunted,fade,desat,contrast,aim,warm; uniform vec2 res; uniform vec3 fadeCol;
  float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
  vec3 aces(vec3 x){ mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777); mat3 o=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); x=a*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(o*x,0.,1.); }
  void main(){ vec2 q=v-.5; float r2=dot(q,q); vec2 uv=v; vec3 c=texture2D(t,uv).rgb; if(hurt>.01||hunted>.01){ float s=(hurt*.010+hunted*.003)*r2*2.; c.r=texture2D(t,uv+q*s).r; c.b=texture2D(t,uv-q*s).b; }
@@ -53,6 +62,11 @@ export class Post {
         warm: { value: 1 },
         res: { value: new T.Vector2() },
         fadeCol: { value: new T.Color(0, 0, 0) },
+        dT: { value: null },
+        nf: { value: new T.Vector2(0.06, 420) },
+        px: { value: new T.Vector2() },
+        ang: { value: 0.001 },
+        wid: { value: 1 },
       },
     );
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), this.grade);
@@ -64,6 +78,14 @@ export class Post {
     this.b.forEach((x) => x.dispose());
     this.main = new T.WebGLRenderTarget(w, h, { type: this.type, samples: this.samples, depthBuffer: true });
     this.main.texture.generateMipmaps = false;
+    if (INK) {
+      this.main.depthTexture = new T.DepthTexture(w, h, T.UnsignedIntType);
+      const g = this.grade.uniforms;
+      g.dT.value = this.main.depthTexture;
+      g.px.value.set(1 / w, 1 / h);
+      g.wid.value = Math.max(1, Math.min(w, h) / 620);
+      hullSize(w, h);
+    }
     const t = (k: number) =>
       new T.WebGLRenderTarget(Math.max(2, w >> k), Math.max(2, h >> k), { type: this.type, depthBuffer: false });
     this.b = [t(2), t(2), t(4), t(4)];
@@ -100,6 +122,11 @@ export class Post {
       g.b1.value = d.texture;
       g.bloom.value = 0.55;
     } else g.bloom.value = 0;
+    if (INK) {
+      const c = cam as T.PerspectiveCamera;
+      g.nf.value.set(c.near, c.far);
+      g.ang.value = (Math.tan((c.fov * Math.PI) / 360) * 2) / this.main.height;
+    }
     g.t.value = this.main.texture;
     this.pass(this.grade, null);
   }
