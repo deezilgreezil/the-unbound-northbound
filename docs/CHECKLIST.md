@@ -1,6 +1,6 @@
 # Development checklist
 
-Chapter 1 vertical slice. Ticked means built and tested by script; see TESTING.md for what that does and does not prove.
+Chapters 1 and 2. Ticked means built and tested by script; see TESTING.md for what that does and does not prove.
 
 - [x] **1 Foundation:** renderer, input, camera with shoulder swap and obstruction, walk, sprint, crouch, vault, dodge
 - [x] **2 Combat:** hammer, knife, hatchet, revolver, shotgun; hit locations, stagger, finishers, grapples, weak points, wear, reload, vibration
@@ -8,7 +8,8 @@ Chapter 1 vertical slice. Ticked means built and tested by script; see TESTING.m
 - [x] **4 Enemy intelligence:** sight, noise, scent, blood, prints, open doors and bodies; seven alert states; shouts between enemies; searching; cover from rain, cotton and water
 - [x] **5 World and story:** forge, quarters, main house, smokehouse, gate, cotton field, forest, hush harbor, cotton barn, fence line; playable prologue, the ledger, Moses' choice, papers, a separate history journal
 - [x] **6 Boss and ending:** the Warden in three phases and a finish under the press; ending varies with your choice
+- [x] **Chapter 2:** wet wood, plank walk, settlement, boat shed, ferry landing, crossing, the Bayou Widow, far bank; the choice about the voice; hand-over from Chapter 1
 - [ ] **7 Polish:** play on real phones and desktops, tune by hand, measure frame rate, recorded voices
 - [ ] **8 Deployment:** private playable page is up; a public host is the owner's decision
 
-Not in this chapter yet: woodcutting axe, single-shot pistol, rifles, climbing beyond vaulting.
+Not in the game yet: woodcutting axe, single-shot pistol, rifles, climbing beyond vaulting.

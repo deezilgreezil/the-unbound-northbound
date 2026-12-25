@@ -4,6 +4,8 @@ import { Stage, TIERS } from './render/stage';
 import { loadAtlas, loadMaterials, shared } from './render/materials';
 import { assets } from './core/assets';
 import { World } from './world/world';
+import { Widow, loadWidow } from './actors/widow';
+import { standOn } from './world/lands';
 import { buildLayout } from './world/layout';
 import { loadCast } from './actors/character';
 import { Player } from './actors/player';
@@ -15,7 +17,7 @@ import { Inventory } from './game/inventory';
 import { Pursuit } from './game/pursuit';
 import { Interacts } from './game/interact';
 import { CineRunner } from './game/cinematic';
-import { Chapter } from './game/chapter1';
+import { chapterTwo, load, makeChapters, newGame, toOne } from './game/chapters';
 import { Ui } from './ui/ui';
 import { Icons } from './ui/icons';
 import { bus } from './core/events';
@@ -83,11 +85,13 @@ async function start() {
   await breathe();
   const W = (G.world = new World(st.scene, mats, { props, tools, guns, works }, st.fx, st.rain, q.lights));
   buildLayout(W);
+  W.cards = { tex: ct, map: cm };
+  W.dens = q.dens;
   bar.style.width = '95%';
   await breathe();
   msg.textContent = 'Growing the wood';
   W.view = q.view;
-  W.finish({ tex: ct, map: cm }, q.dens);
+  W.finish(W.cards, W.dens);
   bar.style.width = '98%';
   await breathe();
   G.inv = new Inventory();
@@ -96,7 +100,7 @@ async function start() {
   G.player = new Player();
   G.use = new Interacts();
   G.cine = new CineRunner();
-  G.ch = new Chapter();
+  makeChapters();
   G.ui.icons = new Icons();
   G.ui.icons.all();
   sound.occl = (x, y, z) => !W.col.clear(st.cam.position.x, st.cam.position.y, st.cam.position.z, x, y, z, 'sight');
@@ -117,7 +121,7 @@ async function start() {
   requestAnimationFrame(loop);
 }
 function toTitle() {
-  G.ch.wipe();
+  toOne();
   G.ch.stage = 'open';
   G.player.reset(-6, 108, 2.6);
   G.player.ch.g.visible = false;
@@ -291,7 +295,7 @@ if (/[?&]debug/.test(location.search)) {
   G.debug = true;
   setTimeout(() => (G.ui.el.dbg.style.display = 'block'), 500);
 }
-(window as any).game = { G, step, draw, settings, sound, T };
+(window as any).game = { chapterTwo, load, newGame, standOn, Widow, loadWidow, G, step, draw, settings, sound, T };
 start().catch((e) => {
   console.error(e);
   msg.textContent =

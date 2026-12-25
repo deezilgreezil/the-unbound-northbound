@@ -487,6 +487,10 @@ export class Decals {
     for (let i = 0; i < this.n; i++) this.mesh.setMatrixAt(i, this.m.makeScale(0, 0, 0));
     scene.add(this.mesh);
   }
+  wipe() {
+    for (let i = 0; i < this.n; i++) this.mesh.setMatrixAt(i, this.m.makeScale(0, 0, 0));
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
   put(x: number, z: number, s: number, kind: 'blood' | 'scorch' | 'print' | 'pool', yaw = Math.random() * 6.3, y?: number) {
     const i = this.i++ % this.n;
     const h = this.hf,
@@ -595,7 +599,14 @@ export class Fires {
     m.scale.set(w, h, 1);
     m.renderOrder = 4;
     this.scene.add(m);
+    this.all.push(m);
     return m;
+  }
+  private all: T.Mesh[] = [];
+  clear() {
+    for (const m of this.all) m.removeFromParent();
+    this.all = [];
+    this.list = [];
   }
   update(fog: number) {
     this.mat.uniforms.fogDensity.value = fog;

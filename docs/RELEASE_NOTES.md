@@ -1,5 +1,20 @@
 # Release notes
 
+## 0.5.0 (25 December 2026)
+
+Chapter 2, *Blood in the Bayou*, begins where Chapter 1 ends.
+
+- A new place to cross on foot: a wet wood, a catchers' camp, a plank walk, a settlement on stilts, a boat shed, a ferry landing and the far bank
+- Esther joins them. Isaiah lights a stove, forges the broken ferry pin and wakes the ferry
+- The voice in the water uses Samuel's name. Tell Moses about it, or keep it to yourself: his answers and the talk on the far bank change with it
+- The Bayou Widow: a fight in three phases on a moving raft. She comes from either side or the front, sweeps the deck, rocks the raft and rams it. Moses calls the side. Fire finishes her
+- Isaiah can haul himself out of the water onto a dock
+- The title page has a Chapter Two button. A finished Chapter 1 hands over what he carries and what he chose; without one he starts with a fair kit
+- Saves, map, journal and the ending page know which chapter they belong to. Three new entries in the historical record: slave catchers, the people of the swamps, and medicine without consent
+- A file that fails to load now returns to the title with a message instead of a dark screen
+
+Scripted play of the finished build: Chapter 1 reached its ending with one death, and Chapter 2 reached its ending twice without one, once with each choice about the voice. While editing, a run on Harrowing finished with three deaths, and seven Widow fights in a row were won in about two minutes each. No hand play of Chapter 2, no real phone test, no frame rate measured.
+
 ## 0.4.1 (25 December 2026)
 
 - The Warden is larger, and the fire now lights him wherever he stands

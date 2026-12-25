@@ -3,15 +3,16 @@ import '@fontsource/im-fell-english/latin-400.css';
 import '@fontsource/im-fell-english/latin-400-italic.css';
 import '@fontsource/im-fell-english-sc/latin-400.css';
 import './style.css';
-import { G } from '../game/ctx';
+import { G, later } from '../game/ctx';
 import { bus } from '../core/events';
 import { settings, saveSettings, resetSettings, defaultBinds } from '../core/settings';
 import { ITEMS, RECIPES, WEAPONS } from '../game/items';
 import { DOCS, HISTORY } from '../game/story';
+import { chapterTwo, endOne, load, newGame } from '../game/chapters';
 import * as save from '../core/save';
 import { sound } from '../audio/audio';
 import { keyName, type Act } from '../input/input';
-import { drawMap, nearText, sheetNow } from './map';
+import { drawMap, sheetNames, nearText, sheetNow } from './map';
 import { Icons } from './icons';
 import { clamp, dist2, wrap, yawOf } from '../core/math';
 import { PARRY, heavyWord } from '../game/moves';
@@ -45,6 +46,15 @@ const STAGE: Record<string, string> = {
   gin: 'The cotton barn',
   boss: 'The cotton barn',
   end: 'Chapter complete',
+  trail: 'The wet wood',
+  walk: 'The plank walk',
+  docks: 'The settlement',
+  wagon: 'The east road',
+  mend: 'The boat shed',
+  heads: 'The ferry landing',
+  cross: 'The ferry',
+  widow: 'The ferry',
+  far: 'The far bank',
 };
 /** Everything drawn over the world: ink on paper, iron at the edges. */
 export class Ui {
@@ -196,6 +206,7 @@ export class Ui {
     on('open', (n: string) => {
       if (n === 'forge') this.forge();
       else if (n === 'moses') this.moses();
+      else if (n === 'voice') this.voice();
     });
     on('died', () => setTimeout(() => this.dead(), 2600));
     on('chapterend', () => this.ending());
@@ -524,7 +535,7 @@ export class Ui {
         h('p', 'tag', 'The forge scene, redrawn.'),
       ]),
       h('div', 'tm', [
-        btn('Play the scene', () => this.start(() => G.ch.newGame()), 'big'),
+        btn('Play the scene', () => this.start(() => newGame()), 'big'),
         btn('Straight to the fight', () => this.start(() => G.ch.toCobb())),
         btn('Settings', () => this.settings()),
       ]),
@@ -542,7 +553,7 @@ export class Ui {
         h('h2', '', 'End of the scene'),
         h('p', '', 'Everything in this room was redrawn. The rest of the game still has its first look.'),
         btn('Fight Cobb again', () => this.start(() => G.ch.toCobb()), 'big'),
-        btn('From the beginning', () => this.start(() => G.ch.newGame())),
+        btn('From the beginning', () => this.start(() => newGame())),
         btn('Back to the title', () => bus.emit('quit')),
       ]),
       () => {},
@@ -564,8 +575,9 @@ export class Ui {
         h('p', 'tag', 'Freedom is worth surviving for.'),
       ]),
       h('div', 'tm', [
-        last ? btn('Continue', () => this.start(() => G.ch.load(last)), 'big') : null,
+        last ? btn('Continue', () => this.start(() => load(last)), 'big') : null,
         btn(last ? 'New game' : 'Begin', () => this.difficulty(), last ? '' : 'big'),
+        btn('Chapter Two', () => this.toTwo()),
         last ? btn('Load', () => this.saves('load')) : null,
         G.input.device === 'touch' ? btn('How to play', () => this.howto()) : null,
         btn('Settings', () => this.settings()),
@@ -574,17 +586,17 @@ export class Ui {
             HISTORY.about.t,
             'Read this first',
             HISTORY.about.b +
-              '\n\nThis is a horror game for adults. It shows violence, blood and the machinery of slavery. It does not use slurs. Blood can be reduced in Settings.\n\nA prologue, then Chapter One: The Breaking.',
+              '\n\nThis is a horror game for adults. It shows violence, blood and the machinery of slavery. It does not use slurs. Blood can be reduced in Settings.\n\nA prologue, Chapter One: The Breaking, and Chapter Two: Blood in the Bayou.',
           ),
         ),
         btn('Credits', () => this.credits()),
       ]),
-      h('p', 'ver', 'Chapter One, version ' + __VER__),
+      h('p', 'ver', 'Chapters One and Two, version ' + __VER__),
     ]);
     this.stack = [];
     this.push('title', el, () => {});
   }
-  private start(f: () => void) {
+  private start(f: () => any) {
     sound.unlock();
     this.goFull();
     this.stack = [];
@@ -592,15 +604,35 @@ export class Ui {
     this.menu.className = 'menu';
     this.open = '';
     bus.emit('fade', { to: 0, d: 0 });
+    G.mode = 'boot';
     setTimeout(() => {
-      f();
-      G.input.ui = G.mode !== 'play';
-      if (G.mode === 'play') {
-        bus.emit('fade', { to: 1, d: 1.2 });
-        G.input.lock();
-        G.touch.show(G.input.device === 'touch');
-      }
+      Promise.resolve(f()).then(() => {
+        G.input.ui = G.mode !== 'play';
+        if (G.mode === 'play') {
+          bus.emit('fade', { to: 1, d: 1.2 });
+          G.input.lock();
+          G.touch.show(G.input.device === 'touch');
+        }
+      }).catch(() => {
+        // a file that would not come down the line: say so, and leave him somewhere he can try again
+        bus.emit('fade', { to: 1, d: 0.6 });
+        bus.emit('quit');
+        bus.emit('toast', 'Something did not load. Check the connection and try again.');
+      });
     }, 60);
+  }
+  /** straight to the bayou, with what he had when Chapter One ended, or enough to be going on with */
+  private toTwo() {
+    save.get('ch1end').then((s) =>
+      this.push(
+        'small',
+        this.page('Chapter Two: Blood in the Bayou', [
+          h('p', '', s ? 'Isaiah brings what he carried out of Chapter One, and what he chose there.' : 'You have not finished Chapter One yet. You can still start here: Isaiah will have his hammer, two guns and a little medicine.'),
+          btn('Begin', () => this.start(() => chapterTwo()), 'big'),
+        ]),
+        () => this.pop(),
+      ),
+    );
   }
   goFull() {
     if (G.input.device !== 'touch') return;
@@ -629,7 +661,7 @@ export class Ui {
             onclick: () => {
               settings.difficulty = k;
               saveSettings();
-              const go = (skip: boolean) => this.start(() => G.ch.newGame(skip));
+              const go = (skip: boolean) => this.start(() => newGame(skip));
               if (G.input.device === 'touch') this.howto(go);
               else this.where(go);
             },
@@ -744,7 +776,7 @@ export class Ui {
               if (mode === 'save') {
                 await G.ch.checkpoint(k);
                 this.pop();
-              } else if (v) this.start(() => G.ch.load(v));
+              } else if (v) this.start(() => load(v));
             },
           },
         );
@@ -1183,12 +1215,14 @@ export class Ui {
           'Now',
           () => [
             h('p', 'now', G.ch.objective || 'Survive.'),
-            G.ch.flags.moses === 'with'
+            G.ch.n === 2
+              ? h('p', '', G.ch.flags.esther ? 'Esther has seen Sarah. Alive.' : G.ch.flags.voice ? (G.ch.flags.told ? 'I heard Samuel on the water. I told Moses.' : 'I heard Samuel on the water. I have not said so.') : 'Moses knows a man with a boat.')
+              : G.ch.flags.moses === 'with'
               ? h('p', '', 'Moses is with me. Dinah has the others at the hush harbor.')
               : G.ch.flags.moses === 'ahead' && !G.ch.flags.regroup
                 ? h('p', '', 'Moses took the others ahead. They will be at the hush harbor.')
                 : null,
-            h('p', '', G.ch.flags.ledger ? 'Sarah. Samuel. Not sold. Providence.' : G.ch.stage === 'pro' ? 'Sarah. Samuel.' : 'Sarah. Samuel. Three weeks gone.'),
+            h('p', '', G.ch.flags.esther ? 'Samuel is upstairs. She counts his steps.' : G.ch.n === 2 || G.ch.flags.ledger ? 'Sarah. Samuel. Not sold. Providence.' : G.ch.stage === 'pro' ? 'Sarah. Samuel.' : 'Sarah. Samuel. Three weeks gone.'),
           ],
         ],
         [
@@ -1236,7 +1270,7 @@ export class Ui {
   map(k = sheetNow()) {
     this.paused(() => {
       const c = h('canvas', 'mapc') as HTMLCanvasElement;
-      const names = ['The plantation', 'Cotton and wood', 'Barn and water'];
+      const names = sheetNames();
       this.show(
         'map',
         this.page(
@@ -1286,6 +1320,29 @@ export class Ui {
         'They go with somebody who has done it before. You raise the gate and cross the cotton alone.',
         () => this.setMoses('ahead'),
       ],
+    ]);
+  }
+  /** the first thing he keeps from Moses, or does not */
+  private voice() {
+    const c = G.ch,
+      say = (told: number) => {
+        c.flags.voice = 1;
+        c.flags.told = told;
+        c.cue = null;
+        if (told) {
+          c.say('Isaiah', 'My boy\u2019s out there. On the water. He\u2019s talking to me.', 3.6);
+          later(() => c.say('Moses', 'Samuel\u2019s in Providence. Whatever that is, it ain\u2019t him, and it wants you off these boards.', 5), 3900);
+          later(() => c.say('Moses', 'You hear it again, you say so. Out loud.', 2.8), 9200);
+        } else {
+          c.say('Isaiah', 'Nothing. Thought I dropped something.', 2.6);
+          later(() => c.say('Moses', 'Hm.', 1.2), 2900);
+        }
+        c.goal('Cross the plank walk to the fishing settlement.', { x: 1, z: 15 });
+        later(() => c.checkpoint(), 600);
+      };
+    this.choice('Samuel is standing out on the water, forty feet from the walk. Moses is looking right at the place, and does not see anything.', [
+      ['\u201cMy boy is out there.\u201d', 'Tell Moses about the voice. He will listen for it with you.', () => say(1)],
+      ['\u201cIt\u2019s nothing.\u201d', 'Keep it to yourself. You will still hear it, and only you.', () => say(0)],
     ]);
   }
   private setMoses(k: string) {
@@ -1363,17 +1420,23 @@ export class Ui {
     );
   }
   ending() {
+    const two = G.ch.n === 2;
+    if (!two) endOne();
     const s = G.stats,
       F = G.ch.flags,
       m = Math.floor(s.time / 60);
     const row = (a: string, b: string) => [h('dt', '', a), h('dd', '', b)];
     const el = h('div', 'page endp', [
-      h('header', '', [h('h3', '', 'Chapter One: The Breaking')]),
+      h('header', '', [h('h3', '', two ? 'Chapter Two: Blood in the Bayou' : 'Chapter One: The Breaking')]),
       h('section', '', [
         h(
           'p',
           'now',
-          F.moses === 'ahead' ? 'You raised the gate alone, and nobody looked toward the crib.' : 'Moses turned the crank. Dinah got the others through.',
+          two
+            ? F.told
+              ? 'You told Moses about the voice. He told you about Abigail.'
+              : 'You kept the voice to yourself, and Moses knew it anyway.'
+            : F.moses === 'ahead' ? 'You raised the gate alone, and nobody looked toward the crib.' : 'Moses turned the crank. Dinah got the others through.',
         ),
         h('dl', 'keys', [
           ...row('Time', `${m} min`),
@@ -1381,15 +1444,18 @@ export class Ui {
           ...row('Times hunted', String(s.alerts)),
           ...row('Shots that told', s.shots ? Math.round((s.hits / s.shots) * 100) + '%' : 'none fired'),
           ...row('Deaths', String(s.deaths)),
-          ...row('Papers found', `${G.inv.s.docs.filter((d) => !d.startsWith('h:')).length} of ${Object.keys(DOCS).length}`),
+          ...row('Papers found', `${G.inv.s.docs.filter((d) => !d.startsWith('h:') && (DOCS[d]?.ch ?? 1) === G.ch.n).length} of ${Object.values(DOCS).filter((d) => (d.ch ?? 1) === G.ch.n).length}`),
         ]),
-        h('p', 'dimt', 'Isaiah\u2019s story continues in Chapter Two: Blood in the Bayou. It is not made yet.'),
+        h('p', 'dimt', two ? 'The road goes on into Mississippi in Chapter Three: Follow the North Star. It is not made yet.' : 'Isaiah\u2019s story goes on in Chapter Two: Blood in the Bayou. He keeps what he is carrying.'),
         h(
           'p',
           'dimt',
-          'Sarah, Samuel and Providence are invented. Families sold apart were not. The record is in the journal.',
+          two
+            ? 'Esther, Nathaniel and Providence are invented. The people of the swamps, and what was done in the name of medicine, were not. The record is in the journal.'
+            : 'Sarah, Samuel and Providence are invented. Families sold apart were not. The record is in the journal.',
         ),
-        btn('Return to the title', () => bus.emit('quit'), 'big'),
+        two ? null : btn('Continue to Chapter Two', () => this.start(() => chapterTwo()), 'big'),
+        btn('Return to the title', () => bus.emit('quit'), two ? 'big' : ''),
         btn('Journal', () => this.journal(2)),
       ]),
     ]);

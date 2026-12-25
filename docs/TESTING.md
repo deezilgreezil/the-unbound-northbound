@@ -9,6 +9,11 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 | New game to ending with the prologue, Moses beside Isaiah | reached the ending, no deaths |
 | New game to ending with the prologue, Moses ahead | reached the ending, no deaths |
 | Finished build, phone-sized window with touch, new game to ending | reached the ending, no deaths, no missing files |
+| Chapter 2, start to ending, telling Moses about the voice (finished build) | reached the ending, no deaths |
+| Chapter 2, start to ending, keeping it from him, story difficulty (finished build) | reached the ending, no deaths |
+| Chapter 2, start to ending, Harrowing | reached the ending, three deaths |
+| Chapter 1 ending, continue to Chapter 2, die, get up, quit, continue | all correct |
+| Going back and forth between chapters | memory stays level |
 | New game to ending in first person | reached the ending, one death, at the Warden |
 | Every situation the music answers to | the right piece each time; loops join within the size of the coding noise |
 | Music slider | changes music only |
@@ -23,7 +28,7 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 
 ## Not tested yet
 
-- No person has played it through by hand, and it has not run on a real phone or a real graphics card.
+- Chapter 2 has not been played by hand, and nothing has been measured on a real phone or a real graphics card.
 - **No frame rate is claimed.** The container draws in software, so its speed says nothing about a phone. The game lowers its own resolution to protect frame rate, and F3 shows the real number.
 - A physical gamepad.
 

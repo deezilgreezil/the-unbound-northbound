@@ -18,6 +18,8 @@ export class Nav {
   hf: Float32Array;
   hn = 0;
   expanded = 0;
+  /** where there are decks over water: remember how high each cell is, and never step more than a man can */
+  tall: Float32Array | null = null;
   constructor(public col: Collision) {
     const b = col.bounds;
     this.x0 = b.x0;
@@ -46,16 +48,17 @@ export class Nav {
   cz(j: number) {
     return this.z0 + (j + 0.5) * this.cs;
   }
-  bake(ax = -1e9, az = -1e9, bx = 1e9, bz = 1e9, slow?: (x: number, z: number) => number, r = 0.33) {
+  bake(ax = -1e9, az = -1e9, bx = 1e9, bz = 1e9, slow?: (x: number, z: number, y: number) => number, r = 0.33) {
     for (let j = this.j(az); j <= this.j(bz); j++)
       for (let i = this.i(ax); i <= this.i(bx); i++) {
         const x = this.cx(i),
           z = this.cz(j),
           k = j * this.nx + i;
-        const y = this.col.floor(x, z, this.col.ground(x, z) + 0.9, 0.3).h;
+        const y = this.col.floor(x, z, this.col.ground(x, z) + (this.tall ? 2.4 : 0.9), 0.3).h;
+        if (this.tall) this.tall[k] = y;
         const open = !this.col.blocked(x, z, y, r, 1.5);
         this.w[k] = open ? 1 : 0;
-        if (slow) this.cost[k] = slow(x, z);
+        if (slow) this.cost[k] = slow(x, z, y);
       }
   }
   /** a narrow opening: allow only the cells down its middle */
@@ -133,9 +136,17 @@ export class Nav {
   straight(ax: number, az: number, bx: number, bz: number) {
     const d = Math.hypot(bx - ax, bz - az),
       n = Math.ceil(d / (this.cs * 0.5));
+    let h = 1e9;
     for (let k = 0; k <= n; k++) {
       const t = k / Math.max(1, n);
-      if (!this.ok(ax + (bx - ax) * t, az + (bz - az) * t)) return false;
+      const x = ax + (bx - ax) * t,
+        z = az + (bz - az) * t;
+      if (!this.ok(x, z)) return false;
+      if (this.tall) {
+        const y = this.tall[this.j(z) * this.nx + this.i(x)];
+        if (h < 1e8 && Math.abs(y - h) > 0.5) return false;
+        h = y;
+      }
     }
     return true;
   }
@@ -184,6 +195,7 @@ export class Nav {
           const q = b * nx + a;
           if (!this.w[q] || this.closed[q] === run) continue;
           if (di && dj && (!this.w[j * nx + a] || !this.w[b * nx + i])) continue;
+          if (this.tall && Math.abs(this.tall[q] - this.tall[k]) > 0.5) continue;
           const g = this.g[k] + (di && dj ? 1.414 : 1) * (1 + this.cost[q] * 0.1);
           if (this.mark[q] !== run || g < this.g[q]) {
             this.mark[q] = run;

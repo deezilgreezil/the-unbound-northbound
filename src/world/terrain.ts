@@ -67,7 +67,7 @@ export const DITCH = [
 ];
 const flat = (x: number, z: number, cx: number, cz: number, r: number, f: number) =>
   1 - smooth(r, r + f, Math.hypot(x - cx, z - cz));
-export function height(x: number, z: number) {
+function ashcroft(x: number, z: number) {
   const forest = smooth(-20, -34, z) * (1 - smooth(-112, -122, z));
   let h = (fbm2(x * 0.045 + 7, z * 0.045, 4) - 0.5) * lerp(0.7, 3.4, forest) + (fbm2(x * 0.3, z * 0.3, 2) - 0.5) * 0.16;
   h += forest * 0.25;
@@ -112,7 +112,7 @@ export function height(x: number, z: number) {
 }
 export type Surf = 'mud' | 'leaf' | 'soil' | 'grass' | 'water' | 'wood';
 /** blend weights: leaf litter, mud, tilled soil, grass */
-export function splat(x: number, z: number): [number, number, number, number] {
+function ashSplat(x: number, z: number): [number, number, number, number] {
   let leaf = smooth(-14, -26, z),
     soil = smooth(30, 24, z) * smooth(-22, -16, z),
     mud = 0;
@@ -135,9 +135,37 @@ export function splat(x: number, z: number): [number, number, number, number] {
   const grass = Math.max(0, 1 - leaf - mud - soil);
   return [leaf, mud, soil, grass];
 }
+/** One chapter's ground: its shape, what covers it, and what stands and grows there. */
+export interface Land {
+  id: string;
+  height(x: number, z: number): number;
+  splat(x: number, z: number): [number, number, number, number];
+  paths: Record<string, number[][]>;
+  /** null leaves the planting to the first chapter's own rules */
+  trees?: (o: PlantTools) => void;
+  growth?: (o: PlantTools) => void;
+}
+export interface PlantTools {
+  r: { range(a: number, b: number): number; next(): number; sign(): number };
+  place(k: 'oak' | 'pine' | 'cypress' | 'dead', x: number, z: number, s?: number): void;
+  far(x: number, z: number, d: number): boolean;
+  clear(x: number, z: number, r: number): boolean;
+  onPath(x: number, z: number): number;
+  H(x: number, z: number): number;
+  put(k: string, x: number, z: number, s?: number): void;
+  density: number;
+}
+export const ASHCROFT: Land = { id: 'ashcroft', height: ashcroft, splat: ashSplat, paths: PATHS };
+let land: Land = ASHCROFT;
+export const useLand = (l: Land) => {
+  land = l;
+};
+export const landNow = () => land;
+export const height = (x: number, z: number) => land.height(x, z);
+export const splat = (x: number, z: number) => land.splat(x, z);
 export function surfaceAt(x: number, z: number, y: number): Surf {
   if (y < WATER + 0.02) return 'water';
-  const [l, m, s, g] = splat(x, z);
+  const [l, m, s, g] = land.splat(x, z);
   const b = Math.max(l, m, s, g);
   return b === m ? 'mud' : b === l ? 'leaf' : b === s ? 'soil' : 'grass';
 }

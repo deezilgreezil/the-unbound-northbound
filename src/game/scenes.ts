@@ -15,7 +15,7 @@ export const sub = (who: string, t: string, d?: number) => {
   bus.emit('sub', { who, t, d: dur });
   return dur;
 };
-export const speak = (n: Npc | null, who: string, t: string, d?: number) => {
+export const speak = (n: Npc | null | undefined, who: string, t: string, d?: number) => {
   const dur = sub(who, t, d);
   n?.talk(dur * 0.8);
   return dur + 0.25;
@@ -464,7 +464,7 @@ export function* throughDoor(ch: Chapter): Scene {
   yield mine('Not yet. I\u2019ll be back.', 1.8);
   ch.flags.saidBack = 1;
 }
-const two = (a: { x: number; z: number }, b: { x: number; z: number }, y: number, side: number, d: number, f0: number, f1: number, t: number, h = 1.5) => {
+export const two = (a: { x: number; z: number }, b: { x: number; z: number }, y: number, side: number, d: number, f0: number, f1: number, t: number, h = 1.5) => {
   const mx = (a.x + b.x) / 2,
     mz = (a.z + b.z) / 2,
     l = Math.hypot(b.x - a.x, b.z - a.z) || 1,
@@ -472,7 +472,7 @@ const two = (a: { x: number; z: number }, b: { x: number; z: number }, y: number
     nz = ((b.x - a.x) / l) * side;
   G.cine.shot([mx + nx * d, y + h, mz + nz * d, mx, y + 1.36, mz, f0], [mx + nx * (d - 0.25), y + h - 0.03, mz + nz * (d - 0.25), mx, y + 1.36, mz, f1], t);
 };
-const face = (n: { ch: any; yaw: number }, s: number, f: number, d = 1, t = 5) => {
+export const face = (n: { ch: any; yaw: number }, s: number, f: number, d = 1, t = 5) => {
   const h = n.ch.bonePos('head'),
     ex = Math.sin(n.yaw),
     ez = Math.cos(n.yaw);

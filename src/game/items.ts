@@ -106,6 +106,7 @@ export const ITEMS: Record<string, Item> = Object.fromEntries(
       'Five points, no bigger than a dollar. He made it for Samuel. He is only holding on to it.',
       { quest: true, model: ['works', 'gear', 0.5] },
     ),
+    I('pin', 'Drum pin', 'quest', 1, 'Four inches of iron, forged on a stove. It holds the ferry drum to its shaft.', { quest: true, model: ['guns', 'key', 1.4] }),
     I('ledger', 'Ashcroft\u2019s ledger', 'quest', 1, 'Every sale in it is false. Sarah and Samuel are in it. So is a place called Providence.', {
       quest: true,
       model: ['guns', 'paper', 1.4],

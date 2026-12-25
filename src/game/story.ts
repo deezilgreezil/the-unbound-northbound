@@ -1,5 +1,5 @@
 /** All words the player reads. DOCS are fiction; HISTORY entries are what the record supports, kept apart on purpose. */
-export const DOCS: Record<string, { t: string; by: string; b: string }> = {
+export const DOCS: Record<string, { t: string; by: string; b: string; ch?: number }> = {
   lesson: {
     t: 'Samuel\u2019s lesson',
     by: 'Beside the bed',
@@ -40,6 +40,30 @@ export const DOCS: Record<string, { t: string; by: string; b: string }> = {
     by: 'Corn crib',
     b: 'Eleven names, or the marks people used for names, cut one above another with the same nail.\n\nNext to nine of them somebody has scratched a small star.\n\nNext to the last two there is nothing yet. One of them is Jeremiah\u2019s.',
   },
+  notice: {
+    ch: 2,
+    t: 'A handbill',
+    by: 'In the slave catchers\u2019 camp',
+    b: 'RAN from the subscriber, the night of the 17th, ISAIAH, about 32, a first-rate blacksmith. Both forearms scarred from the fire. Speaks little. Will make for water, and north.\n\n$800, delivered alive to Ashcroft.\n$1,500, delivered alive to Providence.\n\nNothing will be paid for him dead.\n\nSomebody has written on the back, in pencil: Why is the doctor offering more than his owner?',
+  },
+  ferrybook: {
+    ch: 2,
+    t: 'The ferry book',
+    by: 'Nathaniel, the last house on the west side',
+    b: 'Tuesday. Carried two over, a man and his mother. No charge.\n\nFriday. Net came up full of red weed. It was warm. Lucien laughed and put his hand in it.\n\nSunday. Lucien won\u2019t come in out of the water. He is standing in it up to his neck and he is smiling.\n\nSunday night. Took the pin out of the drum and broke it. If I can\u2019t cross then neither can they.\n\nMonday. My wife is calling me from the landing. She has been dead four years. She sounds so well.',
+  },
+  manifest: {
+    ch: 2,
+    t: 'A receipt for a wagon',
+    by: 'In the crate beside it',
+    b: 'Conveyed from the parishes to PROVIDENCE for treatment, by covered wagon, nine persons.\n\nDelivered: seven.\nExpired on the road: one. Retained for study.\nAbsent: one. ESTHER, about 40. Had been six weeks under treatment and is WHOLLY UNALTERED. Dr. Whitmore wishes to know why.\n\nThe drivers are reminded not to answer any voice they know, near water, after dark.',
+  },
+  stitch: {
+    ch: 2,
+    t: 'Sarah\u2019s stitch',
+    by: 'Carried out of Providence by Esther',
+    b: 'A strip of gray linen, torn off a sleeve along the seam. In one corner, in blue thread, so small that you would have to know to look for it, there is a star.\n\nShe used to put one inside the collar of every shirt she made him.\n\nUnder it there are nine short stitches in a row. Then a gap. Then nine more. He counts them twice before he understands that they are footsteps.',
+  },
 };
 export const HISTORY: Record<string, { t: string; b: string }> = {
   about: {
@@ -77,6 +101,18 @@ export const HISTORY: Record<string, { t: string; b: string }> = {
   families: {
     t: 'Families sold apart',
     b: 'Between the Revolution and the Civil War something close to a million people were moved from the Upper South to the Deep South, and roughly two thirds of them were sold there. No law protected an enslaved marriage or kept a child with a parent. After the war people placed newspaper notices for decades, looking for each other.',
+  },
+  catchers: {
+    t: 'Patrols and slave catchers',
+    b: 'Louisiana, like the other slave states, had patrols whose work was to stop, search and beat Black people found off a plantation. Men also hunted freedom seekers for the reward, with dogs. After the Fugitive Slave Act of 1850 they could do it in any state in the Union, and refusing to help them was a crime.',
+  },
+  swamps: {
+    t: 'People of the swamps',
+    b: 'Some people who escaped slavery never left the South. They lived for months or years in the cypress swamps, alone or in small settlements, fishing, trapping and trading by night. In the 1780s a man named Juan San Mal\u00f3 led one such community below New Orleans. The village in this chapter is invented. Places like it were not.',
+  },
+  medicine: {
+    t: 'Medicine without consent',
+    b: 'Doctors in the slave South experimented on enslaved people, who had no right to refuse. In Alabama in the 1840s J. Marion Sims operated again and again, without anesthesia, on enslaved women. The names of three are known: Anarcha, Betsey and Lucy. Enslaved women were also nurses and midwives, and much of the care people actually received came from them. The Root is invented. The rest of this is not.',
   },
   reading: {
     t: 'Reading in secret',

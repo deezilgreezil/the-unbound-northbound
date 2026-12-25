@@ -3,7 +3,7 @@ import * as T from 'three';
 import { Builder, type Opening } from './builder';
 import { Collision, type Col } from './collision';
 import { Nav } from './nav';
-import { HeightCache, WATER, buildTerrain, surfaceAt } from './terrain';
+import { HeightCache, WATER, landNow, buildTerrain, surfaceAt, useLand, type Land } from './terrain';
 import { Plants } from './plants';
 import { Lights, type Src } from '../render/lights';
 import { Fires, type Fx, type Rain } from '../render/fx';
@@ -69,19 +69,57 @@ export class World {
     public rain: Rain,
     nLights: number,
   ) {
+    this.lights = new Lights(scene, nLights);
+    this.fires = new Fires(scene);
+    this.b = null as any;
+    this.hc = null as any;
+    this.fresh();
+  }
+  /** clear the ground and start again on another chapter's land */
+  reload(l: Land) {
+    const shared = new Set<T.BufferGeometry>();
+    for (const k in this.at) for (const n in (this.at as any)[k].geo) shared.add((this.at as any)[k].geo[n]);
+    this.group.traverse((o: any) => {
+      if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose();
+      if (o.isInstancedMesh) o.dispose();
+      const u = o.userData;
+      u?.lo?.dispose?.();
+      u?.hi?.dispose?.();
+    });
+    this.group.removeFromParent();
+    this.fires.clear();
+    this.lights.src = this.lights.src.filter((s) => s.keep);
+    for (const p of this.lights.pool) if (p.s && !p.s.keep) (p.s = null), (p.f = 0);
+    this.rain.rooms.length = 0;
+    this.doors = [];
+    this.clears = [];
+    this.inst.clear();
+    this.burn = [];
+    this.ref = {};
+    this.torches = [];
+    this.lanterns = [];
+    this.movers = [];
+    this.cover = [];
+    this.halos = [];
+    this.far = [];
+    useLand(l);
+    this.group = new T.Group();
+    this.col = new Collision();
+    this.fresh();
+  }
+  private fresh() {
+    const { scene, fx } = this;
     const b = this.col.bounds;
     this.hc = new HeightCache(b.x0 - 24, b.z0 - 16, b.x1 + 24, b.z1 + 16);
     this.col.ground = this.hc.get;
     fx.ground = this.hc.get;
     fx.decals.hf = (x, z) => this.col.floor(x, z, this.hc.get(x, z) + 1).h;
     this.b = new Builder(this.col);
-    this.lights = new Lights(scene, nLights);
-    this.fires = new Fires(scene);
     scene.add(this.group);
   }
   H = (x: number, z: number) => this.hc.get(x, z);
   floorAt(x: number, z: number, y = 99) {
-    return this.col.floor(x, z, Math.min(y, this.H(x, z) + 1.2)).h;
+    return this.col.floor(x, z, Math.min(y, this.H(x, z) + (landNow().id === 'ashcroft' ? 1.2 : 5.5))).h;
   }
   surf(x: number, z: number, y: number): string {
     const f = this.col.floor(x, z, y + 0.1);
@@ -339,6 +377,8 @@ export class World {
       },
     };
   }
+  cards: any;
+  dens = 1;
   finish(C: any, density: number) {
     this.terr = buildTerrain(this.mats.ground, this.col.bounds);
     this.group.add(this.terr);
@@ -360,7 +400,8 @@ export class World {
     this.water = waterMesh();
     this.group.add(this.water);
     this.nav = new Nav(this.col);
-    this.nav.bake(undefined, undefined, undefined, undefined, (x, z) => (this.H(x, z) < WATER ? 12 : 0));
+    if (landNow().id !== 'ashcroft') this.nav.tall = new Float32Array(this.nav.w.length);
+    this.nav.bake(undefined, undefined, undefined, undefined, (x, z, y) => ((this.nav.tall ? y : this.H(x, z)) < WATER ? 12 : 0));
   }
   terr!: T.Group;
   far: { m: T.Object3D; c: T.Vector3; r: number }[] = [];

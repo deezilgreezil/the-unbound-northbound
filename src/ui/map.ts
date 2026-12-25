@@ -1,19 +1,28 @@
 import { G } from '../game/ctx';
 import { PATHS, CREEK, DITCH } from '../world/terrain';
+import { BAYOU_PATHS } from '../world/bayou';
 import { Rng } from '../core/math';
 import { settings } from '../core/settings';
-const SHEETS = [
+const ONE = [
   { n: 'Ashcroft Plantation', z0: 126, z1: 24 },
   { n: 'The cotton and the wood', z0: 32, z1: -112 },
   { n: 'The gin and the water', z0: -104, z1: -206 },
 ];
+const TWO = [
+  { n: 'The wet wood', z0: 124, z1: 22 },
+  { n: 'The settlement and the ferry', z0: 34, z1: -62 },
+  { n: 'The channel', z0: -40, z1: -146 },
+];
+const sheets = () => (G.ch.n === 2 ? TWO : ONE);
+export const sheetNames = () => (G.ch.n === 2 ? ['The wet wood', 'The settlement', 'The channel'] : ['The plantation', 'Cotton and wood', 'Barn and water']);
 /** Isaiah's own map: drawn from memory and corrected as he finds things. It never shows a dot unless simplified navigation is on. */
 export function sheetNow() {
   const z = G.player.pos.z;
+  if (G.ch.n === 2) return z > 28 ? 0 : z > -52 ? 1 : 2;
   return z > 28 ? 0 : z > -108 ? 1 : 2;
 }
 export function drawMap(c: HTMLCanvasElement, k: number) {
-  const s = SHEETS[k],
+  const s = sheets()[k],
     dpr = Math.min(2, devicePixelRatio || 1);
   const W = c.clientWidth || 600,
     H = c.clientHeight || 400;
@@ -86,6 +95,59 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
     g.stroke();
     g.globalAlpha = 1;
   };
+  /** the second chapter's country: mostly water, and what stands in it */
+  const bayou = () => {
+    const F = G.ch.flags;
+    for (const id in BAYOU_PATHS) if (id !== 'slip' || F.t_smoke2) line(BAYOU_PATHS[id], id === 'walk' ? 2.6 : 1.5, id === 'walk' ? [2, 3] : id === 'slip' ? [1, 5] : [6, 5], 0.7);
+    for (let i = 0; i < 110; i++) {
+      const x = r.range(-46, 46),
+        z = r.range(s.z1, s.z0);
+      if (z < 18 && z > -110 && Math.abs(x) < 24) continue;
+      i % 3
+        ? tree(x, z)
+        : line(
+            [
+              [x, z],
+              [x + 3, z],
+            ],
+            0.7,
+            [],
+            0.35,
+          );
+    }
+    if (k === 0) {
+      text('where we came in', 3, 118, 0.7, true);
+      if (F.t_smoke2) text('catchers\u2019 fire', -24, 60);
+      if (F.t_smoke2) text('deep to the knee', 27, 72, 0.7, true);
+      text('plank walk', 13, 33, 0.9, true);
+      if (F.voice) text('Sam?', 20, 31, 0.6, true);
+    }
+    if (k === 1) {
+      box(1.5, -5, 2.1, 20.5);
+      box(-12.6, 6.6, 2.6, 2);
+      box(14.6, 11.2, 3, 2.2);
+      box(12.6, -12.1, 2.6, 2.4);
+      box(-10.6, -21, 2.4, 2);
+      text('nets', -13, 12, 0.7, true);
+      text(F.esther ? 'boat shed: a stove' : 'boat shed', 15, 16.5);
+      text('last house: Nathaniel', -16, -26);
+      if (G.ch.idx() >= G.ch.idx('wagon') || F.t_road) text(F.esther ? 'the wagon, empty' : 'a wagon', 34, -23);
+      text('ferry landing', 11, -47, 0.9, true);
+      if (F.esther && !(F.head0 && F.head1)) text('the Root has the cable', 13, -39, 0.8, true);
+    }
+    if (k === 2) {
+      line(
+        [
+          [-4, -46],
+          [-4, -113],
+        ],
+        1.2,
+      );
+      text('ferry landing', 12, -47, 0.8, true);
+      text('no bottom', 14, -80, 0.8, true);
+      text('the far bank', 2, -134);
+    }
+  };
   g.save();
   g.beginPath();
   g.rect(0, 0, W, H);
@@ -93,6 +155,8 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   const F = G.ch.flags,
     R = G.world.ref,
     st = G.ch.idx();
+  if (G.ch.n === 2) bayou();
+  else {
   for (const id in PATHS)
     if (id !== 'bog' || F.t_bog) line(PATHS[id], id === 'walk' ? 2.4 : 1.6, id === 'walk' ? [2, 3] : [6, 5], 0.7);
   line(CREEK, 1.4);
@@ -189,11 +253,12 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
       );
     }
   }
+  }
   // the arrow is only honest once he has seen the star
   const nx = W - 34,
     ny = 44;
   g.lineWidth = 1.6;
-  if (F.star) {
+  if (F.star || G.ch.n === 2) {
     g.beginPath();
     g.moveTo(nx, ny + 22);
     g.lineTo(nx, ny - 14);
@@ -235,12 +300,25 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   }
   g.restore();
   void R;
-  return SHEETS.map((q) => q.n);
+  return sheets().map((q) => q.n);
 }
 export function nearText() {
   const p = G.player.pos,
     R = G.world.ref;
-  const L: [string, number, number][] = [
+  const L: [string, number, number][] = G.ch.n === 2 ? [
+    ['the start of the trail', 2, 114],
+    ['the catchers\u2019 camp', -22, 66],
+    ['the head of the plank walk', 3, 48],
+    ['the broken length of the walk', 6.5, 35],
+    ['the long dock', 1.5, 4],
+    ['the boat shed', 14.6, 11],
+    ['the net house', -12.6, 6.6],
+    ['the last house', -10.6, -21],
+    ['the east road', 33, -14],
+    ['the ferry landing', 0, -45],
+    ['the middle of the channel', 0, -78],
+    ['the far bank', 2, -124],
+  ] : [
     ['the forge', -14, 112],
     ['the quarters', -8, 80],
     ['the bell', 5, 79],

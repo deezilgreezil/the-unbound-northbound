@@ -26,12 +26,15 @@ The Table (unnamed; never shown in Chapter 1) → Masters, who took the Root by 
 - **Dinah** and **Amos**, held in the smokehouse.
 - **Ashcroft**, who owns the plantation and keeps the ledger.
 - **Silas Rusk**, overseer, then the Warden.
+- **Esther**, taken into the swamp for the doctor's use, who has met Sarah.
+- **Nathaniel**, who worked the ferry.
+- **Abigail**, Moses' daughter.
 
 ## Enemies
-Hollow (erratic, some rise again, some crusted), Overseers (armed, shout and flank), hounds (scent, circle back), Wardens (iron grown into flesh, weak where the shackle bears), Masters (later chapters).
+Hollow (erratic, some rise again, some crusted), Overseers (armed, shout and flank), hounds (scent, circle back), Wardens (iron grown into flesh, weak where the shackle bears), the Bayou Widow (something the Root made of an old alligator and what the water held), Masters (later chapters).
 
 ## Places
-Ashcroft Plantation, Louisiana, is invented. Later: the bayou, Natchez, a church, the river crossing, a foundry.
+Ashcroft Plantation, Louisiana, is invented, and so are the swamp settlement and Nathaniel's ferry. Later: Natchez, a church, the river crossing, a foundry.
 
 ## The campaign
 Ten chapters. Chapter 1 is *The Breaking*, Chapter 2 is *Blood in the Bayou*. The rest is kept out of this repository so that players can find it for themselves.

@@ -3,7 +3,7 @@ import { Rng, dist2, distPath, fbm2, smooth } from '../core/math';
 import { shared } from '../render/materials';
 import { inkify } from '../render/ink';
 import type { Collision } from './collision';
-import { CREEK, DITCH, PATHS, WATER, splat } from './terrain';
+import { CREEK, DITCH, PATHS, WATER, landNow, splat, type PlantTools } from './terrain';
 type Rect = [number, number, number, number];
 /** alpha-card foliage with a cheap vertex sway and a push away from the player */
 export function cardMat(tex: T.Texture, push: boolean) {
@@ -230,7 +230,9 @@ export class Plants {
       dead: [9].map((s) => tree('dead', s, C)),
     } as const;
     type K = keyof typeof kinds;
-    const H = col.ground;
+    const H = col.ground,
+      L = landNow(),
+      first = L.id === 'ashcroft';
     const put = new Map<string, T.Matrix4[]>();
     const m4 = new T.Matrix4(),
       q = new T.Quaternion(),
@@ -252,7 +254,11 @@ export class Plants {
       for (let i = this.trees.length - 1; i >= 0; i--) if (dist2(x, z, this.trees[i].x, this.trees[i].z) < d) return false;
       return true;
     };
-    const onPath = (x: number, z: number) => Math.min(...Object.values(PATHS).map((p) => distPath(x, z, p).d));
+    const onPath = (x: number, z: number) => Math.min(...Object.values(L.paths).map((p) => distPath(x, z, p).d));
+    let fputNow: (k: string, x: number, z: number, s?: number, tint?: number) => void = () => {};
+    const tools: PlantTools = { r, place, far, clear, onPath, H, put: (k, x, z, sc) => fputNow(k, x, z, sc), density };
+    if (!first) L.trees?.(tools);
+    else {
     // the wood itself
     for (let n = 0; n < 2600; n++) {
       const x = r.range(-54, 54),
@@ -294,6 +300,7 @@ export class Plants {
       if (!far(x, z, Math.abs(x) > 34 ? 2.8 : 5.2)) continue;
       if (dist2(x, z, -10, -188) < 9) continue;
       place(g ? (r.next() < 0.8 ? 'cypress' : 'dead') : 'oak', x, z);
+    }
     }
     for (const [k, a] of put) {
       const [kind, v] = k.split('|');
@@ -347,14 +354,16 @@ export class Plants {
     };
     const fp = new Map<string, T.Matrix4[]>();
     const FC = 26;
-    const fput = (k: string, x: number, z: number, s = 1, tint = 0) => {
+    const fput = (fputNow = (k: string, x: number, z: number, s = 1, tint = 0) => {
       void tint;
       const key = `${k}|${Math.floor(x / FC)}|${Math.floor(z / FC)}`;
       let a = fp.get(key);
       if (!a) fp.set(key, (a = []));
       q.setFromAxisAngle(up, r.range(0, 6.3));
       a.push(new T.Matrix4().compose(new T.Vector3(x, H(x, z), z), q, new T.Vector3(s, s * r.range(0.8, 1.2), s)));
-    };
+    });
+    if (!first) L.growth?.(tools);
+    else {
     for (let x = -42; x <= 42; x += 1.6)
       for (let z = -16; z < 24.5; z += 0.78) {
         const X = x + 0.8 + r.range(-0.12, 0.12),
@@ -393,6 +402,7 @@ export class Plants {
       } else if (gr > 0.2) {
         t < 0.72 ? fput('grass', x, z, r.range(0.6, 1.25)) : t < 0.93 && fput('weed', x, z, r.range(0.6, 1.1));
       }
+    }
     }
     for (const [k, a] of fp) {
       const kind = k.split('|')[0];

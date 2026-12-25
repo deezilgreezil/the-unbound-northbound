@@ -4,7 +4,7 @@ import { assets } from '../core/assets';
 import { DEMO } from '../core/demo';
 import { INK, addHull, inkify, smoothNormals } from '../render/ink';
 import { Animator, type ClipSet } from './animator';
-export const CAST = ['isaiah', 'jeremiah', 'sarah', 'samuel', 'moses', 'ashcroft', 'dinah', 'amos', 'rusk', 'hollow_a', 'hollow_b', 'overseer', 'warden', 'hound'] as const;
+export const CAST = ['isaiah', 'jeremiah', 'sarah', 'samuel', 'moses', 'ashcroft', 'dinah', 'amos', 'esther', 'rusk', 'hollow_a', 'hollow_b', 'overseer', 'warden', 'hound'] as const;
 /** the forge scene on its own needs only these */
 const FORGE: string[] = ['isaiah', 'jeremiah', 'overseer'];
 const only = new URLSearchParams(location.search).get('only');
@@ -203,5 +203,6 @@ export class Character {
   }
   dispose() {
     this.g.removeFromParent();
+    this.g.traverse((o: any) => o.isSkinnedMesh && o.skeleton.dispose());
   }
 }

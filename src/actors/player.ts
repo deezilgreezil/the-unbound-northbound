@@ -189,11 +189,11 @@ export class Player {
     const g = new T.Mesh(new T.SphereGeometry(0.03, 8, 6), G.world.mats.glow);
     g.position.y = 0.17;
     this.lampMesh.add(g);
-    this.lampSrc = G.world.lights.add(0, 0, 0, 0xffab5a, 5, 10, { flicker: 0.1, prio: 3, on: false });
+    this.lampSrc = G.world.lights.add(0, 0, 0, 0xffab5a, 5, 10, { flicker: 0.1, prio: 3, on: false, keep: true });
     this.trail = new Trail(G.scene);
     this.glints = new Glints(G.scene);
     this.chain = new ChainLine(G.scene, G.world.mats.iron);
-    this.finLight = G.world.lights.add(0, 0, 0, 0xc9d4ff, 0, 13, { flicker: 0, prio: 60, on: false });
+    this.finLight = G.world.lights.add(0, 0, 0, 0xc9d4ff, 0, 13, { flicker: 0, prio: 60, on: false, keep: true });
     this.calibrate();
   }
   /** measure where each aim pose really points, then cancel the error through the spine */
@@ -386,7 +386,13 @@ export class Player {
     if (this.act !== 'vault' && this.act !== 'grab' && !this.fin) {
       this.pos.x += this.vel.x * dt;
       this.pos.z += this.vel.z * dt;
-      W.col.resolve(this.pos, 0.3, this.crouching ? 1.05 : 1.7);
+      const against = W.col.resolve(this.pos, 0.3, this.crouching ? 1.05 : 1.7);
+      // chest deep and pushing at the edge of a dock: up he goes
+      this.climbT = against?.tag === 'deck' && this.act === 'none' && G.mode === 'play' && Math.hypot(G.input.mx, G.input.my) > 0.4 ? this.climbT + dt : 0;
+      if (this.climbT > 0.22) {
+        this.climbT = 0;
+        this.haul();
+      }
       for (const e of G.enemies)
         if (e.alive && e.solid) {
           const ex = this.pos.x - e.pos.x,
@@ -695,6 +701,7 @@ export class Player {
     const id = pickMove(this.choice(hv)),
       m = MOVES[id];
     if (t) this.yaw = yawOf(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
+    else if (G.ch.knot(this.pos)) this.yaw = yawOf(G.ch.knot(this.pos)!.x - this.pos.x, G.ch.knot(this.pos)!.z - this.pos.z);
     else if (Math.hypot(G.input.mx, G.input.my) < 0.3) this.yaw = G.cam.yaw;
     else
       this.yaw = yawOf(
@@ -786,6 +793,12 @@ export class Player {
     const w = this.weapon.kind === 'melee' ? this.weapon : WEAPONS.hammer;
     const fx = Math.sin(this.yaw),
       fz = Math.cos(this.yaw);
+    const k = G.ch.knot(this.pos);
+    if (k) {
+      G.hitstop = Math.max(G.hitstop, m.stop);
+      G.cam.shake(m.shake);
+      return bus.emit('struck', { x: k.x, y: k.y + 1, z: k.z, col: k.col, heavy: !!m.heavy, weapon: w.id });
+    }
     const h = G.world.col.ray(this.pos.x, this.pos.y + 1.15, this.pos.z, fx, -0.05, fz, w.range + (m.heavy ? 0.2 : 0), 'solid');
     if (!h) return;
     const iron = h.col?.surf === 'iron' || h.col?.tag === 'gate';
@@ -820,6 +833,8 @@ export class Player {
     }
   }
   private finisher(e: Enemy, set?: { f: Fin; a: Anchor }) {
+    // the Widow is not a thing to take by the neck
+    if ((e as any).id === 'widow') return (e as any).finish();
     const { f, a } = set || choose(e);
     this.target = e;
     const q = partner(f, a);
@@ -1123,20 +1138,23 @@ export class Player {
     bus.emit('lamp', v);
   }
   // ---- evasion
+  private climbT = 0;
+  private haul() {
+    let v = this.findVault();
+    // at a corner, or with a wall in the way: whichever way does go up
+    if (!v && this.pos.y < WATER + 0.3) for (const a of [0.6, -0.6, 1.2, -1.2]) if ((v = this.findVault(this.yaw + a)) && v.by > this.pos.y + 0.3) break;
+    if (!v) return false;
+    this.vault = v;
+    this.begin('vault', 'vault');
+    this.yaw = yawOf(v.bx - v.ax, v.bz - v.az);
+    this.inv = 0.3;
+    sound.play('cloth', { v: 0.7 });
+    sound.play('wood', { v: 0.4, delay: 0.2 });
+    return true;
+  }
   private tryDodge() {
     const I = G.input;
-    if (Math.hypot(I.mx, I.my) < 0.2 || I.my > 0.55) {
-      const v = this.findVault();
-      if (v) {
-        this.vault = v;
-        this.begin('vault', 'vault');
-        this.yaw = yawOf(v.bx - v.ax, v.bz - v.az);
-        this.inv = 0.3;
-        sound.play('cloth', { v: 0.7 });
-        sound.play('wood', { v: 0.4, delay: 0.2 });
-        return;
-      }
-    }
+    if ((Math.hypot(I.mx, I.my) < 0.2 || I.my > 0.55) && this.haul()) return;
     const f = this.foe;
     if (f && this.act !== 'step' && !I.down.has('sprint') && this.stam >= 6) return this.sidestep(f);
     if (this.stam < 14) {
@@ -1187,17 +1205,17 @@ export class Player {
     sound.play('step_dirt', { v: 0.6 });
     G.stage.fx.dust(this.pos.x, this.pos.y, this.pos.z, 3, 0.14, 0.2);
   }
-  findVault() {
-    const fx = Math.sin(this.yaw),
-      fz = Math.cos(this.yaw),
+  findVault(yaw = this.yaw) {
+    const fx = Math.sin(yaw),
+      fz = Math.cos(yaw),
       W = G.world.col;
     const h = W.ray(this.pos.x, this.pos.y + 0.75, this.pos.z, fx, 0, fz, 0.95, 'solid', false);
-    if (!h?.col || !h.col.vault || h.col.y1 - this.pos.y > 1.3) return null;
+    if (!h?.col || !h.col.vault || h.col.y1 - this.pos.y > (h.col.tag === 'deck' ? 1.9 : 1.3)) return null;
     for (let d = 0.7; d < 2.4; d += 0.2) {
       const x = h.x + fx * d,
         z = h.z + fz * d,
-        y = W.floor(x, z, this.pos.y, 0.7).h;
-      if (!W.blocked(x, z, y, 0.32, 1.6) && Math.abs(y - this.pos.y) < 1.2)
+        y = W.floor(x, z, h.col.tag === 'deck' ? h.col.y1 : this.pos.y, 0.7).h;
+      if (!W.blocked(x, z, y, 0.32, 1.6) && Math.abs(y - this.pos.y) < (h.col.tag === 'deck' ? 1.95 : 1.2))
         return { ax: this.pos.x, ay: this.pos.y, az: this.pos.z, bx: x, by: y, bz: z };
     }
     return null;

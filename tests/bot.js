@@ -63,7 +63,7 @@ window.bot = (() => {
       } else send(a);
       return true;
     }
-    if (p.hp < 45 && (G.inv.has('salve') || G.inv.has('cloth') || G.inv.has('bread')) && d > 4 && !p.over) {
+    if (p.hp < 45 && (G.inv.has('salve') || (p.bleeding && G.inv.has('cloth')) || G.inv.has('bread')) && d > 4 && !p.over) {
       send({ ...a, my: -1, down: alt() ? ['heal'] : [] });
       return true;
     }
@@ -84,7 +84,8 @@ window.bot = (() => {
     const c = e.chest(new game.T.Vector3());
     const a = lookAt(c.x, c.y, c.z, 0.5);
     const err = Math.hypot(a.lx, a.ly);
-    if (G.player.weapon.kind !== 'gun') {
+    const dry = G.player.weapon.kind === 'gun' && G.player.mag() === 0 && !G.inv.count(G.player.weapon.id === 'revolver' ? 'ball' : 'shell');
+    if (G.player.weapon.kind !== 'gun' || dry) {
       const s = G.inv.s.quick.findIndex(
         (q) =>
           (q === 'revolver' || q === 'shotgun') && (G.inv.s.mags[q] > 0 || G.inv.count(q === 'revolver' ? 'ball' : 'shell') > 0),
@@ -109,7 +110,7 @@ window.bot = (() => {
       bot.deaths++;
       G.ui.close();
       G.ch.retry();
-      G.mode = 'play';
+      if (G.mode !== 'cine') G.mode = 'play';
       bot.reloaded = true;
       return true;
     }
@@ -221,7 +222,7 @@ window.bot = (() => {
         return true;
       }
     }
-    if (!o.opt) say('could not use ' + id + ' cur ' + G.use.cur?.id);
+    if (!o.opt) say('could not use ' + id + ' cur ' + G.use.cur?.id + ' ' + [G.mode, G.player.act, Math.hypot(q.x - G.player.pos.x, q.z - G.player.pos.z).toFixed(2), G.player.pos.y.toFixed(2), G.enemies.filter((e) => e.alive && e.alert === 'engaged').map((e) => e.id + '@' + e.pos.x.toFixed(1) + ',' + e.pos.z.toFixed(1))].join());
     return false;
   }
   const wait = (s) => {
@@ -547,6 +548,156 @@ window.play = {
       },
     );
     return bot.until(() => g.ch.stage === 'end', 90, () => bot.send({}));
+  },
+  // ---- chapter two
+  trail(o) {
+    const g = G();
+    bot.until(() => g.mode === 'play', 90);
+    if (o.quiet) {
+      for (const [x, z] of [[3, 96], [14, 88], [21, 77], [19, 65], [11, 56]]) bot.go(x, z, { limit: 40, run: false });
+    } else {
+      bot.go(-3, 88);
+      bot.go(-10, 72);
+      bot.go(-18, 68);
+      bot.until(() => !bot.foes().some((f) => f.d < 22), 60);
+      for (const l of ['loot:2c_shell', 'loot:2c_ball', 'loot:2c_salve', 'notice']) bot.use(l, { opt: true });
+    }
+    bot.go(3, 47);
+    bot.wait(0.5);
+    return g.ch.stage === 'walk';
+  },
+  walk(o) {
+    const g = G();
+    bot.go(4.6, 43.5);
+    bot.until(() => g.ch.flags.voice, 40);
+    bot.wait(2);
+    if (o.lured && !g.ch.flags.lured) {
+      bot.go(14, 35);
+      bot.wait(12);
+    }
+    bot.go(-3, 25);
+    bot.go(1, 14.5);
+    return g.ch.stage === 'docks';
+  },
+  docks() {
+    const g = G();
+    bot.go(1.5, 3);
+    for (const l of ['loot:2n_cloth', 'loot:2n_iron', 'loot:2h_salve', 'loot:2h_ball']) bot.use(l, { opt: true });
+    bot.go(1.5, -17.4);
+    bot.use('logbook');
+    bot.wait(1);
+    bot.until(() => g.ch.stage !== 'docks', 6);
+    return g.ch.stage !== 'docks';
+  },
+  wagon() {
+    const g = G(),
+      w = g.world.ref.wagon;
+    bot.go(19, -8);
+    bot.go(28, -11);
+    bot.until(() => g.ch.dead.has('wg_1') && g.ch.dead.has('wg_2'), 60, () => {
+      if (!bot.fight()) {
+        const e = g.enemies.find((q) => q.alive && q.id.startsWith('wg_'));
+        if (e) bot.go(e.pos.x, e.pos.z, { limit: 4, r: 1.5 });
+      }
+    });
+    bot.use('manifest', { opt: true });
+    bot.go(w.at.x, w.at.z, { r: 1 });
+    bot.use('lock');
+    bot.until(() => g.ch.stage === 'mend' && g.mode === 'play', 120);
+    return g.ch.stage === 'mend';
+  },
+  mend() {
+    const g = G(),
+      F = g.ch.flags;
+    if (!F.stove) bot.use('stove');
+    bot.wait(1.4);
+    if (!F.pin) {
+      bot.use('pinforge');
+      bot.until(() => F.pin, 40, () => {
+        const b = g.ch.beat;
+        bot.send({ down: b && Math.abs(b.t - 1) < 0.06 ? ['interact'] : [] });
+      });
+    }
+    bot.until(() => g.ch.stage !== 'mend', 16);
+    return g.ch.stage === 'heads';
+  },
+  heads() {
+    const g = G(),
+      R = g.world.ref;
+    bot.go(1.5, -24);
+    bot.go(2, -35);
+    R.heads.forEach((h, i) => {
+      if (g.ch.flags['head' + i]) return;
+      bot.go(h.x + (i ? -1.1 : 1.1), h.z + 0.6, { r: 0.6 });
+      bot.until(() => g.ch.flags['head' + i], 40, () => {
+        if (bot.fight()) return;
+        const d = Math.hypot(h.x - g.player.pos.x, h.z - g.player.pos.z);
+        bot.send({ ...bot.lookAt(h.x, h.y + 0.9, h.z, 0.4), my: d > 1.35 ? 1 : 0, down: d < 1.7 && bot.alt() ? ['heavy'] : [] });
+      });
+      bot.wait(4);
+    });
+    if (!g.ch.flags.head0 || !g.ch.flags.head1) return false;
+    bot.go(0, -47.6);
+    bot.use('board');
+    return g.ch.stage !== 'heads';
+  },
+  cross() {
+    bot.until(() => G().ch.stage !== 'cross', 90);
+    return G().ch.stage !== 'cross';
+  },
+  widow() {
+    const g = G(),
+      C = { x: 0.9, z: -78 };
+    const move = (x, z, look, down = []) => {
+      const p = g.player,
+        y = Math.atan2(x - p.pos.x, z - p.pos.z) - g.cam.yaw;
+      bot.send({ ...look, mx: -Math.sin(y), my: Math.cos(y), down });
+    };
+    let hold = 0;
+    bot.until(
+      () => g.ch.stage !== 'widow',
+      420,
+      () => {
+        const b = g.boss,
+          p = g.player;
+        if (!b) return bot.send({});
+        const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z),
+          m = b.mouth(new game.T.Vector3()),
+          look = b.act === 'under' || b.act === 'ram' ? {} : bot.lookAt(m.x, 1, m.z, 0.4);
+        if (hold > 0) {
+          hold--;
+          return bot.send({ ...look, down: ['aim'] });
+        }
+        if (b.beaten) {
+          const u = g.use.list.find((q) => q.id === 'fire');
+          if (Math.hypot(u.x - p.pos.x, u.z - p.pos.z) > 2) return move(u.x - 0.6, u.z - 0.8, bot.lookAt(u.x, 1, u.z, 0.4));
+          return bot.send({ ...bot.lookAt(u.x, u.y, u.z, 0.4), down: g.use.cur?.id === 'fire' && bot.alt() ? ['interact'] : [] });
+        }
+        if (p.act === 'grab' || g.enemies.some((e) => e.alive && !e.hiddenFoe && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 3.4)) if (bot.fightAdds()) return;
+        if (b.act === 'down' && b.stun - b.actT > 0.3) {
+          if (d > 1.95) return move(b.pos.x, b.pos.z, look, ['sprint']);
+          return bot.send({ ...look, down: bot.alt() ? [bot.time() % 3 < 1 ? 'heavy' : 'melee'] : [] });
+        }
+        if (b.tellT > 0 && b.tellT < 0.2 && p.act === 'none' && Math.random() < 0.55) {
+          if (!b.tellRed && p.weapon.kind === 'melee') {
+            hold = 8;
+            return bot.send({ ...look, down: ['aim'] });
+          }
+          if (p.stam > 20) return bot.send({ ...look, mx: Math.random() < 0.5 ? 1 : -1, down: ['dodge'] });
+        }
+        if (b.act === 'heave') {
+          if (d < 2 && b.actT > 1) return bot.send({ ...look, down: bot.alt() ? ['melee'] : [] });
+        }
+        if (p.hp < 50 && !p.over && (g.inv.has('salve') || g.inv.has('cloth'))) return bot.send({ down: bot.alt() ? ['heal'] : [] });
+        if (Math.hypot(C.x - p.pos.x, C.z - p.pos.z) > 1.2) return move(C.x, C.z, look);
+        return bot.send(look);
+      },
+    );
+    return g.ch.stage !== 'widow';
+  },
+  far() {
+    bot.until(() => G().ch.stage === 'end', 200);
+    return G().ch.stage === 'end';
   },
 };
 function G() {
