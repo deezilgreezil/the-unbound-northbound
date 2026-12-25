@@ -231,7 +231,7 @@ export class Chapter {
     this.spawned.clear();
   }
   // ---- life cycle
-  async newGame() {
+  async newGame(skip = false) {
     G.stats = newStats();
     this.flags = {};
     this.dead.clear();
@@ -242,6 +242,10 @@ export class Chapter {
     G.player.stam = 100;
     G.player.bleeding = false;
     if (DEMO) return this.begin();
+    if (skip) {
+      this.pro.out();
+      return G.cine.skip();
+    }
     this.stage = 'pro';
     this.flags.pro = 0;
     this.build('pro');
@@ -1094,7 +1098,7 @@ export class Chapter {
     const n = ORDER.indexOf(at),
       F = this.flags,
       R = G.world.ref;
-    const mk = (nm: 'dinah' | 'amos' | 'moses', x: number, z: number, y: number, idle = 'idle') => {
+    const mk = (nm: 'dinah' | 'amos' | 'moses', x: number, z: number, y: number, idle = 'stand') => {
       const c = new Npc(nm, x, z, y);
       c.idle = idle;
       G.npcs.push(c);
@@ -1528,7 +1532,7 @@ export class Chapter {
     G.inv.take('smokekey');
     R.padlock.visible = false;
     G.world.setDoor(R.door_smoke, true);
-    for (const n of [this.folk.dinah, this.folk.amos]) if (n) n.idle = 'idle';
+    for (const n of [this.folk.dinah, this.folk.amos]) if (n) n.idle = 'stand';
     G.cine.play(scenes.freed(this), () => bus.emit('open', 'moses'));
   }
   private struck(h: any) {

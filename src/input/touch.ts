@@ -22,6 +22,22 @@ const ICON: Record<string, string> = {
   view: '<path d="M4 16c5-8 19-8 24 0-5 8-19 8-24 0z"/><circle cx="16" cy="16" r="3.600"/>',
   lantern: '<path d="M11 12h10l2 12H9zM12 12a4 4 0 0 1 8 0M16 3v5M16 16v4"/>',
 };
+/** one word on each button, so nobody has to guess at a picture */
+const NAME: Record<string, string> = {
+  fire: 'Strike',
+  aim: 'Guard',
+  dodge: 'Dodge',
+  crouch: 'Crouch',
+  reload: 'Load',
+  heal: 'Heal',
+  interact: 'Use',
+  heavy: 'Heavy',
+  next: 'Swap',
+  inventory: 'Satchel',
+  pause: 'Pause',
+  view: 'View',
+  lantern: 'Lantern',
+};
 interface B {
   el: HTMLElement;
   a: Act;
@@ -41,6 +57,9 @@ export class TouchLayer {
   btns: B[] = [];
   R = 54;
   private lt = 0;
+  private walk: HTMLElement;
+  private look: HTMLElement;
+  private gone = { walk: 0, look: 0 };
   constructor(
     public inp: Input,
     parent: HTMLElement,
@@ -59,7 +78,7 @@ export class TouchLayer {
       e.dataset.a = a;
       e.setAttribute('role', 'button');
       e.setAttribute('aria-label', label);
-      e.innerHTML = `<svg viewBox="0 0 32 32">${ICON[a] || ''}</svg><em></em>`;
+      e.innerHTML = `<svg viewBox="0 0 32 32">${ICON[a] || ''}</svg><em></em><b>${NAME[a] || ''}</b>`;
       r.append(e);
       this.btns.push({ el: e, a, id: null, look });
     };
@@ -77,6 +96,14 @@ export class TouchLayer {
     add('view', 'b-view', 'First or third person');
     add('inventory', 'b-inv', 'Satchel');
     add('pause', 'b-pause', 'Pause');
+    // until each thumb has been used once, say what it does
+    this.walk = document.createElement('p');
+    this.walk.className = 'teach walk';
+    this.walk.textContent = 'Hold here to walk';
+    this.look = document.createElement('p');
+    this.look.className = 'teach look';
+    this.look.textContent = 'Drag here to look';
+    r.append(this.walk, this.look);
     const o = { passive: false } as any;
     r.addEventListener('touchstart', (e) => this.start(e), o);
     r.addEventListener('touchmove', (e) => this.move(e), o);
@@ -177,6 +204,7 @@ export class TouchLayer {
     this.inp.touch.mx = dx * k;
     this.inp.touch.my = -dy * k;
     this.inp.touch.sprint = run;
+    if (l > 0.5 && ++this.gone.walk === 25) this.walk.remove();
     this.stick.classList.toggle('run', run);
     this.knob.style.transform = `translate(${dx * this.R}px,${dy * this.R}px)`;
   }
@@ -190,8 +218,28 @@ export class TouchLayer {
         this.inp.touch.ly += (t.clientY - this.lyp) * k * 0.8;
         this.lxp = t.clientX;
         this.lyp = t.clientY;
+        if (++this.gone.look === 25) this.look.remove();
       }
     }
+  }
+  /** every control in its own place, drawn for the page that explains them */
+  guide() {
+    const g = document.createElement('div');
+    g.className = 'touch how';
+    const st = this.stick.cloneNode(true) as HTMLElement;
+    st.className = 'stick';
+    g.append(st);
+    for (const b of this.btns) {
+      if (['lure', 'heal', 'reload'].includes(b.a)) continue;
+      const e = b.el.cloneNode(true) as HTMLElement;
+      e.classList.remove('hide', 'on', 'held');
+      e.removeAttribute('role');
+      e.querySelector('em')!.textContent = '';
+      delete e.dataset.cue;
+      if (b.a === 'aim') e.querySelector('svg')!.innerHTML = ICON.guard;
+      g.append(e);
+    }
+    return g;
   }
   private end(e: TouchEvent) {
     e.preventDefault();

@@ -12,14 +12,14 @@ export const inkU = {
   inkNear: { value: 0 },
 };
 const LUM = 'vec3(.3,.55,.15)';
-type Kind = 'body' | 'env' | 'eye' | 'hair' | 'prop';
+type Kind = 'body' | 'skin' | 'env' | 'eye' | 'hair' | 'prop';
 export function inkify<M extends T.Material>(m: M, kind: Kind = 'env'): M {
   if (!INK || (m as any).userData.inked) return m;
   m.userData.inked = kind;
   const was = m.onBeforeCompile,
     key = m.customProgramCacheKey.bind(m);
   const std = (m as any).isMeshStandardMaterial;
-  const fig = kind === 'body' || kind === 'hair' || kind === 'eye';
+  const fig = kind === 'body' || kind === 'skin' || kind === 'hair' || kind === 'eye';
   if (fig) (m as any).normalMap = null;
   m.onBeforeCompile = (s, r) => {
     was.call(m, s, r);
@@ -58,7 +58,7 @@ void RE_Direct_Ink(const in IncidentLight L,const in vec3 gP,const in vec3 gN,co
  float E=(a*.32+am*1.)*inkK; float lev=E/(E+1.1); lev=mix(lev,1.,.12);
  float lit=smoothstep(.40,.44,on/max(a,1e-4))*smoothstep(.02,.10,a/(a+am*2.));
  vec3 hue=iAll/max(max(iAll.r,max(iAll.g,iAll.b)),1e-4); hue=mix(vec3(1.),hue,.36)*vec3(.97,1.03,1.08); hue/=max(dot(hue,${LUM}),.35);
- vec3 L1=iB*hue*(.14+1.12*lev), S1=iB*inkSh*(.07+.92*lev);
+ vec3 L1=iB*hue*(.14+1.12*lev), S1=iB*${kind === 'skin' || kind === 'hair' ? 'mix(vec3(.40,.41,.49),inkSh,smoothstep(.16,.42,(max(iB.r,max(iB.g,iB.b))-min(iB.r,min(iB.g,iB.b)))/max(iB.r,max(iB.g,iB.b))))' : 'inkSh'}*(.07+.92*lev);
  outgoingLight=mix(S1,L1,lit);
  ${kind === 'eye' ? 'outgoingLight=iB*mix(vec3(1.),hue,.4)*(.3+.95*lev);' : ''}
  outgoingLight+=min(iRim*inkRim*.26,vec3(.9))*(.02+iB*1.8)*${kind === 'hair' ? '.0' : '1.'};

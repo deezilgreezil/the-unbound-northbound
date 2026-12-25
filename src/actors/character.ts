@@ -26,7 +26,7 @@ export async function loadCast() {
         const m = o.material as T.MeshStandardMaterial;
         const nm = m.name;
         if (!mats[nm]) mats[nm] = nm === 'hair' ? hairMat() : nm === 'eye' ? eyeMat(m) : tune(m, nm);
-        inkify(mats[nm], nm === 'hair' ? 'hair' : nm === 'eye' ? 'eye' : 'body');
+        inkify(mats[nm], nm === 'hair' ? 'hair' : nm === 'eye' ? 'eye' : nm === 'skin' ? 'skin' : 'body');
         if (INK && nm !== 'eye') smoothNormals(o.geometry);
         o.material = mats[nm];
         o.castShadow = nm !== 'hair' && nm !== 'eye';

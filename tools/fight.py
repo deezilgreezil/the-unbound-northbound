@@ -107,5 +107,21 @@ m0=me((.10,1.22,.50),(-.34,.94,.10),sp=22,sy=6,hy=-.16,head=(14,0)); m1=me((.10,
 add('f_mercy_a',[(0,g),(.50,m0,'s'),(1.15,m1),(1.55,m2,'s'),(1.74,m2),(1.86,m3,'I'),(2.02,m3),(2.55,m4,'s'),(3.10,m5),(3.70,g)])
 ks_=kn(0); kl=(lambda q:(q.spine(-34,0,-4),q.turn('neck',-10),q.turn('head',-30,0,-6),q)[-1])(kn(-2)); kc=(lambda q:(q.turn('head',26,10,10),q)[-1])(kn(1))
 add('f_mercy_v',[(0,ks_),(.55,kl,'s'),(1.2,kl),(1.80,kl.copy().spine(3)),(1.90,kc,'o'),(2.55,(lambda q:(q.hips(0,-.18,.10,p=26),q)[-1])(kc.copy()),'s'),(3.0,pr0,'s'),(3.1,pr0)])
+# ------------------------------------------------ people at rest: weight on one leg, open hands
+def rest(x=0,b=0,k=0,sp=3,hd=(0,0),w=.20): return free(x,-.012,0,0,4,sp+b*1.2,-3,k,(-w-.10,.86+b*.006,.07),(w+.10,.86+b*.006,.05),fl=(.11,.06,14),fr=(-.10,-.05,-16),head=hd,hdR=(.12,.10,.98),fdR=(-.04,-1,.08),hdL=(-.12,.10,.98),fdL=(.04,-1,.08))
+add('stand',[(0,rest(.035)),(1.6,rest(.035,1,1,hd=(1,3))),(3.2,rest(.03,0)),(4.4,rest(-.02,1,-1,hd=(2,-5))),(5.8,rest(-.03,0,-1,hd=(1,-3))),(7.2,rest(.035))])
+def boy(x=0,b=0,k=0,hd=(0,0),t=0): return free(x,-.01,0,-2,0,0+b*1.5,4*k,3*k,(-.27,.84,.05+.02*t),(.27,.84,.05-.02*t),fl=(.075,.04,10),fr=(-.075,-.02,-10,.0,0),head=(-8+hd[0],hd[1]),hdR=(.12,.10,.98),fdR=(-.04,-1,.10),hdL=(-.12,.10,.98),fdL=(.04,-1,.10))
+add('stand_k',[(0,boy(.02)),(1.0,boy(.03,1,1,(0,8),1)),(2.1,boy(-.03,0,-1,(4,-4),-1)),(3.0,boy(-.03,1,-1,(2,-10),0)),(4.2,boy(.02,0,0,(-2,4),1)),(5.2,boy(.02))])
+# down on one knee to talk to a child: back straight, one arm on the raised knee
+def kt(b=0,out=0,hd=(0,0)):
+    q=P('Fixing_Kneeling',2.0); q.spine(-52+b,0,0); q.turn('neck',-4); q.turn('head',-6); q.fk(); h=q.P['hips']; L=max('LR',key=lambda k:q.P['shin.'+k][1]); O='R' if L=='L' else 'L'; kn_=q.P['shin.'+L]; sx=1 if L=='L' else -1
+    q.fingers(L,'Idle_Loop').hand(L,v(kn_[0]*.7,kn_[1]+.10,kn_[2]+.02),hd=(-sx*.9,.15,.3),fd=(-sx*.1,-.35,.93),elbow=v(sx*.8,-.2,-.3))
+    if out: q.fingers(O,'Idle_Loop').hand(O,v(-sx*.10,h[1]+.36+.0*b,h[2]+.50),hd=(sx*.2,.1,.97),fd=(sx*.2,.45,.88),elbow=v(-sx*.5,-.8,-.2))
+    else: q.fingers(O,'Idle_Loop').hand(O,v(-sx*.30,h[1]+.02,h[2]+.16),hd=(sx*.2,.1,.97),fd=(sx*.1,-.9,.4),elbow=v(-sx*.8,-.1,-.6))
+    q.fk(); f=q.G['head']; return q.turn('head',hd[0],hd[1],0)
+add('kneel_talk',[(0,kt()),(1.8,kt(2)),(3.6,kt())]); add('kneel_give',[(0,kt(0,1)),(1.8,kt(2,1)),(3.6,kt(0,1))])
+def bh(b=0,up=0): 
+    q=free(.02,-.01,0,-2,0,4+b,0,2,(-.055,1.14+.01*b,.27),(.075,1.12+.01*b,.27),fl=(.075,.04,10),fr=(-.075,-.02,-10),head=(20-up,0),hdR=(.5,.3,.8),fdR=(.6,.35,.6),hdL=(-.5,.3,.8),fdL=(-.6,.35,.6)); return q
+add('hold_k',[(0,bh()),(1.5,bh(1.5)),(3.0,bh())]); add('hold_up_k',[(0,bh()),(.5,bh(0,34)),(2.6,bh(1.5,36)),(4.6,bh(0,34))])
 if __name__=='__main__':
     anims.export([c for c in anims.base() if c['name'] in KEEP]+C,'/root/work/out/chars/anims.glb'); json.dump({c['name']:round(c['dur'],3) for c in C},open('/root/work/out/clipdur.json','w'))

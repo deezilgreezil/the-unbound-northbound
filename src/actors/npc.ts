@@ -15,7 +15,7 @@ export class Npc {
   goal: { x: number; z: number; run?: boolean; then?: () => void } | null = null;
   path: number[][] = [];
   pt = 0;
-  idle = 'idle';
+  idle = 'stand';
   act = '';
   actT = 0;
   actLoop = false;

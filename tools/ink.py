@@ -48,6 +48,7 @@ class Face:
         mx=int(26*s.R); cx=s.W//2; z0=s.px(0,k['mz'])[1]; d2=ndi.gaussian_filter1d(ndi.gaussian_filter(s.D,2),3,axis=0); win=int(9*s.R); s.lip=[]
         for x in range(cx-mx,cx+mx+1,3): col=d2[z0-win:z0+win,x]; g=col-ndi.gaussian_filter1d(col,8); s.lip.append((x,z0-win+int(np.argmax(g))))
         nz=slice(s.px(0,s.cz-.005)[1],s.px(0,k['mz']+.012)[1]); s.tip=(cx,nz.start+int(np.argmin(s.D[nz,cx])))
+        if getattr(c,'cfg',{}).get('tipk'): a_=s.px(0,s.cz)[1]; s.tip=(cx,int(a_+(z0-a_)*c.cfg['tipk']))
     def world(s,x,z): return (np.asarray(x)/s.R-120)/1000, s.cz+(120-np.asarray(z)/s.R)/1000
     def px(s,x,z): return (int((x*1000+120)*s.R),int((120-(z-s.cz)*1000)*s.R))
 K=np.array((.020,.012,.016))

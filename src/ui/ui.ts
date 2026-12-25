@@ -381,14 +381,7 @@ export class Ui {
       S(E.beat, '--r', String(clamp(2.6 - 1.6 * b.t, 0.72, 2.6)));
       E.beat.classList.toggle('good', Math.abs(b.t - 1) < 0.17);
     }
-    const nv = settings.simpleNav && G.ch.mk;
-    E.nav.classList.toggle('on', !!nv);
-    if (nv) {
-      const m = G.ch.mk!;
-      const a = -wrap(yawOf(m.x - p.pos.x, m.z - p.pos.z) - G.cam.yaw);
-      (E.nav.children[0] as HTMLElement).style.transform = `rotate(${a}rad)`;
-      T(E.nav.children[1], Math.round(Math.hypot(m.x - p.pos.x, m.z - p.pos.z)) + ' paces');
-    }
+    this.arrow();
     G.touch.state({
       interact: !!c || p.act === 'grab' || !!G.ch.beat,
       reload: w.kind === 'gun',
@@ -398,6 +391,41 @@ export class Ui {
       next: G.inv.s.quick.filter(Boolean).length > 1,
     });
     this.cues();
+  }
+  /** where to go: over the place itself when it is in view, at the edge of the screen when it is not */
+  private arrow() {
+    const E = this.el.nav,
+      m = settings.arrow && G.mode === 'play' ? G.ch.mk : null,
+      p = G.player;
+    const d = m ? Math.hypot(m.x - p.pos.x, m.z - p.pos.z) : 0;
+    const on = !!m && d > 1.8 && !p.fin;
+    E.classList.toggle('on', on);
+    if (!on || !m) return;
+    const v = new T3.Vector3(m.x, (m as any).y ?? G.world.floorAt(m.x, m.z), m.z);
+    v.y += d > 14 ? 2.4 : 1.7;
+    const c = G.stage.cam;
+    const back = v.clone().applyMatrix4(c.matrixWorldInverse).z > -0.1;
+    v.project(c);
+    let x = v.x,
+      y = v.y;
+    const W = innerWidth,
+      H = innerHeight;
+    // keep clear of the pad, the buttons and the lines of text
+    const ex = 1 - 110 / W,
+      top = 1 - 150 / H,
+      low = -0.42;
+    const seen = !back && Math.abs(x) < ex && y < top && y > low;
+    let a = 180;
+    if (!seen) {
+      const t = -wrap(yawOf(m.x - p.pos.x, m.z - p.pos.z) - G.cam.yaw);
+      a = (t * 180) / Math.PI;
+      x = Math.max(-0.62, Math.min(0.62, Math.sin(t) * 0.9));
+      y = Math.max(low, Math.min(top, Math.cos(t) * 0.75));
+    }
+    E.style.transform = `translate(${(((x + 1) / 2) * W).toFixed(0)}px,${(((1 - y) / 2) * H).toFixed(0)}px) translate(-50%,-50%)`;
+    (E.children[0] as HTMLElement).style.transform = `rotate(${a.toFixed(0)}deg)`;
+    const w = Math.round(d) + ' paces';
+    if (E.children[1].textContent !== w) E.children[1].textContent = w;
   }
   /** the fight, told at the edge of the eye: what the next press does, and which button answers the blow that is coming */
   private cues() {
@@ -539,6 +567,7 @@ export class Ui {
         last ? btn('Continue', () => this.start(() => G.ch.load(last)), 'big') : null,
         btn(last ? 'New game' : 'Begin', () => this.difficulty(), last ? '' : 'big'),
         last ? btn('Load', () => this.saves('load')) : null,
+        G.input.device === 'touch' ? btn('How to play', () => this.howto()) : null,
         btn('Settings', () => this.settings()),
         btn('About this story', () =>
           this.reader(
@@ -600,7 +629,9 @@ export class Ui {
             onclick: () => {
               settings.difficulty = k;
               saveSettings();
-              this.start(() => G.ch.newGame());
+              const go = (skip: boolean) => this.start(() => G.ch.newGame(skip));
+              if (G.input.device === 'touch') this.howto(go);
+              else this.where(go);
             },
           }),
         ),
@@ -728,8 +759,39 @@ export class Ui {
       );
     });
   }
+  /** the phone's controls, each where it will be, with its name */
+  private where(go: (skip: boolean) => void) {
+    this.push(
+      'small',
+      this.page('Where do you want to begin?', [
+        h('button', 'btn opt', [h('b', '', 'From the beginning'), h('span', '', 'The prologue: Isaiah, Sarah and Samuel, three weeks before.')], { onclick: () => go(false) }),
+        h('button', 'btn opt', [h('b', '', 'Skip to the fight'), h('span', '', 'The night it begins, in the forge.')], { onclick: () => go(true) }),
+      ]),
+      () => this.pop(),
+    );
+  }
+  howto(then?: (skip: boolean) => void) {
+    const g = G.touch.guide();
+    const el = h('div', 'howp', [
+      g,
+      h('div', 'howt', [
+        h('h3', '', 'How to play'),
+        h('p', '', 'Left thumb walks. Push past the ring to run.'),
+        h('p', '', 'Drag on the right side to look around.'),
+        h('p', '', 'Hold the screen to skip a scene.'),
+        ...(then
+          ? [
+              h('div', 'pair', [btn('Start with the prologue', () => then(false), 'big'), btn('Skip to the fight', () => then(true), 'big')]),
+              h('p', 'dimt', 'The prologue has no fighting, so the fight buttons stay hidden until it ends.'),
+            ]
+          : [btn('Back', () => this.pop(), 'big')]),
+      ]),
+    ]);
+    this.push('howto', el, () => this.pop());
+  }
   controls() {
     const t = G.input.device === 'touch';
+    if (t) return this.howto();
     const L = (a: Act) => G.input.label(a);
     const rows: [string, string][] = t
       ? [
@@ -883,7 +945,8 @@ export class Ui {
           row('Subtitles', sw('subtitles')),
           row('Text size', rng('textSize', 0.85, 1.6, 0.05)),
           row('High contrast', sw('contrast')),
-          row('Simplified navigation', sw('simpleNav'), 'Shows where you are on the map and points to the objective.'),
+          row('Direction arrow', sw('arrow'), 'Points to where to go next.'),
+          row('Simplified navigation', sw('simpleNav'), 'Shows where you are on the map.'),
           btn('Put everything back', () => {
             resetSettings();
             this.settings(tab);

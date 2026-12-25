@@ -58,7 +58,7 @@ def make_skin(base='young_darkskinned_male_diffuse',tone=(1,1,1),beard=0.0,beard
         if dec<1: out=[decimate(pr,dec)]
         elif morphs:
             race='african' if 'dark' in base else 'caucasian'; pr['morphs']=[]; e=f'expression/units/{race}/'
-            for nmn,ts in dict(blink=[('eye-left-closure',1),('eye-right-closure',1)],mouth=[('mouth-open',.8)],strain=[('eyebrows-left-down',.9),('eyebrows-right-down',.9),('mouth-retraction',.5),('nose-compression',.6)],fear=[('eyebrows-left-inner-up',1),('eyebrows-right-inner-up',1),('eye-left-opened-up',.8),('eye-right-opened-up',.8)]).items():
+            for nmn,ts in dict(blink=[('eye-left-closure',1),('eye-right-closure',1)],mouth=[('mouth-open',.8)],strain=[('eyebrows-left-down',.9),('eyebrows-right-down',.9),('mouth-retraction',.5),('nose-compression',.6)],fear=[('eyebrows-left-inner-up',1),('eyebrows-right-inner-up',1),('eye-left-opened-up',.8),('eye-right-opened-up',.8)],warm=[('eyebrows-left-inner-up',1.25),('eyebrows-right-inner-up',1.25),('eyebrows-left-up',.7),('eyebrows-right-up',.7),('mouth-corner-puller',.6)]).items():
                 D=sum(mh.target_delta(e+t)*w for t,w in ts); pr['morphs'].append((nmn,bl.toB(D*c.cfg.get('scale',1))[vi]))
         # eyes
         for g in ('helper-l-eye','helper-r-eye'):
@@ -68,7 +68,7 @@ def make_skin(base='young_darkskinned_male_diffuse',tone=(1,1,1),beard=0.0,beard
             for g in ('helper-upper-teeth','helper-lower-teeth','helper-tongue'):
                 fi=np.where(b.G==g)[0]; Ft=np.array([t for i in fi for t in tris_of(b.F[i])]); vs,inv=np.unique(Ft,return_inverse=True); Q=c.P[vs]; tr_=inv.reshape(-1,3); N=vnorm(Q,tr_)
                 w=np.zeros((len(vs),len(mh.BONES)));w[:,BI['head']]=1; uvt=np.tile([[.985,.985]] if 'tongue' not in g else [[.955,.985]],(len(vs),1)).astype(float)
-                pr_=dict(name=g,pos=Q,nor=N,uv=uvt,tri=tr_,W=w,mat='eye',morphs=[(n_,bl.toB((mh.target_delta(f'expression/units/african/mouth-open')*.8 if n_=='mouth' else np.zeros((19158,3))))[vs]) for n_ in('blink','mouth','strain','fear')]); out.append(pr_)
+                pr_=dict(name=g,pos=Q,nor=N,uv=uvt,tri=tr_,W=w,mat='eye',morphs=[(n_,bl.toB((mh.target_delta(f'expression/units/african/mouth-open')*.8 if n_=='mouth' else np.zeros((19158,3))))[vs]) for n_ in('blink','mouth','strain','fear','warm')]); out.append(pr_)
         return out
     return fn
 def tris_of(f): return [(f[0],f[k],f[k+1]) for k in range(1,len(f)-1)]

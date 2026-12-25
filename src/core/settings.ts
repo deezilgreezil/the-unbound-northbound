@@ -14,6 +14,7 @@ export interface Settings {
   textSize: number;
   contrast: boolean;
   simpleNav: boolean;
+  arrow: boolean;
   difficulty: 'story' | 'standard' | 'harrowing';
   gore: boolean;
   master: number;
@@ -70,6 +71,7 @@ const def = (): Settings => ({
   textSize: 1,
   contrast: false,
   simpleNav: false,
+  arrow: true,
   difficulty: 'standard',
   gore: true,
   master: 0.9,

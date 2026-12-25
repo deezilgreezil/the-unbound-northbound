@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.3.1 (25 December 2026)
+
+- Phones get a How to play screen that shows every button in its place, a word on each button, brighter buttons, and a prompt for each thumb until it has been used once
+- An arrow points to where to go next. It can be turned off in Settings
+- A new game can begin with the prologue or go straight to the first fight
+- Samuel is redrawn as a nine year old, with a child's build, face and way of standing
+- The talk at the forge is restaged: Isaiah goes down on one knee, and Samuel takes the star from his hand
+- Softer faces for the family scenes, people stand at ease outside a fight, and Moses' beard stays grey in shadow
+- Moses keeps out of the way of the camera
+
 ## 0.3.0 (25 December 2026)
 
 Chapter 1 is redrawn, rewritten and scored.

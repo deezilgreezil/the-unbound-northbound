@@ -38,7 +38,7 @@ export class Prologue {
   get step(): number {
     return this.ch.flags.pro || 0;
   }
-  private npc(n: Who, x: number, z: number, yaw: number, idle = 'idle') {
+  private npc(n: Who, x: number, z: number, yaw: number, idle = n === 'samuel' ? 'stand_k' : 'stand') {
     const c = new Npc(n, x, z, yaw);
     c.idle = idle;
     G.npcs.push(c);
@@ -205,7 +205,7 @@ export class Prologue {
       strike();
       yield 1.0;
     }
-    pose('idle', { loop: true });
+    pose('stand', { loop: true });
     p.yaw = yawOf(sam.pos.x - p.pos.x, sam.pos.z - p.pos.z);
     p.place();
     yield speak(sam, 'Samuel', 'That\u2019s nine hinges. You said nine and then we\u2019d make something.', 3.6);
@@ -228,27 +228,35 @@ export class Prologue {
     p.act = 'none';
     sam.put(S.x - 1.2, S.z - 0.95, 0.35);
     sam.mode = 'act';
-    sam.play('idle', true);
+    sam.play('stand_k', true);
     p.pos.set(S.x - 0.72, y, S.z - 0.02);
     p.yaw = yawOf(sam.pos.x - p.pos.x, sam.pos.z - p.pos.z);
     sam.yaw = p.yaw + Math.PI;
     p.place();
-    pose('kneel_loop', { loop: true, fade: 30 });
+    pose('kneel_give', { loop: true, fade: 30 });
     this.drop();
     const st = (this.star = ironStar(0.05));
     const mid = { x: (sam.pos.x + p.pos.x) / 2, z: (sam.pos.z + p.pos.z) / 2 };
-    st.position.set(mid.x, y + 0.98, mid.z);
-    st.rotation.set(0.2, p.yaw + 0.8, 0.1);
+    // on his open palm
+    p.ch.update(0.03);
+    const palm = p.ch.bonePos('hand_R');
+    st.position.set(palm.x + Math.sin(p.yaw) * 0.09, palm.y + 0.06, palm.z + Math.cos(p.yaw) * 0.09);
+    st.rotation.set(-1.1, p.yaw, 0.2);
     G.scene.add(st);
     const ax = Math.cos(p.yaw),
       az = -Math.sin(p.yaw);
-    G.cine.shot([mid.x - ax * 1.9, y + 1.25, mid.z - az * 1.9, mid.x, y + 1.02, mid.z, 38], [mid.x - ax * 1.65, y + 1.2, mid.z - az * 1.65, mid.x, y + 1.02, mid.z, 34], 5);
+    G.cine.shot([mid.x - ax * 2.0, y + 1.2, mid.z - az * 2.0, mid.x, y + 0.98, mid.z, 40], [mid.x - ax * 1.75, y + 1.16, mid.z - az * 1.75, mid.x, y + 0.98, mid.z, 36], 5);
     sam.ch.morph('mouth', 0.1);
+    sam.ch.morph('warm', 0.7);
+    p.ch.morph('warm', 0.8);
+    p.disarm = true;
     yield 1.4;
     yield speak(sam, 'Samuel', 'It\u2019s a star.', 1.6);
     st.removeFromParent();
     sam.ch.hold(st, 'pistol');
     st.position.multiplyScalar(0.9);
+    sam.play('hold_k', true);
+    pose('kneel_talk', { loop: true, fade: 5 });
     yield speak(sam, 'Samuel', 'Can you make anything out of iron?', 2.4);
     const f = p.ch.bonePos('head');
     const fx = Math.sin(p.yaw),
@@ -256,14 +264,19 @@ export class Prologue {
     G.cine.shot([f.x + fx * 1.05 + ax * 0.32, f.y + 0.02, f.z + fz * 1.05 + az * 0.32, f.x, f.y + 0.03, f.z, 32], [f.x + fx * 0.95 + ax * 0.28, f.y + 0.02, f.z + fz * 0.95 + az * 0.28, f.x, f.y + 0.03, f.z, 28], 4);
     yield mine('Most things.', 1.6);
     const h = sam.ch.bonePos('head');
-    G.cine.shot([h.x - fx * 0.95 + ax * 0.3, h.y + 0.06, h.z - fz * 0.95 + az * 0.3, h.x, h.y + 0.01, h.z, 32], [h.x - fx * 0.85 + ax * 0.26, h.y + 0.05, h.z - fz * 0.85 + az * 0.26, h.x, h.y + 0.01, h.z, 28], 4);
+    G.cine.shot([h.x - fx * 0.62 - ax * 0.44, h.y - 0.03, h.z - fz * 0.62 - az * 0.44, h.x, h.y - 0.03, h.z, 40], [h.x - fx * 0.56 - ax * 0.4, h.y - 0.02, h.z - fz * 0.56 - az * 0.4, h.x, h.y - 0.02, h.z, 36], 4);
+    sam.play('hold_up_k');
     yield speak(sam, 'Samuel', 'Can you make a key that opens every lock?', 3);
+    f.copy(p.ch.bonePos('head'));
     G.cine.shot([f.x + fx * 0.95 + ax * 0.26, f.y + 0.01, f.z + fz * 0.95 + az * 0.26, f.x, f.y + 0.03, f.z, 28], [f.x + fx * 0.84 + ax * 0.22, f.y + 0.01, f.z + fz * 0.84 + az * 0.22, f.x, f.y + 0.03, f.z, 24], 5.4);
+    p.ch.morph('warm', 0.45);
     yield 1.3;
+    p.ch.morph('warm', 1);
     yield mine('Some locks ain\u2019t made of iron, son.', 3.4);
     yield 0.6;
     fade(0, 1);
     yield 1.1;
+    p.ch.morph('warm', 0);
     void ch;
   }
   // ---- two: the evening
@@ -348,15 +361,20 @@ export class Prologue {
     p.pos.set(q.x, c.y, q.z);
     p.yaw = c.yaw + Math.PI - 0.35;
     p.place();
-    pose('idle', { loop: true });
+    pose('stand', { loop: true });
     q = c.at(0.15, -0.65);
     sar.put(q.x, q.z, c.yaw - 0.35);
     sar.mode = 'act';
-    sar.play('idle', true);
-    q = c.at(1.35, 0.72);
-    sam.put(q.x, q.z, c.yaw - 2.3);
+    sar.play('stand', true);
+    // on the edge of the bed, feet not quite reaching the boards
+    q = c.at(1.12, 0.72);
+    sam.put(q.x, q.z, c.yaw - 1.9);
+    sam.pos.y = c.y + 0.1;
     sam.mode = 'act';
     sam.play('sit', true);
+    p.ch.morph('warm', 0.5);
+    sar.ch.morph('warm', 0.35);
+    sam.ch.morph('warm', 0.4);
     G.cine.shot(shot([-1.9, 0.1, 1.5], [0.6, -0.1, 1.05], 58), shot([-1.75, 0.05, 1.45], [0.6, -0.1, 1.08], 52), 7);
     fade(1, 1);
     yield 0.9;
@@ -374,10 +392,11 @@ export class Prologue {
     face(sar, -1, 34);
     yield speak(sar, 'Sarah', 'When there\u2019s no moon. Three nights.', 2.6);
     face(p as any, 1, 32);
-    p.ch.morph('strain', 0.35);
+    p.ch.morph('warm', 0);
+    p.ch.morph('fear', 1);
     yield mine('He\u2019s nine, Sarah. They got dogs. They got every road there is.', 3.8);
     yield mine('Maybe in the spring. When the water\u2019s down.', 3);
-    p.ch.morph('strain', 0);
+    p.ch.morph('fear', 0.6);
     face(sar, -1, 32, 0.84);
     yield 0.7;
     yield speak(sar, 'Sarah', 'We keep waiting for the right time, Isaiah.', 3);
@@ -393,6 +412,7 @@ export class Prologue {
     yield 0.8;
     fade(0, 1.6);
     yield 1.8;
+    p.ch.morph('fear', 0);
     bus.emit('lines', ['They came before daylight.']);
     yield 3;
     bus.emit('lines', null);
@@ -438,9 +458,9 @@ export class Prologue {
     p.pos.set(px, G.world.floorAt(px, pz), pz);
     p.yaw = Math.PI / 2;
     p.place();
-    pose('idle', { loop: true });
+    pose('stand', { loop: true });
     a.mode = 'act';
-    a.play('idle', true);
+    a.play('stand', true);
     const y = p.pos.y,
       ay = a.pos.y;
     // from behind him, looking up at all of it

@@ -131,12 +131,12 @@ export function* opening(ch: Chapter): Scene {
   jos.vel.set(0, 0, 0);
   jos.goal = null;
   jos.mode = 'act';
-  jos.play('idle', true, { fade: 5, rate: 1.5 });
+  jos.play('stand', true, { fade: 5, rate: 1.5 });
   p.pos.set(-13.55, y, 111.35);
   p.yaw = yawOf(jos.pos.x - p.pos.x, jos.pos.z - p.pos.z);
   jos.yaw = yawOf(p.pos.x - jos.pos.x, p.pos.z - jos.pos.z);
   p.place();
-  pose('idle', { loop: true, fade: 30 });
+  pose('stand', { loop: true, fade: 30 });
   const hx = jos.pos.x,
     hz = jos.pos.z,
     dx = Math.sin(jos.yaw),
@@ -493,10 +493,10 @@ export function* meetMoses(ch: Chapter): Scene {
   p.pos.set(px, y, pz);
   p.yaw = Math.PI / 2;
   p.place();
-  pose('idle', { loop: true, fade: 30 });
+  pose('stand', { loop: true, fade: 30 });
   m.put(px + 2.3, pz + 0.7, -Math.PI / 2 - 0.2);
   m.mode = 'act';
-  m.play('idle', true);
+  m.play('stand', true);
   G.cam.shot0([px + 3.6, y + 1.7, pz + 1.5, px, y + 1.4, pz, 40]);
   G.cine.shot([px + 3.4, y + 1.72, pz + 1.55, px, y + 1.4, pz, 40], [px + 3.2, y + 1.7, pz + 1.45, px, y + 1.42, pz, 36], 3);
   yield 0.7;
@@ -514,7 +514,7 @@ export function* meetMoses(ch: Chapter): Scene {
   face(m, -1, 32, 0.92);
   yield speak(m, 'Moses', 'I know that mark. That\u2019s three plantations now I\u2019ve seen it burned into a door.', 4.6);
   face(p, 1, 34);
-  p.ch.an.set('both', 'idle', { loop: true, fade: 12 });
+  p.ch.an.set('both', 'stand', { loop: true, fade: 12 });
   p.ch.morph('strain', 0.35);
   yield mine('They got my wife. My boy. It says Providence.', 3.2);
   face(m, 1, 32, 0.95);
@@ -555,10 +555,10 @@ export function* freed(ch: Chapter): Scene {
   d.put(R.x - 0.25, R.z + 0.2, 0);
   a.put(R.x + 0.75, R.z - 0.5, -0.2);
   m.put(R.x - 0.62, R.z + 3.35, Math.PI - 0.3);
-  m.idle = 'idle';
+  m.idle = 'stand';
   for (const n of [d, a, m]) {
     n.mode = 'act';
-    n.play('idle', true);
+    n.play('stand', true);
   }
   G.cine.shot([R.x - 0.3, y + 1.55, R.z + 4.1, R.x + 0.1, y + 1.35, R.z + 0.2, 42], [R.x - 0.24, y + 1.5, R.z + 3.7, R.x + 0.1, y + 1.4, R.z + 0.2, 38], 5);
   yield 0.8;
@@ -744,7 +744,7 @@ export function* wardenFalls(ch: Chapter, press: boolean): Scene {
   p.pos.set(B.x, G.world.floorAt(B.x, B.z + 0.8), B.z + 0.8);
   p.yaw = Math.PI;
   p.place();
-  pose('idle', { loop: true });
+  pose('stand', { loop: true });
   const g = G.world.floorAt(B.x, B.z);
   G.cine.shot([B.x + 1.35, g + 0.24, B.z - 0.35, B.x, g + 0.28, B.z + 0.55, 46], [B.x + 1.2, g + 0.24, B.z - 0.5, B.x, g + 0.3, B.z + 0.3, 42], 5);
   yield 2.6;
@@ -757,10 +757,10 @@ export function* wardenFalls(ch: Chapter, press: boolean): Scene {
   p.vel.set(0, 0, 0);
   p.yaw = Math.PI;
   p.place();
-  pose('idle', { loop: true });
+  pose('stand', { loop: true });
   m.put(B.x + 0.95, B.z - 1.15, Math.PI + 0.25);
   m.mode = 'act';
-  m.play('idle', true);
+  m.play('stand', true);
   G.cine.shot([B.x - 0.3, g + 1.5, B.z - 4.4, B.x + 0.45, g + 1.45, B.z - 1.2, 40], [B.x - 0.15, g + 1.5, B.z - 4.0, B.x + 0.45, g + 1.47, B.z - 1.2, 34], 9);
   yield 1.6;
   yield speak(m, 'Moses', 'You\u2019re out.', 1.9);
