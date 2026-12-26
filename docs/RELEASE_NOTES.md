@@ -13,7 +13,7 @@ The whole road. Every place Isaiah has come through stays open to him.
 - Papers and supplies missed the first time are still where they were, and a little more has turned up. Enemies roam, a different few each visit
 - Saves from earlier versions load, and their finished chapters are open on the map
 
-Scripted checks: all 21 names found and their rewards given, every crossing and road end used, saves from every chapter left and come back to in the same spot with the same choices, death, quitting and loading while away from the story, and saves made without this version. All seven chapters reached their endings on the finished build. One Chapter 2 run stopped in the water by the docks with the script unable to finish; the spot can be walked out of by hand input, and it did not happen again in eleven more runs. Not tested: play by hand, a real phone, frame rate.
+Scripted checks: all 21 names found and their rewards given, every crossing and road end used, saves from every chapter left and come back to in the same spot with the same choices, death, quitting and loading while away from the story, and saves made before this version. All seven chapters reached their endings on the finished build. One Chapter 2 run stopped in the water by the docks with the script unable to finish; the spot can be walked out of by hand input, and it did not happen again in eleven more runs. Not tested: play by hand, a real phone, frame rate.
 
 ## 0.11.0 (26 December 2026)
 
