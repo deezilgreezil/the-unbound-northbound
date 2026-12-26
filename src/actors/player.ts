@@ -31,6 +31,7 @@ type Act =
   | 'down'
   | 'cine';
 /** what each hammer posture becomes with empty hands */
+const FOOD = ['bread', 'persimmon', 'rabbit'];
 const BARE: Record<string, string> = { guard: 'f_stance', brace: 'f_guard', blocked: 'f_block', parry: 'f_slip', step_l: 'fs_l', step_r: 'fs_r', step_b: 'fs_b', step_f: 'fs_f' };
 /** how far along a chain each blow leaves him */
 const CHAIN: Record<string, number> = { one: 1, rush: 1, answer: 1, two: 2, rise: 1, jab: 1, drive_in: 1, back: 1, cross: 2, body: 3, upper: 2, knee: 1 };
@@ -1150,7 +1151,7 @@ export class Player {
   startHeal(id?: string) {
     if (this.over || this.act !== 'none' || !this.alive) return;
     const need = 100 - this.hp;
-    const o = id ? [id] : this.bleeding || need > 35 ? ['salve', 'cloth', 'bread'] : ['cloth', 'bread', 'salve'];
+    const o = id ? [id] : this.bleeding || need > 35 ? ['salve', 'cloth', 'bread', 'rabbit', 'persimmon'] : ['persimmon', 'cloth', 'bread', 'rabbit', 'salve'];
     const it = o.find((q) => G.inv.has(q));
     if (!it || (need < 2 && !this.bleeding)) {
       bus.emit('toast', need < 2 && !this.bleeding ? 'He is not hurt.' : 'Nothing left to treat the wound with.');
@@ -1159,7 +1160,7 @@ export class Player {
     this.healId = it;
     this.over = 'heal';
     this.overT = 0;
-    this.overDur = it === 'bread' ? 1.1 : 1.55;
+    this.overDur = FOOD.includes(it) ? 1.1 : 1.55;
     this.aiming = false;
     G.input.aimToggle = false;
     this.ch.an.set('hi', 'heal', { loop: false, restart: true, rate: this.ch.an.dur('heal') / this.overDur });
@@ -1399,9 +1400,9 @@ export class Player {
       } else if (this.over === 'heal' && this.overT >= this.overDur * 0.9) {
         const it = this.healId;
         if (G.inv.take(it, 1)) {
-          const h = ({ salve: 45, cloth: 10, bread: 18 } as any)[it];
+          const h = ({ salve: 45, cloth: 10, bread: 18, persimmon: 8, rabbit: 30 } as any)[it];
           this.hp = Math.min(100, this.hp + h * (settings.difficulty === 'story' ? 1.25 : 1));
-          if (it !== 'bread') this.bleeding = false;
+          if (!FOOD.includes(it)) this.bleeding = false;
           bus.emit('healed', it);
         }
         this.over = '';

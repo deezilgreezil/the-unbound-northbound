@@ -120,7 +120,16 @@ export class Huntsman {
     this.ch.g.rotation.y = this.yaw;
   }
   say(n: string, v = 1, r = 1, gap = 0) {
-    sound.play(n, { x: this.pos.x, y: this.pos.y + 1.6, z: this.pos.z, v, r, ref: 6, gap, wet: this.form === 'beast' ? 0.35 : 0.1 });
+    sound.play(n, {
+      x: this.pos.x,
+      y: this.pos.y + 1.6,
+      z: this.pos.z,
+      v,
+      r,
+      ref: 6,
+      gap,
+      wet: this.form === 'beast' ? 0.35 : 0.1,
+    });
   }
   chest(v: T.Vector3) {
     return this.ch.bonePos('spine_003', v);
@@ -249,7 +258,8 @@ export class Huntsman {
       return;
     }
     if (this.act === 'up' || this.act === 'flinch' || this.act === 'lay') {
-      if (this.act === 'lay' && this.mark(0, 0.45)) bus.emit('crowetrap', { x: this.pos.x + Math.sin(this.yaw) * 0.8, z: this.pos.z + Math.cos(this.yaw) * 0.8 });
+      if (this.act === 'lay' && this.mark(0, 0.45))
+        bus.emit('crowetrap', { x: this.pos.x + Math.sin(this.yaw) * 0.8, z: this.pos.z + Math.cos(this.yaw) * 0.8 });
       if (this.act === 'lay') {
         this.vel.x = -Math.sin(this.yaw) * (this.actT > 0.5 ? 3 : 0);
         this.vel.z = -Math.cos(this.yaw) * (this.actT > 0.5 ? 3 : 0);
@@ -352,18 +362,30 @@ export class Huntsman {
       const s = t > q.hit - 0.24 ? clamp((td - 1.0) * 6, 0, q.sp) : td > 2.2 ? 1.2 : 0;
       this.drive(Math.sin(this.yaw) * s, Math.cos(this.yaw) * s, dt, 14);
     } else this.drive(0, 0, dt);
-    if (this.mark(0, (q.hit - 0.1) / r)) sound.play('whoosh', { x: this.pos.x, y: 1.3, z: this.pos.z, v: 1, r: beast ? 0.75 : 0.9 });
+    if (this.mark(0, (q.hit - 0.1) / r))
+      sound.play('whoosh', { x: this.pos.x, y: 1.3, z: this.pos.z, v: 1, r: beast ? 0.75 : 0.9 });
     if (this.mark(1, q.hit / r)) {
       this.tellT = 0;
       const a = Math.abs(wrap(yawOf(p.pos.x - this.pos.x, p.pos.z - this.pos.z) - this.yaw));
-      if (d < q.reach && a < q.arc) p.hit(q.dmg * G.mercy, this.pos.x, this.pos.z, { heavy: q.red || beast, red: q.red, bleed: beast ? 0.45 : 0.15, by: this });
+      if (d < q.reach && a < q.arc)
+        p.hit(q.dmg * G.mercy, this.pos.x, this.pos.z, {
+          heavy: q.red || beast,
+          red: q.red,
+          bleed: beast ? 0.45 : 0.15,
+          by: this,
+        });
       if (q.red) sound.play('slam', { x: this.pos.x, y: 0.2, z: this.pos.z, v: 0.7 });
     }
     if ((this.act as string) !== 'blow') return;
     if (q.next && t > q.hit + 0.26 && !(this.marks & 8)) {
       this.marks |= 8;
       const again = beast ? (this.phase === 1 ? 0.45 : this.phase === 2 ? 0.7 : 0.85) : 0.55;
-      if (d < 3 && this.chain < (this.phase >= 3 ? 3 : 2) && rnd.next() < again && (!beast || dist2(this.ear.x, this.ear.z, p.pos.x, p.pos.z) < 1.6)) {
+      if (
+        d < 3 &&
+        this.chain < (this.phase >= 3 ? 3 : 2) &&
+        rnd.next() < again &&
+        (!beast || dist2(this.ear.x, this.ear.z, p.pos.x, p.pos.z) < 1.6)
+      ) {
         this.chain++;
         return this.throwBlow(q.next, S);
       }
@@ -388,7 +410,7 @@ export class Huntsman {
     this.at = 'ground';
     this.dark = true;
     this.radius = 0.6;
-    this.hp = this.max = 620;
+    this.hp = this.max = 900;
     this.phase = 1;
     this.kneeling = false;
     this.solid = true;
@@ -403,7 +425,8 @@ export class Huntsman {
   private listen(dt: number, d: number) {
     const p = G.player;
     if (!p.alive) return;
-    const loud = p.act === 'swing' || p.act === 'dodge' ? 0.95 : p.speed > 3.1 ? 1 : p.speed > 0.4 ? (p.crouching ? 0.1 : 0.55) : 0;
+    const loud =
+      p.act === 'swing' || p.act === 'dodge' ? 0.95 : p.speed > 3.1 ? 1 : p.speed > 0.4 ? (p.crouching ? 0.1 : 0.55) : 0;
     let k = loud * clamp(1.3 - d / 18) * 2.6;
     if (d < 2.1) k += 1.1;
     if (k > 0.03) {
@@ -466,7 +489,8 @@ export class Huntsman {
             this.goal = { x: p.pos.x + Math.sin(a) * r, z: p.pos.z + Math.cos(a) * r };
             const h = this.home,
               q = dist2(this.goal.x, this.goal.z, h.x, h.z);
-            if (q > h.r - 3) this.goal = { x: h.x + ((this.goal.x - h.x) / q) * (h.r - 3), z: h.z + ((this.goal.z - h.z) / q) * (h.r - 3) };
+            if (q > h.r - 3)
+              this.goal = { x: h.x + ((this.goal.x - h.x) / q) * (h.r - 3), z: h.z + ((this.goal.z - h.z) / q) * (h.r - 3) };
           }
           if (dist2(this.goal.x, this.goal.z, this.pos.x, this.pos.z) > 0.8) this.go(this.goal.x, this.goal.z, 1.45, dt);
           else this.drive(0, 0, dt);
@@ -666,7 +690,16 @@ export class Huntsman {
   opened() {
     this.tellT = 0;
     if (this.kneeling) return;
-    G.stage.fx.sparks(this.pos.x + Math.sin(this.yaw) * 0.7, this.pos.y + 1.3, this.pos.z + Math.cos(this.yaw) * 0.7, 20, 0, 0.6, 0, 1.2);
+    G.stage.fx.sparks(
+      this.pos.x + Math.sin(this.yaw) * 0.7,
+      this.pos.y + 1.3,
+      this.pos.z + Math.cos(this.yaw) * 0.7,
+      20,
+      0,
+      0.6,
+      0,
+      1.2,
+    );
     if (this.form === 'beast' && ++this.turned >= 2) {
       this.turned = 0;
       this.down(3.2);
@@ -699,10 +732,17 @@ export class Huntsman {
     const fx = G.stage.fx,
       melee = h.kind === 'melee';
     const beast = this.form === 'beast',
-      k = beast ? (this.kneeling ? OUT : melee ? 0.36 : 0.3) : this.at === 'perch' ? 0.3 : this.kneeling ? 1.1 : 0.85;
+      k = beast ? (this.kneeling ? OUT : melee ? 0.36 : 0.3) : this.at === 'perch' ? 0.3 : this.kneeling ? 0.72 : 0.62;
     const was = this.hp;
     this.hp -= (h.dmg * k) / diff().enemyHp;
     if (!beast && this.at === 'perch') this.hp = Math.max(this.hp, this.max * 0.8);
+    // no third of him is taken in the same breath as the last
+    const floor = beast && this.phase < 3 ? (this.max * (3 - this.phase)) / 3 : -1;
+    if (floor > 0 && this.hp <= floor) {
+      this.hp = floor - 1;
+      if (this.act === 'down' || this.act === 'trap') this.stun = Math.min(this.stun, 0.25);
+      else if (!this.kneeling) this.passed();
+    }
     fx.blood(h.x, h.y, h.z, h.dx, h.dz, h.heavy ? 20 : 10, this.dark);
     sound.play(melee ? 'hit' : 'flesh', { x: h.x, y: h.y, z: h.z, v: 1, r: beast ? 0.8 : 1 });
     if (h.heavy) sound.play('bone', { x: h.x, y: h.y, z: h.z, v: 0.7 });
@@ -740,7 +780,11 @@ export class Huntsman {
       this.body = 0;
       this.tellT = 0;
       this.chain = 0;
-      this.begin('flinch', beast ? 'x_flinch' : h.dx * Math.cos(this.yaw) - h.dz * Math.sin(this.yaw) > 0 ? 'r_left' : 'r_right', { fade: 26 });
+      this.begin(
+        'flinch',
+        beast ? 'x_flinch' : h.dx * Math.cos(this.yaw) - h.dz * Math.sin(this.yaw) > 0 ? 'r_left' : 'r_right',
+        { fade: 26 },
+      );
       this.say(beast ? 'warden_grunt' : 'ov_hurt', 1, beast ? 1.4 : 1);
     }
     void was;
@@ -845,7 +889,14 @@ export class Huntsman {
     const s = Math.floor(this.ch.an.phase * 2);
     if (s === this.stepP || this.speed < 0.3) return;
     this.stepP = s;
-    sound.play(this.form === 'beast' ? 'step_dirt' : 'step_leaf', { x: this.pos.x, y: 0, z: this.pos.z, v: v * clamp(0.4 + this.speed / 6), r: this.form === 'beast' ? 0.7 : 1, ref: 5 });
+    sound.play(this.form === 'beast' ? 'step_dirt' : 'step_leaf', {
+      x: this.pos.x,
+      y: 0,
+      z: this.pos.z,
+      v: v * clamp(0.4 + this.speed / 6),
+      r: this.form === 'beast' ? 0.7 : 1,
+      ref: 5,
+    });
     if (this.form === 'beast' && this.speed > 3) G.cam.shake(0.05);
   }
   private light() {
@@ -856,7 +907,7 @@ export class Huntsman {
       cl = Math.hypot(cx, cz) || 1,
       pulse = 0.5 + 0.5 * Math.sin(G.time * 8);
     L.on = this.alive;
-    L.power = this.form === 'man' ? 5.5 : this.kneeling ? 8 + 5 * pulse : 6;
+    L.power = this.form === 'man' ? 5.5 : this.act === 'held' ? 4.5 : this.kneeling ? 6.5 + 1.5 * pulse : 6;
     L.x = this.pos.x + (cx / cl) * 1.4 + (cz / cl) * 0.9;
     L.y = this.pos.y + 2.3;
     L.z = this.pos.z + (cz / cl) * 1.4 - (cx / cl) * 0.9;
@@ -864,7 +915,7 @@ export class Huntsman {
       const m = this.ch.mats.skin as any;
       if (m?.emissive) {
         m.emissive.setRGB(0.55, 0.07, 0.02);
-        m.emissiveIntensity = this.kneeling ? 0.35 + 0.5 * pulse : 0.05;
+        m.emissiveIntensity = this.kneeling && this.act !== 'held' ? 0.07 + 0.12 * pulse : 0.03;
       }
     }
   }

@@ -1648,6 +1648,9 @@ summary {
   font-size: 1.06em;
   bottom: calc(100px + var(--sb));
 }
+[data-dev='touch'] .meter {
+  top: 79%;
+}
 .cine [data-dev='touch'] .sub {
   width: min(640px, 72vw);
   bottom: 10.5%;
@@ -1660,6 +1663,14 @@ summary {
   align-items: center;
   text-align: center;
   padding: 0 0 26vh;
+}
+/* in a scene the place is named at the top, out of the way of whoever is talking */
+.cine .card,
+.cine [data-dev='touch'] .card {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  padding: calc(9vh + 1.1em) 0 0 calc(5vw + var(--sl));
 }
 /* the page that names every button */
 .menu.on.howto {

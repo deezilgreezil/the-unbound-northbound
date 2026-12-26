@@ -29,15 +29,18 @@ The Table (unnamed; never shown in Chapter 1) → Masters, who took the Root by 
 - **Esther**, taken into the swamp for the doctor's use, who has met Sarah.
 - **Nathaniel**, who worked the ferry.
 - **Abigail**, Moses' daughter.
+- **Hester**, who keeps the lodge and a knotted string. **Ruby**, passing through with her children.
+- **Caleb**, sixteen, and **Lettie**, twelve, his sister. **Gabriel** and **Ned**, held in the long pen.
+- **Gideon Crowe**, who hunts people for money, and then the Huntsman.
 
 ## Enemies
-Hollow (erratic, some rise again, some crusted), Overseers (armed, shout and flank), hounds (scent, circle back), Wardens (iron grown into flesh, weak where the shackle bears), the Bayou Widow (something the Root made of an old alligator and what the water held), Masters (later chapters).
+Hollow (erratic, some rise again, some crusted), Overseers (armed, shout and flank), hounds (scent, circle back), Wardens (iron grown into flesh, weak where the shackle bears), the Bayou Widow (something the Root made of an old alligator and what the water held), the Huntsman (a man who took the needle: blind, all hearing), Masters (later chapters).
 
 ## Places
-Ashcroft Plantation, Louisiana, is invented, and so are the swamp settlement and Nathaniel's ferry. Later: Natchez, a church, the river crossing, a foundry.
+Ashcroft Plantation, Louisiana, is invented, and so are the swamp settlement, Nathaniel's ferry, the hunting lodge and Crowe's camp. Later: a church, the river crossing, a foundry.
 
 ## The campaign
-Ten chapters. Chapter 1 is *The Breaking*, Chapter 2 is *Blood in the Bayou*. The rest is kept out of this repository so that players can find it for themselves.
+Ten chapters. Chapter 1 is *The Breaking*, Chapter 2 is *Blood in the Bayou*, Chapter 3 is *Follow the North Star*. The rest is kept out of this repository so that players can find it for themselves.
 
 ## Look
 Drawn: ink lines, flat shadow, halftone only at the edge of a light. Lantern orange against moon blue. Wet wood, rust, paper. Nights are blue, with stars. IM Fell small caps over Old Standard. Menus are one plain dark sheet with ember marks. The Root glows only where it is wounded.

@@ -72,6 +72,9 @@ export const ITEMS: Record<string, Item> = Object.fromEntries(
       'Cornmeal baked in the coals, wrapped in a cabbage leaf. Someone gave up their own supper for this.',
       { heal: 18, model: ['props', 'basket', 1.1] },
     ),
+    I('persimmon', 'Persimmon', 'food', 6, 'Sweet since the frost. Before that it would turn your mouth inside out.', { heal: 8, model: ['props', 'basket', 0.8] }),
+    I('rabbit', 'Rabbit', 'food', 2, 'Taken out of somebody else\u2019s snare. He left them the snare.', { heal: 30, model: ['props', 'basket', 1] }),
+    I('penkey', 'Crowe\u2019s key', 'quest', 1, 'A long iron key, worn bright. It has been turned a great many times.', { quest: true, model: ['guns', 'key', 1.6] }),
     I('yarrow', 'Yarrow', 'material', 6, 'Grows at the field edges. The older women use it to stop blood.', {
       model: ['props', 'basket', 1],
     }),

@@ -55,7 +55,7 @@ interface B {
   look?: boolean;
 }
 /** a label that opens with one of these names what the button does; anything else is something to look at */
-const VERB = /^(Take|Read|Work|Forge|Use|Drive|Try|Close|Open|Knock|Ring|Drink|Unlock|Fit|Turn|Push|Pull|Cut|Throw|Break|Light|Give|Shape|Speak|Talk|Go|Look|Strike|Pick|Free|Climb|Wash|Call|Rest|Wait|Kneel|Help|Lift|Hang|Leave|Follow|Set|Hide|Listen|Examine|Untie|Carry|Search|Eat|Feed|Spring|Lay|Sit|Tell|Ask|Bury)$/;
+const VERB = /^(Take|Read|Work|Forge|Use|Drive|Try|Close|Open|Knock|Ring|Drink|Unlock|Fit|Turn|Push|Pull|Cut|Throw|Break|Light|Give|Shape|Speak|Talk|Go|Look|Strike|Pick|Free|Climb|Wash|Call|Rest|Wait|Kneel|Help|Lift|Hang|Leave|Follow|Set|Hide|Listen|Examine|Untie|Carry|Search|Eat|Feed|Spring|Lay|Lie|Sit|Tell|Ask|Bury)$/;
 export class TouchLayer {
   root: HTMLElement;
   stick: HTMLElement;

@@ -250,6 +250,8 @@ function jaws(e: Enemy, k: number) {
       m.rotation.set(1.2, G.player.yaw, 0, 'YXZ');
       m.scale.setScalar(0.86);
     };
+    // it starts nowhere near him, and must not be thought out of the picture for that
+    m.traverse((q) => (q.frustumCulled = false));
     G.scene.add(m);
     return;
   }
@@ -359,7 +361,7 @@ Object.assign(FINS, {
   },
   // ---- his own steel. He set it for other people's legs
   jaws: {
-    id: 'jaws', a: 'f_jaws_a', v: 'f_jaws_v', dur: 3.5, d: 1.06, kill: 2.78, cam: [1.12, 2.1, 0.0],
+    id: 'jaws', a: 'f_jaws_a', v: 'f_jaws_v', dur: 3.5, d: 1.66, kill: 2.78, cam: [-1.05, 2.3, 0.04],
     marks: [
       [0.28, () => sound.play('whoosh', { v: 1, r: 0.8 })],
       [0.42, (e: Enemy) => (crack(e), spray(e, 26), thud(0.75, 0.15), e.say('warden_hurt', 1))],

@@ -1,5 +1,31 @@
 # Release notes
 
+## 0.7.0 (26 December 2026)
+
+Chapter 3, *Follow the North Star*. It follows on from Chapter 2 with whatever Isaiah still carries, or starts by itself from the title.
+
+**The road**
+- The food is gone. Find two of three things for the others: persimmons, a rabbit in somebody's snare, yarrow for a bad foot
+- Three sunken roads, three times over. Hold your gaze on the North Star and see which road runs under it, then the split pine, then the branch on your left hand. A wrong road costs time and sometimes has something at the end of it
+- The hunting lodge: a question through the door, and people inside who can be talked to
+- Follow Caleb out of the back of the house without being heard, and decide how he walks with you afterwards. One answer quiets the dogs, the other springs the steel
+
+**Crowe's camp**
+- Bear traps lie in the leaves. They hurt whoever steps on them, his men included, and a hammer springs them
+- Two pens. Find the key, or break the locks and be heard
+
+**Gideon Crowe**
+- First a man with a rifle up on a stand: use the trees, then knock the legs out from under him
+- Then what the needle makes of him. He is blind and hears everything. Go slow and he loses you, strike a hanging iron and he goes to his knees, lead him over his own traps
+- In the last third the people he caught beat the irons for you
+- He gets easier after each death in the fight. His camp keeps fewer men after two deaths there
+
+**Everywhere**
+- New journal papers, history pages and three map sheets, with north marked
+- In a scene, the name of the place shows at the top, clear of whoever is talking
+
+Scripted play on the finished build: Chapter 1 reached its ending with no deaths, Chapter 2 with two, Chapter 3 with one on Survival and none on Story. No real phone test, no hand play of Chapter 3 and no frame rate measured.
+
 ## 0.6.3 (25 December 2026)
 
 Fist fighting, closer to real.

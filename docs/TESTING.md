@@ -12,6 +12,13 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 | Chapter 2, start to ending, telling Moses about the voice (finished build) | reached the ending, no deaths |
 | Chapter 2, start to ending, keeping it from him, story difficulty (finished build) | reached the ending, no deaths |
 | Chapter 2, start to ending, Harrowing | reached the ending, three deaths |
+| Chapter 3, start to ending, Caleb beside him, Survival (finished build) | reached the ending, one death |
+| Chapter 3, start to ending, Caleb in front, locks broken, Story (finished build) | reached the ending, no deaths |
+| Chapter 3, every wrong road and the wrong answer at the door | all come back to the right road |
+| Gideon Crowe, Harrowing | beaten after five deaths |
+| Chapter 3, save and load at eleven points, both halves of the fight included | all correct |
+| Chapter 2 ending, continue to Chapter 3 | gear and choice carried over |
+| Chapter 3 triangles drawn, medium quality | 290,000 to 655,000 |
 | Chapter 1 ending, continue to Chapter 2, die, get up, quit, continue | all correct |
 | Going back and forth between chapters | memory stays level |
 | New game to ending in first person | reached the ending, one death, at the Warden |
@@ -28,7 +35,7 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 
 ## Not tested yet
 
-- Chapter 2 has not been played by hand, and nothing has been measured on a real phone or a real graphics card.
+- Chapters 2 and 3 have not been played by hand, and nothing has been measured on a real phone or a real graphics card.
 - **No frame rate is claimed.** The container draws in software, so its speed says nothing about a phone. The game lowers its own resolution to protect frame rate, and F3 shows the real number.
 - A physical gamepad.
 

@@ -1,6 +1,7 @@
 import { G } from '../game/ctx';
 import { PATHS, CREEK, DITCH } from '../world/terrain';
 import { BAYOU_PATHS } from '../world/bayou';
+import { BRANCH, PINEY_PATHS } from '../world/piney';
 import { Rng } from '../core/math';
 import { settings } from '../core/settings';
 const ONE = [
@@ -13,11 +14,17 @@ const TWO = [
   { n: 'The settlement and the ferry', z0: 34, z1: -62 },
   { n: 'The channel', z0: -40, z1: -146 },
 ];
-const sheets = () => (G.ch.n === 2 ? TWO : ONE);
-export const sheetNames = () => (G.ch.n === 2 ? ['The wet wood', 'The settlement', 'The channel'] : ['The plantation', 'Cotton and wood', 'Barn and water']);
+const THREE = [
+  { n: 'The hungry road', z0: 124, z1: 52 },
+  { n: 'The sunken roads and the lodge', z0: 70, z1: -48 },
+  { n: 'Crowe\u2019s ground', z0: -30, z1: -166 },
+];
+const sheets = () => (G.ch.n === 3 ? THREE : G.ch.n === 2 ? TWO : ONE);
+export const sheetNames = () => (G.ch.n === 3 ? ['The hungry road', 'The sunken roads', 'Crowe\u2019s ground'] : G.ch.n === 2 ? ['The wet wood', 'The settlement', 'The channel'] : ['The plantation', 'Cotton and wood', 'Barn and water']);
 /** Isaiah's own map: drawn from memory and corrected as he finds things. It never shows a dot unless simplified navigation is on. */
 export function sheetNow() {
   const z = G.player.pos.z;
+  if (G.ch.n === 3) return z > 62 ? 0 : z > -42 ? 1 : 2;
   if (G.ch.n === 2) return z > 28 ? 0 : z > -52 ? 1 : 2;
   return z > 28 ? 0 : z > -108 ? 1 : 2;
 }
@@ -96,6 +103,59 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
     g.globalAlpha = 1;
   };
   /** the second chapter's country: mostly water, and what stands in it */
+  const pines = () => {
+    const F = G.ch.flags,
+      st = G.ch.idx(),
+      at = (q: string) => st >= G.ch.idx(q as any);
+    const P = PINEY_PATHS,
+      show = (id: string, v: boolean, a = 0.7) => v && line(P[id], id[0] === 'n' || id === 'hungry' ? 2.2 : 1.4, [6, 5], a);
+    show('hungry', true);
+    show('n1', at('stars'));
+    show('n2', !!F.t_tree || at('lodge'));
+    show('n3', !!F.t_water || at('lodge'));
+    // the roads he tried and knows better about
+    for (const id of ['w1', 'e1', 'w2', 'w3', 'e3']) show(id, !!F['t_no_' + id], 0.35);
+    show('sneak', at('camp'));
+    show('over', at('camp'));
+    show('run', !!(F.pen_girl && F.pen_men));
+    for (let i = 0; i < 150; i++) {
+      const x = r.range(-46, 46),
+        z = r.range(s.z1, s.z0);
+      let d = 99;
+      for (const id in P) for (const [a, b] of P[id]) d = Math.min(d, Math.hypot(a - x, b - z));
+      if (d > 7 && Math.hypot(x, z + 34) > 11 && Math.hypot(x - 14, z + 86) > 14 && Math.hypot(x, z + 124) > 17) tree(x, z);
+    }
+    if (k === 0) {
+      text('we laid up here', 4, 118, 0.7, true);
+      text(F.persimmon ? 'persimmon, picked' : 'persimmon', -18, 101);
+      text(F.rabbit ? 'snare, set again' : 'snares', 20, 97);
+      if (at('stars')) text('three roads', 14, 63);
+    }
+    if (k === 1) {
+      if (F.t_tree || at('lodge')) text('the opened pine', 17, 39, 0.8, true);
+      if (F.t_water || at('lodge')) {
+        line(BRANCH, 1.4);
+        text('branch', -10, 4, 0.7, true);
+      }
+      if (F.t_no_w1) text('a blind. He watches here', -30, 44, 0.7);
+      if (at('lodge')) {
+        box(0, -34, 5.4, 3.8);
+        text('her house. Not to be written down', 0, -44, 0.7, true);
+      }
+    }
+    if (k === 2) {
+      if (at('camp')) {
+        text('stump', -22, -52, 0.7, true);
+        box(14, -86, 9, 7);
+        text(F.pen_girl && F.pen_men ? 'the pens, empty' : 'Crowe. Lettie is here', 15, -97);
+      }
+      if (at('hunt')) {
+        for (const g of R.gongs) box(g.x, g.z, 0.8, 0.8);
+        text('his iron', 0, -141);
+      }
+      if (at('camp')) text('Tennessee, Moses says', 0, -160, 0.8, true);
+    }
+  };
   const bayou = () => {
     const F = G.ch.flags;
     for (const id in BAYOU_PATHS) if (id !== 'slip' || F.t_smoke2) line(BAYOU_PATHS[id], id === 'walk' ? 2.6 : 1.5, id === 'walk' ? [2, 3] : id === 'slip' ? [1, 5] : [6, 5], 0.7);
@@ -155,7 +215,8 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   const F = G.ch.flags,
     R = G.world.ref,
     st = G.ch.idx();
-  if (G.ch.n === 2) bayou();
+  if (G.ch.n === 3) pines();
+  else if (G.ch.n === 2) bayou();
   else {
   for (const id in PATHS)
     if (id !== 'bog' || F.t_bog) line(PATHS[id], id === 'walk' ? 2.4 : 1.6, id === 'walk' ? [2, 3] : [6, 5], 0.7);
@@ -258,7 +319,7 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   const nx = W - 34,
     ny = 44;
   g.lineWidth = 1.6;
-  if (F.star || G.ch.n === 2) {
+  if (F.star || G.ch.n >= 2) {
     g.beginPath();
     g.moveTo(nx, ny + 22);
     g.lineTo(nx, ny - 14);
@@ -305,7 +366,21 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
 export function nearText() {
   const p = G.player.pos,
     R = G.world.ref;
-  const L: [string, number, number][] = G.ch.n === 2 ? [
+  const L: [string, number, number][] = G.ch.n === 3 ? [
+    ['where we lay up', 0, 112],
+    ['the persimmon', -17, 97],
+    ['somebody\u2019s snares', 19, 92],
+    ['the bend', 0, 86],
+    ['the three roads', 4, 60],
+    ['the opened pine', 6, 36],
+    ['the branch', 8, 12],
+    ['Hester\u2019s lodge', 0, -30],
+    ['the stump', -20, -57],
+    ['Crowe\u2019s camp', 14, -86],
+    ['the hill road', 6, -104],
+    ['the hunting ground', 0, -124],
+    ['the last hill', 0, -154],
+  ] : G.ch.n === 2 ? [
     ['the start of the trail', 2, 114],
     ['the catchers\u2019 camp', -22, 66],
     ['the head of the plank walk', 3, 48],

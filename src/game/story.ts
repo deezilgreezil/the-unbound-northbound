@@ -64,6 +64,42 @@ export const DOCS: Record<string, { t: string; by: string; b: string; ch?: numbe
     by: 'Carried out of Providence by Esther',
     b: 'A strip of gray linen, torn off a sleeve along the seam. In one corner, in blue thread, so small that you would have to know to look for it, there is a star.\n\nShe used to put one inside the collar of every shirt she made him.\n\nUnder it there are nine short stitches in a row. Then a gap. Then nine more. He counts them twice before he understands that they are footsteps.',
   },
+  knots: {
+    ch: 3,
+    t: 'A note under the snare',
+    by: 'Pinned to the stake with a thorn, east of the road',
+    b: 'IF YOU ARE HUNGRY TAKE IT.\nSET THE LOOP AGAIN AFTER.\n\nUnder that, in a different hand:\n\nthank you. we was four\n\nUnder that, another:\n\nTWO OF US AND A BABY. GOD KEEP YOU WHOEVER',
+  },
+  blind: {
+    ch: 3,
+    t: 'A tally',
+    by: 'Inside a blind above the west road',
+    b: 'NOV. 3. Two, by the creek. Walked in it a mile for the dogs. They always come out on the bank with the easy footing.\n\nNOV. 9. None. Rain.\n\nNOV. 14. One, a boy, alone. Would not say where from. Told him I had all night. I did.\n\nNOV. 20. A woman with three. Heard the smallest cough. If they knew how sound carries down here they would never breathe.\n\nThey think I look for them. I never look.\n\nG. CROWE',
+  },
+  string: {
+    ch: 3,
+    t: 'Hester\u2019s string',
+    by: 'On a nail beside her hearth',
+    b: 'A length of homespun, knotted along its whole length. One knot for each person who came in at the door. Where the cord has been cut and tied again, somebody went out safely and word came back.\n\nThere are sixty-one knots.\n\nThere are nineteen cuts.\n\nShe has never said what she thinks happened to the others. She keeps the string where she can see it.',
+  },
+  receipt: {
+    ch: 3,
+    t: 'A receipt that was never used',
+    by: 'On Gideon Crowe\u2019s table',
+    b: 'Made out in advance, in good ink, with the sum left blank.\n\nRECEIVED OF G. CROWE at the Forks of the Road, NATCHEZ, one girl LETTIE aged twelve years, warranted sound.\n\nThe date at the top is a Thursday. It is this Thursday.\n\nHe had already written it the day he told Caleb she would be coming home.',
+  },
+  needlebox: {
+    ch: 3,
+    t: 'A letter with a velvet box',
+    by: 'On Gideon Crowe\u2019s table. The box is empty',
+    b: 'Mr. Crowe,\n\nYou wrote that your left ear has been poor since the powder accident, and that a man in your line cannot afford it. I believe we can do better than repair it.\n\nWhat is enclosed has answered very well in dogs. You would hear a held breath across a field. There may be some cost to the eyes.\n\nWe ask nothing for it. We ask only that the smith be brought to us breathing.\n\nDr. E. Whitmore, for the Order',
+  },
+  schedule: {
+    ch: 3,
+    t: 'A schedule of conveyance',
+    by: 'In Gideon Crowe\u2019s coat, under a serpent seal',
+    b: 'PROVIDENCE, at Corinth. Receiving only.\nPROVIDENCE, at Grand Junction. Women. Observation.\nPROVIDENCE, at Jackson, Tenn. Closed; see notes.\nPROVIDENCE, at Nashville. Children under twelve.\n\nThere are eleven of them. They are all called Providence.\n\nHalfway down, two lines have been marked with a pencil:\n\nFREEMAN, SARAH, 29. Held Grand Junction. Uncooperative. Retain.\nFREEMAN, SAMUEL, 9. By rail, northbound, for Nashville. Dr. Whitmore to meet him in person.',
+  },
 };
 export const HISTORY: Record<string, { t: string; b: string }> = {
   about: {
@@ -109,6 +145,22 @@ export const HISTORY: Record<string, { t: string; b: string }> = {
   swamps: {
     t: 'People of the swamps',
     b: 'Some people who escaped slavery never left the South. They lived for months or years in the cypress swamps, alone or in small settlements, fishing, trapping and trading by night. In the 1780s a man named Juan San Mal\u00f3 led one such community below New Orleans. The village in this chapter is invented. Places like it were not.',
+  },
+  hounds: {
+    t: 'Men who hired out dogs',
+    b: 'Southern newspapers carried advertisements from men who hunted people with trained dogs, by the day, by the mile or by the head. Dogs were set to hold and to maul. Narratives by people who escaped describe wading in creeks, rubbing their feet with onion or turpentine, and being caught anyway.',
+  },
+  sale: {
+    t: 'The threat of sale',
+    b: 'The Forks of the Road at Natchez was among the largest slave markets in the Deep South. More people were moved by that trade than by any other forced migration inside the United States. The threat of selling a child or a sister was used every day to make people obey, and to make them inform. Gideon Crowe is invented. His lever is not.',
+  },
+  quilts: {
+    t: 'Signs and signals',
+    b: 'People who ran used what they had: stars, rivers, the moss and the weather, the word of somebody trusted. The well-known story that quilts were sewn as coded maps was first published in 1999, and historians have not found evidence for it from the time. Hester\u2019s string is made up for this game. It counts people. It does not give directions.',
+  },
+  few: {
+    t: 'How few got out',
+    b: 'Most people who reached the free states started from the border, from places like Kentucky, Maryland and Virginia. From Mississippi it was hundreds of miles through country where any white person could stop them. The census of 1850 counted only a few dozen people as escaped from the whole state in a year. Many more ran for days or weeks, hid close to family, and were caught or went back.',
   },
   medicine: {
     t: 'Medicine without consent',

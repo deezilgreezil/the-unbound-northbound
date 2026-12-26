@@ -20,7 +20,8 @@ import * as scenes from './scenes';
 import { Prologue } from './prologue';
 export type Stage1 = 'pro' | 'open' | 'fight' | 'forge' | 'yard' | 'gate' | 'field' | 'forest' | 'gin' | 'boss' | 'end';
 export type Stage2 = 'trail' | 'walk' | 'docks' | 'wagon' | 'mend' | 'heads' | 'cross' | 'widow' | 'far';
-export type Stage = Stage1 | Stage2;
+export type Stage3 = 'hungry' | 'stars' | 'lodge' | 'night' | 'camp' | 'hunt' | 'dawn';
+export type Stage = Stage1 | Stage2 | Stage3;
 export const ORDER: Stage[] = ['pro', 'open', 'fight', 'forge', 'yard', 'gate', 'field', 'forest', 'gin', 'boss', 'end'];
 export interface SaveState {
   v: 1;
@@ -1963,7 +1964,7 @@ export class Chapter {
     else if (st === 'end') t = 'freedom';
     else if (st === 'pro') t = (this.flags.pro || 0) < 2 ? 'sanctuary' : 'sorrow';
     else if (st === 'open') t = 'none';
-    else if (st === 'boss' || st === 'widow') t = G.boss?.active && G.boss.alive ? 'boss' : 'none';
+    else if (st === 'boss' || st === 'widow' || st === 'hunt') t = G.boss?.active && G.boss.alive ? 'boss' : 'none';
     else if (this.fightT > 0) {
       t = this.hotT > 0 ? 'combat_high' : 'combat';
       k = 1;

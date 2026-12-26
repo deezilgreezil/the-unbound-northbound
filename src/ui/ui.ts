@@ -9,7 +9,7 @@ import { settings, saveSettings, resetSettings, defaultBinds } from '../core/set
 import { ITEMS, RECIPES, WEAPONS } from '../game/items';
 import { titleGone } from '../game/scenes';
 import { DOCS, HISTORY } from '../game/story';
-import { chapterTwo, endOne, load, newGame } from '../game/chapters';
+import { chapterThree, chapterTwo, endOne, endTwo, load, newGame } from '../game/chapters';
 import * as save from '../core/save';
 import { sound } from '../audio/audio';
 import { keyName, type Act } from '../input/input';
@@ -68,6 +68,13 @@ const STAGE: Record<string, string> = {
   cross: 'The ferry',
   widow: 'The ferry',
   far: 'The far bank',
+  hungry: 'The hungry road',
+  stars: 'The sunken roads',
+  lodge: 'The hunting lodge',
+  night: 'Behind the lodge',
+  camp: 'Crowe\u2019s camp',
+  hunt: 'The hunting ground',
+  dawn: 'The last hill',
 };
 const svg = (d: string, box: string) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -236,6 +243,7 @@ export class Ui {
       else if (n === 'moses') this.moses();
       else if (n === 'voice') this.voice();
     });
+    on('ask', ({ q, o }: any) => this.choice(q, o));
     on('died', () => setTimeout(() => this.dead(), 2600));
     on('chapterend', () => this.ending());
     on('sceneend', () => this.sceneEnd());
@@ -633,7 +641,7 @@ export class Ui {
         btn('Settings', () => this.settings()),
         btn('Credits and history', () => this.credits()),
       ]),
-      h('p', 'ver', `Chapters One and Two, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`),
+      h('p', 'ver', `Chapters One to Three, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`),
     ]);
     this.stack = [];
     this.push('title', el, () => {});
@@ -699,11 +707,12 @@ export class Ui {
   }
   private where() {
     const go = (f: () => any) => (G.input.device === 'touch' ? this.howto(() => this.start(f)) : this.start(f));
-    save.get('ch1end').then((s) =>
+    Promise.all([save.get('ch1end'), save.get('ch2end')]).then(([s, s2]) =>
       this.asks('Where does it begin?', [
         line('The prologue', 'One day in October, before all of it', () => go(() => newGame())),
         line('The Breaking', 'Chapter One. The night it begins, in the forge', () => go(() => newGame(true))),
         line('Blood in the Bayou', s ? 'Chapter Two. With what you carried out of Chapter One' : 'Chapter Two. With a hammer, two guns and a little medicine', () => go(() => chapterTwo())),
+        line('Follow the North Star', s2 ? 'Chapter Three. With what you carried across the water' : 'Chapter Three. Hungry, and nearly out of powder', () => go(() => chapterThree())),
       ]),
     );
   }
@@ -1250,14 +1259,16 @@ export class Ui {
       const docs = G.inv.s.docs;
       const now: Kid[] = [
         h('p', 'now', G.ch.objective || 'Survive.'),
-        G.ch.n === 2
+        G.ch.n === 3
+          ? h('p', '', G.ch.flags.pen_girl ? 'Lettie is out. Caleb has not let go of her hand.' : G.ch.flags.caleb ? 'Caleb sold us to Gideon Crowe for his sister. We are going to get her.' : G.ch.flags.knocked ? 'Hester\u2019s house. Eleven people, one ham bone, and nobody raises their voice.' : 'One: the star\u2019s road. Two: the opened pine. Three: the branch on my left till it quits.')
+          : G.ch.n === 2
           ? h('p', '', G.ch.flags.esther ? 'Esther has seen Sarah. Alive.' : G.ch.flags.voice ? (G.ch.flags.told ? 'I heard Samuel on the water. I told Moses.' : 'I heard Samuel on the water. I have not said so.') : 'Moses knows a man with a boat.')
           : G.ch.flags.moses === 'with'
             ? h('p', '', 'Moses is with me. Dinah has the others at the hush harbor.')
             : G.ch.flags.moses === 'ahead' && !G.ch.flags.regroup
               ? h('p', '', 'Moses took the others ahead. They will be at the hush harbor.')
               : null,
-        h('p', '', G.ch.flags.esther ? 'Samuel is upstairs. She counts his steps.' : G.ch.n === 2 || G.ch.flags.ledger ? 'Sarah. Samuel. Not sold. Providence.' : G.ch.stage === 'pro' ? 'Sarah. Samuel.' : 'Sarah. Samuel. Three weeks gone.'),
+        h('p', '', G.ch.n === 3 || G.ch.flags.esther ? 'Samuel is upstairs. She counts his steps.' : G.ch.n === 2 || G.ch.flags.ledger ? 'Sarah. Samuel. Not sold. Providence.' : G.ch.stage === 'pro' ? 'Sarah. Samuel.' : 'Sarah. Samuel. Three weeks gone.'),
       ];
       const l = docs.filter((d) => !d.startsWith('h:') && DOCS[d]);
       const papers = l.length
@@ -1433,19 +1444,25 @@ export class Ui {
     );
   }
   ending() {
-    const two = G.ch.n === 2;
-    if (!two) endOne();
+    const two = G.ch.n === 2,
+      three = G.ch.n === 3;
+    if (two) endTwo();
+    else if (!three) endOne();
     const s = G.stats,
       F = G.ch.flags,
       m = Math.floor(s.time / 60);
     const row = (a: string, b: string) => [h('dt', '', a), h('dd', '', b)];
     const el = h('div', 'page endp', [
-      h('header', '', [h('h3', '', two ? 'Blood in the Bayou' : 'The Breaking'), h('p', 'dimt', two ? 'Chapter Two is done' : 'Chapter One is done')]),
+      h('header', '', [h('h3', '', three ? 'Follow the North Star' : two ? 'Blood in the Bayou' : 'The Breaking'), h('p', 'dimt', three ? 'Chapter Three is done' : two ? 'Chapter Two is done' : 'Chapter One is done')]),
       h('section', '', [
         h(
           'p',
           'now',
-          two
+          three
+            ? F.caleb === 'beside'
+              ? 'Caleb walked beside you, and the dogs never opened their mouths.'
+              : 'Caleb walked in front, and nobody put a foot in his iron.'
+            : two
             ? F.told
               ? 'You told Moses about the voice. He told you about Abigail.'
               : 'You kept the voice to yourself, and Moses knew it anyway.'
@@ -1460,16 +1477,18 @@ export class Ui {
           ...row('Papers found', `${G.inv.s.docs.filter((d) => !d.startsWith('h:') && (DOCS[d]?.ch ?? 1) === G.ch.n).length} of ${Object.values(DOCS).filter((d) => (d.ch ?? 1) === G.ch.n).length}`),
         ]),
         h('div', '', [
-        h('p', 'dimt', two ? 'The road goes on into Mississippi in Chapter Three: Follow the North Star. It is not made yet.' : 'Isaiah\u2019s story goes on in Chapter Two: Blood in the Bayou. He keeps what he is carrying.'),
+        h('p', 'dimt', three ? 'Nineteen people came over the hill. The road goes on to Ruth Bell\u2019s church in Chapter Four: Sanctuary. It is not made yet.' : two ? 'The road goes on into Mississippi in Chapter Three: Follow the North Star. He keeps what he is carrying.' : 'Isaiah\u2019s story goes on in Chapter Two: Blood in the Bayou. He keeps what he is carrying.'),
         h(
           'p',
           'dimt',
-          two
+          three
+            ? 'Hester, Caleb, Lettie and Gideon Crowe are invented. Men who hired out dogs, and the market at Natchez, were not. The record is in the journal.'
+            : two
             ? 'Esther, Nathaniel and Providence are invented. The people of the swamps, and what was done in the name of medicine, were not. The record is in the journal.'
             : 'Sarah, Samuel and Providence are invented. Families sold apart were not. The record is in the journal.',
         ),
-        two ? null : btn('Continue to Chapter Two', () => this.start(() => chapterTwo()), 'big'),
-        btn('Return to the title', () => bus.emit('quit'), two ? 'big' : ''),
+        three ? null : two ? btn('Continue to Chapter Three', () => this.start(() => chapterThree()), 'big') : btn('Continue to Chapter Two', () => this.start(() => chapterTwo()), 'big'),
+        btn('Return to the title', () => bus.emit('quit'), three ? 'big' : ''),
         btn('Journal', () => this.journal(2)),
         ])]),
       ]),

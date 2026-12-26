@@ -7,7 +7,10 @@ import { Rng, dist2, distPath, fbm2, lerp, noise2, smooth } from '../core/math';
 import { inkify } from '../render/ink';
 /** Chapter three's ground: the pine hills of Mississippi. Roads worn down into soft yellow earth until the banks stand over a man's head, a hunting lodge nobody has hunted from in years, Gideon Crowe's camp, and the clearing where he keeps his iron. All invented. North is -z. */
 const Q = Math.PI / 2;
-const rot = (yaw: number, x: number, z: number): [number, number] => [x * Math.cos(yaw) + z * Math.sin(yaw), -x * Math.sin(yaw) + z * Math.cos(yaw)];
+const rot = (yaw: number, x: number, z: number): [number, number] => [
+  x * Math.cos(yaw) + z * Math.sin(yaw),
+  -x * Math.sin(yaw) + z * Math.cos(yaw),
+];
 export const PINEY_PATHS: Record<string, number[][]> = {
   hungry: [
     [0, 118],
@@ -140,7 +143,8 @@ function height(x: number, z: number) {
   if (k > 0) h = lerp(h, 2.5 + (fbm2(x * 0.08, z * 0.08 + 9, 3) - 0.5) * 1.8, k);
   // the road floor, with banks that stand up straight where it is worn deepest
   h = lerp(h, 0.12 + rough * 0.6, (1 - smooth(lerp(2.2, 2.7, k), lerp(6, 4.5, k), c)) * lerp(0.85, 1, k));
-  for (const p of ['sneak', 'trace', 'over', 'run', 'top']) h = lerp(h, Math.min(h, 0.18 + rough), (1 - smooth(2, 5.5, distPath(x, z, PINEY_PATHS[p]).d)) * 0.85);
+  for (const p of ['sneak', 'trace', 'over', 'run', 'top'])
+    h = lerp(h, Math.min(h, 0.18 + rough), (1 - smooth(2, 5.5, distPath(x, z, PINEY_PATHS[p]).d)) * 0.85);
   for (const [cx, cz, r, f, y] of CLEAR) h = lerp(h, y + rough * 0.5, 1 - smooth(r, r + f, Math.hypot(x - cx, z - cz)));
   const b = distPath(x, z, BRANCH).d;
   h = lerp(h, -0.88, 1 - smooth(0.8, 2.6, b));
@@ -153,16 +157,29 @@ function splat(x: number, z: number): [number, number, number, number] {
   const e = (noise2(x * 0.7, z * 0.7) - 0.5) * 1.5;
   let mud = 1 - smooth(1.0, 2.6, p + e);
   mud = Math.max(mud, 1 - smooth(1.5, 3, distPath(x, z, BRANCH).d));
-  mud = Math.max(mud, 0.8 * (1 - smooth(3, 7, dist2(x, z, CAMP.x, CAMP.z) + e)), 0.6 * (1 - smooth(2, 7, dist2(x, z, HUNT.x, HUNT.z) + e)));
+  mud = Math.max(
+    mud,
+    0.8 * (1 - smooth(3, 7, dist2(x, z, CAMP.x, CAMP.z) + e)),
+    0.6 * (1 - smooth(2, 7, dist2(x, z, HUNT.x, HUNT.z) + e)),
+  );
   // bare bank
   const k = deep(z);
   const soil = (1 - mud) * k * (1 - smooth(4.4, 5.2, p + e * 0.4)) * smooth(2.2, 3, p);
-  const open = Math.max(1 - smooth(11, 17, dist2(x, z, 0, -31)), 1 - smooth(13, 19, dist2(x, z, HUNT.x, HUNT.z)), 1 - smooth(6, 12, dist2(x, z, HILL.x, HILL.z)));
+  const open = Math.max(
+    1 - smooth(11, 17, dist2(x, z, 0, -31)),
+    1 - smooth(13, 19, dist2(x, z, HUNT.x, HUNT.z)),
+    1 - smooth(6, 12, dist2(x, z, HILL.x, HILL.z)),
+  );
   const grass = (1 - mud - soil) * Math.max(0.12, open * 0.75);
   return [Math.max(0, 1 - mud - soil - grass), mud, soil, grass];
 }
 const built = (x: number, z: number) =>
-  (Math.abs(x - LODGE.x) < 9.5 && Math.abs(z - LODGE.z) < 9) || dist2(x, z, CAMP.x, CAMP.z) < 13 || dist2(x, z, HUNT.x, HUNT.z) < HUNT.r || dist2(x, z, HILL.x, HILL.z) < 6 || dist2(x, z, MEET.x, MEET.z) < 4 || dist2(x, z, 0, 112) < 5;
+  (Math.abs(x - LODGE.x) < 9.5 && Math.abs(z - LODGE.z) < 9) ||
+  dist2(x, z, CAMP.x, CAMP.z) < 13 ||
+  dist2(x, z, HUNT.x, HUNT.z) < HUNT.r ||
+  dist2(x, z, HILL.x, HILL.z) < 6 ||
+  dist2(x, z, MEET.x, MEET.z) < 4 ||
+  dist2(x, z, 0, 112) < 5;
 /** the trees he fights among */
 export const STANDS: [number, number][] = [
   [-7.4, -118],
@@ -178,7 +195,8 @@ function trees(o: PlantTools) {
   for (let n = 0; n < 5200; n++) {
     const x = r.range(-58, 58),
       z = r.range(-182, 134);
-    if (built(x, z) || o.onPath(x, z) < (deep(z) > 0.5 ? 4.8 : 2.9) || !o.clear(x, z, 1.4) || distPath(x, z, BRANCH).d < 3.4) continue;
+    if (built(x, z) || o.onPath(x, z) < (deep(z) > 0.5 ? 4.8 : 2.9) || !o.clear(x, z, 1.4) || distPath(x, z, BRANCH).d < 3.4)
+      continue;
     const edge = Math.abs(x) > 40;
     if (!o.far(x, z, edge ? 3.4 : 4.4 + 3.4 * fbm2(x * 0.06, z * 0.06 + 3, 2))) continue;
     const t = r.next();
@@ -233,7 +251,9 @@ export function buildPiney(w: World) {
 const fireSticks = (w: World, x: number, y: number, z: number, n = 5, l = 0.6) => {
   for (let k = 0; k < n; k++) {
     const a = (k / n) * 6.283;
-    w.b.at(x + Math.cos(a) * 0.26, y + 0.06, z + Math.sin(a) * 0.26, -a).board('beam', 0, 0, 0, l, 0.11, 0.11, { plank: false, rz: 0.12 });
+    w.b
+      .at(x + Math.cos(a) * 0.26, y + 0.06, z + Math.sin(a) * 0.26, -a)
+      .board('beam', 0, 0, 0, l, 0.11, 0.11, { plank: false, rz: 0.12 });
   }
 };
 const round = (x: number, y: number, z: number, r = 0.13) => new T.SphereGeometry(r, 10, 7).translate(x, y, z);
@@ -243,6 +263,14 @@ function hungry(w: World) {
   w.keep(0, 112, 5.4, 4.6);
   w.prop('props', 'log', -3.4, 111.4, { yaw: 0.4, s: 1.1, vault: true });
   fireSticks(w, -1.6, w.H(-1.6, 113.2), 113.2, 4, 0.4);
+  for (const [x, z] of [
+    [-1.1, 110.6],
+    [0.7, 112.2],
+    [-2.5, 115.0],
+  ])
+    w.prop('props', 'stump', x, z, { s: 0.52, yaw: x, col: false });
+  // a lantern with a hat over it: enough to see faces by
+  w.lamp(-1.6, w.H(-1.6, 113.2) + 0.12, 113.0, 6, 8);
   w.ref.layup = { x: -3.4, y, z: 112.6 };
   // a persimmon, bare but for the fruit
   const px = -17,
@@ -261,7 +289,14 @@ function hungry(w: World) {
     b.beam('bark' in w.mats ? 'bark' : 'beam', [0.12, h, 0.05], e, 0.075);
     for (let j = 0; j < 3; j++) {
       const t = 0.5 + j * 0.24;
-      fr.push(round(px + lerp(0.12, e[0], t) + rg.range(-0.1, 0.1), py + lerp(h, e[1], t) - 0.13, pz + lerp(0.05, e[2], t) + rg.range(-0.1, 0.1), 0.06));
+      fr.push(
+        round(
+          px + lerp(0.12, e[0], t) + rg.range(-0.1, 0.1),
+          py + lerp(h, e[1], t) - 0.13,
+          pz + lerp(0.05, e[2], t) + rg.range(-0.1, 0.1),
+          0.06,
+        ),
+      );
     }
   }
   const fm = inkify(new T.MeshStandardMaterial({ color: 0xd9702a, roughness: 0.55, emissive: 0x3a1204 }), 'prop');
@@ -313,7 +348,7 @@ function hungry(w: World) {
     [-8, 104, 1.1, 2.0],
     [22, 100, 1.2, 0.3],
   ])
-    w.prop('props', 'log', x, z, { yaw, s, vault: true, walk: true }), w.keep(x, z, 1.4, 1.4);
+    (w.prop('props', 'log', x, z, { yaw, s, vault: true, walk: true }), w.keep(x, z, 1.4, 1.4));
 }
 /** the pine the lightning opened, the one that fell, and what is at the end of every wrong road */
 function forks(w: World) {
@@ -335,11 +370,23 @@ function forks(w: World) {
       for (let k = 0; k < 4; k++) {
         const wd = 0.52 - k * 0.1;
         b.beam(bark, P[k], P[k + 1], wd);
-        b.beam('cloth', [P[k][0] - s * wd * 0.44, P[k][1], P[k][2]], [P[k + 1][0] - s * (wd - 0.1) * 0.46, P[k + 1][1], P[k + 1][2]], wd * 0.62);
+        b.beam(
+          'cloth',
+          [P[k][0] - s * wd * 0.44, P[k][1], P[k][2]],
+          [P[k + 1][0] - s * (wd - 0.1) * 0.46, P[k + 1][1], P[k + 1][2]],
+          wd * 0.62,
+        );
       }
-      for (let k = 0; k < 5; k++) b.beam(bark, [s * (0.6 + k * 0.22), 3.8 + k * 0.85, 0], [s * (1.5 + k * 0.4), 4.6 + k * 0.9, (k % 2 ? 1 : -1) * 0.9], 0.09);
+      for (let k = 0; k < 5; k++)
+        b.beam(
+          bark,
+          [s * (0.6 + k * 0.22), 3.8 + k * 0.85, 0],
+          [s * (1.5 + k * 0.4), 4.6 + k * 0.9, (k % 2 ? 1 : -1) * 0.9],
+          0.09,
+        );
     }
-    for (let k = 0; k < 7; k++) b.board('cloth', Math.sin(k * 1.7) * 0.9, 0.05, Math.cos(k * 2.3) * 0.9, 0.5, 0.05, 0.09, { plank: false, ry: k * 1.3 });
+    for (let k = 0; k < 7; k++)
+      b.board('cloth', Math.sin(k * 1.7) * 0.9, 0.05, Math.cos(k * 2.3) * 0.9, 0.5, 0.05, 0.09, { plank: false, ry: k * 1.3 });
     w.col.add({ kind: 1, x, z, r: 0.5, y0: y - 1, y1: y + 7, surf: 'wood' });
     w.ref.split = { x, y, z };
   }
@@ -354,7 +401,8 @@ function forks(w: World) {
       const a = k * 0.7;
       b.beam(bark, [-1.9, 0.9, 0], [-2.5 - (k % 3) * 0.2, 0.9 + Math.sin(a) * 1.3, Math.cos(a) * 1.4], 0.1);
     }
-    for (let k = 0; k < 6; k++) b.beam(bark, [1.2 + k * 0.7, 0.9, 0.1], [1.7 + k * 0.7, 1.7 + (k % 2) * 0.4, k % 2 ? 1.2 : -1.1], 0.09);
+    for (let k = 0; k < 6; k++)
+      b.beam(bark, [1.2 + k * 0.7, 0.9, 0.1], [1.7 + k * 0.7, 1.7 + (k % 2) * 0.4, k % 2 ? 1.2 : -1.1], 0.09);
     b.solid(1.8, 0.1, 6.6, 0.62, 0, 1.15, { vault: true, sight: false });
     w.ref.fallenPine = { x, y, z };
   }
@@ -376,7 +424,12 @@ function forks(w: World) {
         b.beam('beam', [s, -0.2, 0.9], [s, 1.7, 0.9], 0.09);
         b.beam('beam', [s, 1.65, 0.9], [s, 0.05, -1.3], 0.07);
       }
-      for (let k = 0; k < 7; k++) b.board('cane', 0, 1.62 - k * 0.235, 0.78 - k * 0.32, 2.7, 0.03, 0.42, { plank: false, rx: -0.63, shade: 0.9 + (k % 3) * 0.12 });
+      for (let k = 0; k < 7; k++)
+        b.board('cane', 0, 1.62 - k * 0.235, 0.78 - k * 0.32, 2.7, 0.03, 0.42, {
+          plank: false,
+          rx: -0.63,
+          shade: 0.9 + (k % 3) * 0.12,
+        });
       b.solid(0, -0.35, 2.7, 1.5, 0, 0.9, { sight: false });
       w.prop('props', 'crate', x + 1.6, z + 1.2, { yaw: 0.3 });
     } else if (id === 'e1') {
@@ -415,12 +468,33 @@ function lodge(w: World) {
   const b = w.b.at(X, y, Z);
   const log = { horiz: true, w: 0.3, t: 0.17 };
   const g = (t: number) => 2.1 * (1 - Math.abs(t * 2 - 1));
-  b.wall('plankd', -hx, hx, hz, -0.1, 2.6, [
-    { a: -0.62, b: 0.62, y0: 0, y1: 2.05 },
-    { a: -3.7, b: -2.6, y0: 1.0, y1: 1.75 },
-    { a: 2.6, b: 3.7, y0: 1.0, y1: 1.75 },
-  ], log);
-  b.wall('plankd', -hx, hx, -hz, -0.1, 2.6, [{ a: 2.5, b: 3.5, y0: 0, y1: 2.0 }, { a: -3.9, b: -3.0, y0: 1.05, y1: 1.7 }], log);
+  b.wall(
+    'plankd',
+    -hx,
+    hx,
+    hz,
+    -0.1,
+    2.6,
+    [
+      { a: -0.62, b: 0.62, y0: 0, y1: 2.05 },
+      { a: -3.7, b: -2.6, y0: 1.0, y1: 1.75 },
+      { a: 2.6, b: 3.7, y0: 1.0, y1: 1.75 },
+    ],
+    log,
+  );
+  b.wall(
+    'plankd',
+    -hx,
+    hx,
+    -hz,
+    -0.1,
+    2.6,
+    [
+      { a: 2.5, b: 3.5, y0: 0, y1: 2.0 },
+      { a: -3.9, b: -3.0, y0: 1.05, y1: 1.7 },
+    ],
+    log,
+  );
   b.wall('plankd', -hz, hz, hx, -0.1, 2.6, [], { ...log, axis: 'z', gable: g });
   b.wall('plankd', -hz, hz, -hx, -0.1, 2.6, [], { ...log, axis: 'z', gable: g });
   b.floor('floor', -hx, hx, -hz, hz, 0, { along: 'x' });
@@ -433,7 +507,8 @@ function lodge(w: World) {
   // porch
   b.floor('planks', -hx, hx, hz, hz + 2.1, -0.06, { along: 'z' });
   for (const x of [-5.1, -1.7, 1.7, 5.1]) b.post('beam', x, hz + 2.0, -1.1, 2.3, 0.16);
-  for (let k = 0; k < 8; k++) b.board('plankd', 0, 2.64 - k * 0.075, hz + 0.12 + k * 0.31, 2 * hx + 0.5, 0.03, 0.36, { rx: 0.24 });
+  for (let k = 0; k < 8; k++)
+    b.board('plankd', 0, 2.64 - k * 0.075, hz + 0.12 + k * 0.31, 2 * hx + 0.5, 0.03, 0.36, { rx: 0.24 });
   b.board('plankd', 0, -0.22, hz + 2.32, 1.9, 0.06, 0.4);
   b.solid(0, hz + 2.32, 1.9, 0.5, -0.7, -0.18, { walk: true, solid: false, sight: false, surf: 'wood' });
   // antlers over the door, one side broken off
@@ -467,6 +542,14 @@ function lodge(w: World) {
   P('table', 1.4, -2.0, 0, { s: 1.0, yaw: 0.05 });
   P('stool', 0.3, -1.5);
   P('chair', 2.4, -1.3, 0, { yaw: 2.6 });
+  // one under everybody who sits down in here
+  for (const [x, z] of [
+    [-3.6, 1.9],
+    [1.5, 2.75],
+    [-2.1, 2.7],
+    [-2.9, -2.2],
+  ])
+    P('stool', x, z, 0, { col: false });
   P('barrel', 4.7, -3.1, 0, { col: 'cyl' });
   P('crate', 4.6, -2.1, 0, { yaw: 0.2 });
   P('pot', -4.1, 0.95, 0.06, { s: 1.4, col: false });
@@ -491,7 +574,8 @@ function lodge(w: World) {
   w.ref.lodge = { x: X, y, z: Z, hx, hz, at, fire, front, back, lt };
   w.prop('props', 'stump', 7.6, -29.5, { s: 0.8 });
   w.prop('tools', 'axe', 7.6, -29.5, { y: w.H(7.6, -29.5) + 0.68, col: false, tilt: 2.6 });
-  for (let k = 0; k < 7; k++) w.prop('props', 'log', 8.6, -33 - (k % 4) * 0.3, { y: w.H(8.6, -33) + (k > 3 ? 0.26 : 0), yaw: Q, s: 0.9, col: k === 1 });
+  for (let k = 0; k < 7; k++)
+    w.prop('props', 'log', 8.6, -33 - (k % 4) * 0.3, { y: w.H(8.6, -33) + (k > 3 ? 0.26 : 0), yaw: Q, s: 0.9, col: k === 1 });
   // a skinning rack nobody has used in years
   b.at(-8, w.H(-8, -28), -28, 0.4);
   for (const s of [-1.2, 1.2]) b.beam('beam', [s, -0.2, 0], [s * 0.9, 2.1, 0], 0.1);
@@ -500,7 +584,9 @@ function lodge(w: World) {
 }
 /** a stump where two men can stand without being seen from the house */
 function meeting(w: World) {
+  w.ref.meet = { x: MEET.x, y: w.H(MEET.x, MEET.z), z: MEET.z };
   w.prop('props', 'stump', MEET.x - 0.4, MEET.z - 0.6, { s: 0.9 });
+  w.lamp(MEET.x - 0.4, w.H(MEET.x - 0.4, MEET.z - 0.6) + 0.78, MEET.z - 0.6, 9, 10);
   w.prop('props', 'log', MEET.x + 4.4, MEET.z + 3.4, { yaw: 0.7, s: 1.25, vault: true });
   w.prop('props', 'log', MEET.x + 0.6, MEET.z + 6.2, { yaw: 1.7, s: 1.1, vault: true });
   w.keep(MEET.x + 4.4, MEET.z + 3.4, 1.6, 1.6);
@@ -520,7 +606,11 @@ function pen(w: World, id: string, x: number, z: number, hx: number, hz: number,
         px = lerp(ax, bx, t),
         pz = lerp(az, bz, t);
       if (skip && Math.abs(px) < 0.52) continue;
-      b.board('beam', px, T0 / 2 - 0.1, pz, 0.075, T0 + 0.2, 0.075, { plank: false, rz: 0.02 * Math.sin(k * 3.1), rx: 0.02 * Math.cos(k * 2.3) });
+      b.board('beam', px, T0 / 2 - 0.1, pz, 0.075, T0 + 0.2, 0.075, {
+        plank: false,
+        rz: 0.02 * Math.sin(k * 3.1),
+        rx: 0.02 * Math.cos(k * 2.3),
+      });
     }
     for (const h of [0.35, 1.95]) {
       if (skip && h < 1) {
@@ -533,7 +623,8 @@ function pen(w: World, id: string, x: number, z: number, hx: number, hz: number,
   row(-hx, -hz, -hx, hz);
   row(hx, -hz, hx, hz);
   row(-hx, hz, hx, hz, true);
-  for (let k = 0; k <= Math.round((hx * 2) / 0.34); k++) b.beam('beam', [-hx + k * 0.34, 2.06, -hz - 0.1], [-hx + k * 0.34, 2.06, hz + 0.1], 0.06);
+  for (let k = 0; k <= Math.round((hx * 2) / 0.34); k++)
+    b.beam('beam', [-hx + k * 0.34, 2.06, -hz - 0.1], [-hx + k * 0.34, 2.06, hz + 0.1], 0.06);
   const so = { sight: false, shot: false, tag: 'pen' };
   b.solid(0, -hz, hx * 2, 0.1, 0, 2.1, so);
   b.solid(-hx, 0, 0.1, hz * 2, 0, 2.1, so);
@@ -541,7 +632,11 @@ function pen(w: World, id: string, x: number, z: number, hx: number, hz: number,
   b.solid(-(hx + 0.52) / 2, hz, hx - 0.52, 0.1, 0, 2.1, so);
   b.solid((hx + 0.52) / 2, hz, hx - 0.52, 0.1, 0, 2.1, so);
   // straw
-  for (let k = 0; k < 14; k++) b.board('cane', Math.sin(k * 2.1) * hx * 0.7, 0.03, Math.cos(k * 1.3) * hz * 0.7, 0.7, 0.03, 0.14, { plank: false, ry: k * 1.1 });
+  for (let k = 0; k < 14; k++)
+    b.board('cane', Math.sin(k * 2.1) * hx * 0.7, 0.03, Math.cos(k * 1.3) * hz * 0.7, 0.7, 0.03, 0.14, {
+      plank: false,
+      ry: k * 1.1,
+    });
   const door = new T.Group(),
     db = new Builder(new Collision());
   db.at(0, 0, 0);
@@ -557,7 +652,18 @@ function pen(w: World, id: string, x: number, z: number, hx: number, hz: number,
   lock.position.set(0.98, 0.98, 0.11);
   door.add(lock);
   const [cx, cz] = rot(yaw, 0, hz),
-    col = w.col.add({ x: x + cx, z: z + cz, hx: 0.55, hz: 0.07, yaw, y0: y, y1: y + 2, sight: false, shot: false, tag: 'pen' } as any);
+    col = w.col.add({
+      x: x + cx,
+      z: z + cz,
+      hx: 0.55,
+      hz: 0.07,
+      yaw,
+      y0: y,
+      y1: y + 2,
+      sight: false,
+      shot: false,
+      tag: 'pen',
+    } as any);
   const f = (a: number, c: number) => {
     const [p, q] = rot(yaw, a, c);
     return { x: x + p, y, z: z + q };
@@ -593,7 +699,11 @@ function camp(w: World) {
     for (const s of [-1, 1])
       for (let k = 0; k < 6; k++) {
         const t = (k + 0.5) / 6;
-        b.board('cloth', s * t * 1.3, 1.86 - t * 1.75, 0, 0.42, 0.025, 3.5, { plank: false, rz: -s * 0.93, shade: 1.0 + (k % 2) * 0.1 });
+        b.board('cloth', s * t * 1.3, 1.86 - t * 1.75, 0, 0.42, 0.025, 3.5, {
+          plank: false,
+          rz: -s * 0.93,
+          shade: 1.0 + (k % 2) * 0.1,
+        });
       }
     b.solid(0, 0, 2.2, 3.5, 0, 1.5);
   }
@@ -610,7 +720,8 @@ function camp(w: World) {
     [1.4, 1],
   ])
     b.beam('beam', [a, -0.2, c], [a, c > 0 ? 2.3 : 1.95, c], 0.07);
-  for (let k = 0; k < 5; k++) b.board('cloth', 0, 1.98 + k * 0.08, -0.95 + k * 0.48, 3.1, 0.02, 0.52, { plank: false, rx: -0.17, shade: 1 });
+  for (let k = 0; k < 5; k++)
+    b.board('cloth', 0, 1.98 + k * 0.08, -0.95 + k * 0.48, 3.1, 0.02, 0.52, { plank: false, rx: -0.17, shade: 1 });
   w.prop('props', 'table', tx, tz, { y: ty, yaw: -0.5, s: 0.95 });
   w.prop('guns', 'paper', tx - 0.2, tz + 0.1, { y: ty + 0.78, yaw: 0.6, col: false, s: 1.6 });
   w.lamp(tx + 0.45, ty + 0.76, tz - 0.2, 7, 9);
@@ -686,13 +797,30 @@ function gong(w: World, x: number, z: number, yaw: number) {
     const [a, c] = rot(yaw, s * 1.0, 0);
     w.col.add({ kind: 1, x: x + a, z: z + c, r: 0.16, y0: y, y1: y + 2.5, sight: false, tag: 'frame' } as any);
   }
-  const col = w.col.add({ x, z, hx: 0.5, hz: 0.09, yaw, y0: y + 0.95, y1: y + 2.05, sight: false, surf: 'iron', tag: 'gong', solid: true } as any);
+  const col = w.col.add({
+    x,
+    z,
+    hx: 0.5,
+    hz: 0.09,
+    yaw,
+    y0: y + 0.95,
+    y1: y + 2.05,
+    sight: false,
+    surf: 'iron',
+    tag: 'gong',
+    solid: true,
+  } as any);
   return { x, y, z, yaw, g, ring, col, swing: 0, sw: 0, ready: 0 };
 }
 /** his ground: five pines, four irons, one platform, and nothing to stand behind for long */
 function hunt(w: World) {
   const { x: X, z: Z } = HUNT;
-  w.ref.gongs = [gong(w, X - 11.4, Z + 7.4, 0.9), gong(w, X + 11.6, Z + 6.6, -0.9), gong(w, X - 11.8, Z - 7, -0.85), gong(w, X + 11.2, Z - 7.6, 0.85)];
+  w.ref.gongs = [
+    gong(w, X - 11.4, Z + 7.4, 0.9),
+    gong(w, X + 11.6, Z + 6.6, -0.9),
+    gong(w, X - 11.8, Z - 7, -0.85),
+    gong(w, X + 11.2, Z - 7.6, 0.85),
+  ];
   // the platform he shoots from
   const sx = 0,
     sz = Z - 13.2,
@@ -721,10 +849,21 @@ function hunt(w: World) {
   g.position.set(sx, y, sz);
   w.group.add(g);
   const posts = [-1.3, 1.3].map((a, i) => {
-    const m = w.col.add({ kind: 1, x: sx + a, z: sz + 1.1, r: 0.26, y0: y - 0.5, y1: y + top, sight: false, tag: 'stand' + i } as any);
+    const m = w.col.add({
+      kind: 1,
+      x: sx + a,
+      z: sz + 1.1,
+      r: 0.26,
+      y0: y - 0.5,
+      y1: y + top,
+      sight: false,
+      tag: 'stand' + i,
+    } as any);
     return { x: sx + a, y, z: sz + 1.1, col: m, hp: 3 };
   });
-  const back = [-1.3, 1.3].map((a) => w.col.add({ kind: 1, x: sx + a, z: sz - 1.1, r: 0.2, y0: y - 0.5, y1: y + top, sight: false } as any));
+  const back = [-1.3, 1.3].map((a) =>
+    w.col.add({ kind: 1, x: sx + a, z: sz - 1.1, r: 0.2, y0: y - 0.5, y1: y + top, sight: false } as any),
+  );
   w.ref.stand = { x: sx, y, z: sz, top: y + top, g, posts, back, fall: 0 };
   w.ref.hunt = { x: X, y: w.H(X, Z), z: Z };
   // skulls and hides nailed to the edge trees; his tally
@@ -742,7 +881,19 @@ function hunt(w: World) {
   const ring: any[] = [];
   for (let k = 0; k < 44; k++) {
     const a = (k / 44) * 6.283;
-    ring.push(w.col.add({ x: X + Math.sin(a) * (HUNT.r + 1.2), z: Z + Math.cos(a) * (HUNT.r + 1.2), hx: 1.35, hz: 0.3, yaw: a, y0: -3, y1: 9, sight: false, shot: false } as any));
+    ring.push(
+      w.col.add({
+        x: X + Math.sin(a) * (HUNT.r + 1.2),
+        z: Z + Math.cos(a) * (HUNT.r + 1.2),
+        hx: 1.35,
+        hz: 0.3,
+        yaw: a,
+        y0: -3,
+        y1: 9,
+        sight: false,
+        shot: false,
+      } as any),
+    );
   }
   for (const c of ring) c.on = false;
   w.ref.ring = (v: boolean) => {
@@ -765,7 +916,8 @@ function hill(w: World) {
     w.prop('props', 'rock', x + a, z + c, { yaw: r, s });
 }
 function margins(w: World) {
-  const wall = (x: number, z: number, hx: number, hz: number) => w.col.add({ x, z, hx, hz, y0: -6, y1: 14, sight: false, shot: false } as any);
+  const wall = (x: number, z: number, hx: number, hz: number) =>
+    w.col.add({ x, z, hx, hz, y0: -6, y1: 14, sight: false, shot: false } as any);
   for (const x of [-46.5, 46.5]) for (let z = -172; z < 130; z += 10) wall(x, z + 5, 0.5, 5.1);
   wall(0, 122.5, 48, 0.5);
   wall(0, -163, 48, 0.5);
