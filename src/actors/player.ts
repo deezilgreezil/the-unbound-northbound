@@ -884,7 +884,7 @@ export class Player {
       q.t += dt;
       q.stuck = d > q.d - 0.6 * dt ? q.stuck + dt : 0;
       q.d = d;
-      if (this.act !== 'none' || this.fin || !this.alive || q.t > (this.crouching ? 5 : 2.6) || q.stuck > 0.35) this.dash = null;
+      if (this.act !== 'none' || this.fin || !this.alive || q.t > (this.crouching ? 5 : 3.2) || q.stuck > 0.35) this.dash = null;
       // pulled back the other way, he goes the other way
       else if (q.t > 0.2 && !v && mag > 0.6 && (dx * (q.s.x - p.x) + dz * (q.s.z - p.z)) / (d || 1) < -0.5) this.dash = null;
       else if (!v && d < 0.3) {
@@ -906,7 +906,7 @@ export class Player {
         // out of one and into the next: hold the way to it
         if (this.cv) c = push && !this.aiming ? seekCover(p.x, p.y, p.z, 7.5, t, dir, 1.5, 0.82) : null;
         else if (foes) {
-          c = (t && seekCover(p.x, p.y, p.z, t.gun && G.pursuit.level > 4 ? 5.4 : 1.6, t, dir)) || findCover();
+          c = (t && seekCover(p.x, p.y, p.z, t.gun && G.pursuit.level > 4 ? 8 : 1.6, t, dir)) || findCover();
           this.gun4 = !!c && !!t && t.gun;
           this.need4 = this.gun4 && G.pursuit.level > 4;
         }

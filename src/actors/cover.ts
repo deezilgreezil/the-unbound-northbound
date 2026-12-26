@@ -117,7 +117,8 @@ export function seekCover(x: number, y: number, z: number, reach: number, from: 
     } else L.push({ x: sx, z: sz, nx, nz, k: d + (1 - c) * 0.7 });
   };
   C.near(x, z, reach, (c: any) => {
-    if (!c.shot || c.y1 < y + 0.66 || c.y0 > y + 0.45) return;
+    // how high it really stands is settled below, where he would be; the ground may fall away on the way there
+    if (!c.shot || c.y1 < y - 1 || c.y0 > y + 1.3) return;
     if (c.kind) {
       if (c.r < 0.17) return;
       const ax = from ? c.x - from.x : x - c.x,
@@ -146,9 +147,9 @@ export function seekCover(x: number, y: number, z: number, reach: number, from: 
   L.sort((a, b) => a.k - b.k);
   let n = 0;
   for (const q of L) {
-    if (++n > 14) break;
+    if (++n > 18) break;
     const f = C.floor(q.x, q.z, y, 0.6).h;
-    if (Math.abs(f - y) > 1.1 || f < WATER - 0.35 || C.blocked(q.x, q.z, f, 0.24)) continue;
+    if (Math.abs(f - y) > 1.7 || f < WATER - 0.35 || C.blocked(q.x, q.z, f, 0.24)) continue;
     const s = wall(q.x + q.nx * 0.12, f, q.z + q.nz * 0.12, -q.nx, -q.nz, 0.9);
     if (!s || s.nx * q.nx + s.nz * q.nz < 0.8 || C.blocked(s.x, s.z, f, 0.24)) continue;
     if (way(x, y, z, s.x, s.z)) return s;

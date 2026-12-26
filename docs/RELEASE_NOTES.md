@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.13.2
+
+- Cover is found from further off when a gunman has seen you (about eight metres), and on sloping ground, where it was being missed.
+- All eight chapters replayed to their endings by script on the built version. Not tested: a real phone, a physical controller, play by hand, frame rate.
+
 ## 0.13.1 (26 December 2026)
 
 Cover that is easy to find and easy to use, in all eight chapters.
