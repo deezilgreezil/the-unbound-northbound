@@ -9,7 +9,7 @@ import { settings, saveSettings, resetSettings, defaultBinds } from '../core/set
 import { ITEMS, RECIPES, WEAPONS } from '../game/items';
 import { titleGone } from '../game/scenes';
 import { DOCS, HISTORY } from '../game/story';
-import { chapterThree, chapterTwo, endOne, endTwo, load, newGame } from '../game/chapters';
+import { chapterFour, chapterThree, chapterTwo, endFour, endOne, endThree, endTwo, load, newGame } from '../game/chapters';
 import * as save from '../core/save';
 import { sound } from '../audio/audio';
 import { keyName, type Act } from '../input/input';
@@ -75,6 +75,13 @@ const STAGE: Record<string, string> = {
   camp: 'Crowe\u2019s camp',
   hunt: 'The hunting ground',
   dawn: 'The last hill',
+  lane: 'The corn lane',
+  rest: 'Ruth Bell\u2019s meeting house',
+  ledgers: 'Under the bank',
+  ready: 'The last of the light',
+  siege: 'The meeting house',
+  yoke: 'The churchyard',
+  wake: 'The creek',
 };
 const svg = (d: string, box: string) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -374,6 +381,7 @@ export class Ui {
     S(wr.children[0], 'width', (dd ?? 100) + '%');
     const aim = p.aiming;
     E.ret.classList.toggle('on', aim);
+    E.ret.classList.toggle('lock', !!p.held);
     if (aim) {
       const sp = 7 + (w.spread! * (1 + p.speed * 0.5) + p.spread) * 620;
       S(E.ret, '--s', sp.toFixed(1) + 'px');
@@ -390,7 +398,11 @@ export class Ui {
               ? 'Someone is coming to look'
               : L === 2
                 ? 'Something heard you'
-                : p.crouching
+                : p.lying
+                  ? 'Hidden in the mud'
+                  : p.cv && !p.aiming
+                  ? 'In cover'
+                  : p.crouching
                   ? G.pursuit.exposure < 0.22
                     ? 'Hidden'
                     : 'Low'
@@ -502,6 +514,8 @@ export class Ui {
     for (const e of L) if (e.alive && e.tellT > 0 && e.tellT < 0.75 && (!q || e.tellT < q.tellT) && dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < 6) q = e;
     const now = q && q.tellT < PARRY[settings.difficulty] ? ' now' : '';
     const fin = !p.fin ? p.finishable() : null;
+    t.mark('crouch', p.cv ? 'leave' : p.near4 ? 'cover' : 'crouch', '', '');
+    t.name('crouch', p.cv ? 'Leave' : p.near4 ? 'Cover' : p.crouching ? 'Stand' : 'Crouch');
     if (G.input.device === 'touch') {
       let far = 1e9;
       for (const e of L) if (e.alive && !e.hiddenFoe) far = Math.min(far, dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z));
@@ -641,7 +655,7 @@ export class Ui {
         btn('Settings', () => this.settings()),
         btn('Credits and history', () => this.credits()),
       ]),
-      h('p', 'ver', `Chapters One to Three, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`),
+      h('p', 'ver', `Chapters One to Four, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`),
     ]);
     this.stack = [];
     this.push('title', el, () => {});
@@ -707,12 +721,13 @@ export class Ui {
   }
   private where() {
     const go = (f: () => any) => (G.input.device === 'touch' ? this.howto(() => this.start(f)) : this.start(f));
-    Promise.all([save.get('ch1end'), save.get('ch2end')]).then(([s, s2]) =>
+    Promise.all([save.get('ch1end'), save.get('ch2end'), save.get('ch3end')]).then(([s, s2, s3]) =>
       this.asks('Where does it begin?', [
         line('The prologue', 'One day in October, before all of it', () => go(() => newGame())),
         line('The Breaking', 'Chapter One. The night it begins, in the forge', () => go(() => newGame(true))),
         line('Blood in the Bayou', s ? 'Chapter Two. With what you carried out of Chapter One' : 'Chapter Two. With a hammer, two guns and a little medicine', () => go(() => chapterTwo())),
         line('Follow the North Star', s2 ? 'Chapter Three. With what you carried across the water' : 'Chapter Three. Hungry, and nearly out of powder', () => go(() => chapterThree())),
+        line('Sanctuary', s3 ? 'Chapter Four. With what you carried over the hill' : 'Chapter Four. A church, a cellar, and one day of rest', () => go(() => chapterFour())),
       ]),
     );
   }
@@ -752,7 +767,8 @@ export class Ui {
     sound.mute(false);
   }
   resume() {
-    G.mode = 'play';
+    // a scene that began behind an open page goes on from where it was
+    G.mode = G.cine.gen ? 'cine' : 'play';
     this.close();
   }
   private paused(f: () => void) {
@@ -845,6 +861,8 @@ export class Ui {
         h('h3', '', 'How to play'),
         h('p', '', 'Left thumb walks. Push past the ring to run.'),
         h('p', '', 'Drag anywhere on the right to look around.'),
+        h('p', '', 'Tap Fire or Strike and he turns to whoever is nearest. Flick the right side to change who. Auto aim can be switched off in Settings.'),
+        h('p', '', 'Close to a wall, Crouch becomes Cover: aim to lean out, walk away to leave. On wet ground with somebody near, the gold button says Hide: lie still in the mud and they can pass you.'),
         h('p', '', 'Swap goes round what he carries. The last stop is his bare hands: punch, knee, throw, cover up.'),
         h('p', 'dimt', 'The gold button is for whatever is in front of you. Load and Treat come up when they are needed. Names fade once you know the buttons.'),
         then ? btn('Begin', then, 'big') : btn('Back', () => this.pop(), 'big'),
@@ -871,7 +889,7 @@ export class Ui {
       : [
           [G.input.device === 'pad' ? 'Left stick' : 'W A S D', 'Move'],
           [L('sprint'), 'Sprint'],
-          [L('crouch'), 'Crouch'],
+          [L('crouch'), 'Crouch. Close to a wall with somebody near: take cover. Aim to lean out, walk away to leave'],
           [L('dodge'), 'Step aside, twice to roll, or vault a low fence'],
           [L('fire'), 'Strike or fire'],
           [L('aim'), 'Aim a gun, or guard with the hammer or bare arms'],
@@ -880,7 +898,7 @@ export class Ui {
           [G.input.device === 'pad' ? L('next') : L('slot5'), 'Bare hands'],
           [L('reload'), 'Reload'],
           [L('heal'), 'Treat wounds'],
-          [L('interact'), 'Use, pick up, break free'],
+          [L('interact'), 'Use, pick up, break free. On wet ground with somebody near: hide in the mud'],
           [L('lure'), 'Strike iron to lure'],
           [L('lantern'), 'Lantern'],
           G.input.device === 'pad' ? [L('view'), 'Change view: right shoulder, left shoulder, first person'] : [L('shoulder'), 'Swap shoulder'],
@@ -974,6 +992,7 @@ export class Ui {
           row('Touch look speed', rng('touchSens', 0.3, 2.5, 0.05)),
           row('Invert up and down', sw('invertY')),
           row('Aim help', rng('aimAssist', 0, 1, 0.05)),
+          row('Auto aim', sw('autoAim'), 'Raises the gun, turns to the nearest of them and stays on him. Blows find him too. Drag to change who.'),
           row('Hold to aim', sw('holdAim')),
           row('Vibration', sw('vibration')),
           row('Touch button size', rng('touchScale', 0.7, 1.4, 0.05)),
@@ -1259,7 +1278,9 @@ export class Ui {
       const docs = G.inv.s.docs;
       const now: Kid[] = [
         h('p', 'now', G.ch.objective || 'Survive.'),
-        G.ch.n === 3
+        G.ch.n === 4
+          ? h('p', '', G.inv.s.up.includes('awake') ? 'I was dead or near it, and I got up. Ruth wrote it down.' : G.ch.flags.below !== undefined ? 'They go down the ladder a family at a time. Nobody gets past me.' : G.inv.s.docs.includes('gathering') ? 'Sarah was writing to Ruth since April. She never told me. She said why.' : 'Ruth Bell says rest first. She says it like it\u2019s arithmetic.')
+          : G.ch.n === 3
           ? h('p', '', G.ch.flags.pen_girl ? 'Lettie is out. Caleb has not let go of her hand.' : G.ch.flags.caleb ? 'Caleb sold us to Gideon Crowe for his sister. We are going to get her.' : G.ch.flags.knocked ? 'Hester\u2019s house. Eleven people, one ham bone, and nobody raises their voice.' : 'One: the star\u2019s road. Two: the opened pine. Three: the branch on my left till it quits.')
           : G.ch.n === 2
           ? h('p', '', G.ch.flags.esther ? 'Esther has seen Sarah. Alive.' : G.ch.flags.voice ? (G.ch.flags.told ? 'I heard Samuel on the water. I told Moses.' : 'I heard Samuel on the water. I have not said so.') : 'Moses knows a man with a boat.')
@@ -1268,7 +1289,7 @@ export class Ui {
             : G.ch.flags.moses === 'ahead' && !G.ch.flags.regroup
               ? h('p', '', 'Moses took the others ahead. They will be at the hush harbor.')
               : null,
-        h('p', '', G.ch.n === 3 || G.ch.flags.esther ? 'Samuel is upstairs. She counts his steps.' : G.ch.n === 2 || G.ch.flags.ledger ? 'Sarah. Samuel. Not sold. Providence.' : G.ch.stage === 'pro' ? 'Sarah. Samuel.' : 'Sarah. Samuel. Three weeks gone.'),
+        h('p', '', G.ch.n === 4 ? (G.inv.s.docs.includes('forisaiah') ? 'Samuel needs his father. Not another man consumed by hatred.' : 'Samuel, by rail, to Nashville. Sarah, held at Grand Junction.') : G.ch.n === 3 || G.ch.flags.esther ? 'Samuel is upstairs. She counts his steps.' : G.ch.n === 2 || G.ch.flags.ledger ? 'Sarah. Samuel. Not sold. Providence.' : G.ch.stage === 'pro' ? 'Sarah. Samuel.' : 'Sarah. Samuel. Three weeks gone.'),
       ];
       const l = docs.filter((d) => !d.startsWith('h:') && DOCS[d]);
       const papers = l.length
@@ -1444,29 +1465,52 @@ export class Ui {
     );
   }
   ending() {
-    const two = G.ch.n === 2,
-      three = G.ch.n === 3;
-    if (two) endTwo();
-    else if (!three) endOne();
+    const n = G.ch.n;
+    [endOne, endTwo, endThree, endFour][n - 1]();
     const s = G.stats,
       F = G.ch.flags,
       m = Math.floor(s.time / 60);
     const row = (a: string, b: string) => [h('dt', '', a), h('dd', '', b)];
+    const C: { n: string; t: string; did: string; next: string; true: string; go?: [string, () => any] } = [
+      {
+        n: 'One',
+        t: 'The Breaking',
+        did: F.moses === 'ahead' ? 'You raised the gate alone, and nobody looked toward the crib.' : 'Moses turned the crank. Dinah got the others through.',
+        next: 'Isaiah\u2019s story goes on in Chapter Two: Blood in the Bayou. He keeps what he is carrying.',
+        true: 'Sarah, Samuel and Providence are invented. Families sold apart were not. The record is in the journal.',
+        go: ['Continue to Chapter Two', () => chapterTwo()] as [string, () => any],
+      },
+      {
+        n: 'Two',
+        t: 'Blood in the Bayou',
+        did: F.told ? 'You told Moses about the voice. He told you about Abigail.' : 'You kept the voice to yourself, and Moses knew it anyway.',
+        next: 'The road goes on into Mississippi in Chapter Three: Follow the North Star. He keeps what he is carrying.',
+        true: 'Esther, Nathaniel and Providence are invented. The people of the swamps, and what was done in the name of medicine, were not. The record is in the journal.',
+        go: ['Continue to Chapter Three', () => chapterThree()] as [string, () => any],
+      },
+      {
+        n: 'Three',
+        t: 'Follow the North Star',
+        did: F.caleb === 'beside' ? 'Caleb walked beside you, and the dogs never opened their mouths.' : 'Caleb walked in front, and nobody put a foot in his iron.',
+        next: 'Nineteen people came over the hill. The road goes on to Ruth Bell\u2019s church in Chapter Four: Sanctuary. He keeps what he is carrying.',
+        true: 'Hester, Caleb, Lettie and Gideon Crowe are invented. Men who hired out dogs, and the market at Natchez, were not. The record is in the journal.',
+        go: ['Continue to Chapter Four', () => chapterFour()] as [string, () => any],
+      },
+      {
+        n: 'Four',
+        t: 'Sanctuary',
+        did: F.told4 ? 'You told Ruth what calls you. She wrote it down, and in the morning she knew what she was looking at.' : 'You kept it from Ruth, and she sat up all night not knowing what she was looking at.',
+        next: 'Everybody got out. The road goes on to the river in Chapter Five: The Auction. It is not made yet.',
+        true: 'Ruth Bell, the Tanner brothers and the freight company are invented. People who kept the count of the missing, and graves that were found empty, were not. The record is in the journal.',
+      },
+    ][n - 1];
     const el = h('div', 'page endp', [
-      h('header', '', [h('h3', '', three ? 'Follow the North Star' : two ? 'Blood in the Bayou' : 'The Breaking'), h('p', 'dimt', three ? 'Chapter Three is done' : two ? 'Chapter Two is done' : 'Chapter One is done')]),
+      h('header', '', [h('h3', '', C.t), h('p', 'dimt', `Chapter ${C.n} is done`)]),
       h('section', '', [
         h(
           'p',
           'now',
-          three
-            ? F.caleb === 'beside'
-              ? 'Caleb walked beside you, and the dogs never opened their mouths.'
-              : 'Caleb walked in front, and nobody put a foot in his iron.'
-            : two
-            ? F.told
-              ? 'You told Moses about the voice. He told you about Abigail.'
-              : 'You kept the voice to yourself, and Moses knew it anyway.'
-            : F.moses === 'ahead' ? 'You raised the gate alone, and nobody looked toward the crib.' : 'Moses turned the crank. Dinah got the others through.',
+          C.did,
         ),
         h('div', 'cols', [h('dl', 'keys', [
           ...row('Time', `${m} min`),
@@ -1477,18 +1521,10 @@ export class Ui {
           ...row('Papers found', `${G.inv.s.docs.filter((d) => !d.startsWith('h:') && (DOCS[d]?.ch ?? 1) === G.ch.n).length} of ${Object.values(DOCS).filter((d) => (d.ch ?? 1) === G.ch.n).length}`),
         ]),
         h('div', '', [
-        h('p', 'dimt', three ? 'Nineteen people came over the hill. The road goes on to Ruth Bell\u2019s church in Chapter Four: Sanctuary. It is not made yet.' : two ? 'The road goes on into Mississippi in Chapter Three: Follow the North Star. He keeps what he is carrying.' : 'Isaiah\u2019s story goes on in Chapter Two: Blood in the Bayou. He keeps what he is carrying.'),
-        h(
-          'p',
-          'dimt',
-          three
-            ? 'Hester, Caleb, Lettie and Gideon Crowe are invented. Men who hired out dogs, and the market at Natchez, were not. The record is in the journal.'
-            : two
-            ? 'Esther, Nathaniel and Providence are invented. The people of the swamps, and what was done in the name of medicine, were not. The record is in the journal.'
-            : 'Sarah, Samuel and Providence are invented. Families sold apart were not. The record is in the journal.',
-        ),
-        three ? null : two ? btn('Continue to Chapter Three', () => this.start(() => chapterThree()), 'big') : btn('Continue to Chapter Two', () => this.start(() => chapterTwo()), 'big'),
-        btn('Return to the title', () => bus.emit('quit'), three ? 'big' : ''),
+        h('p', 'dimt', C.next),
+        h('p', 'dimt', C.true),
+        C.go ? btn(C.go[0], () => this.start(C.go![1]), 'big') : null,
+        btn('Return to the title', () => bus.emit('quit'), C.go ? '' : 'big'),
         btn('Journal', () => this.journal(2)),
         ])]),
       ]),

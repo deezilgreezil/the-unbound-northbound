@@ -1,5 +1,39 @@
 # Release notes
 
+## 0.8.0 (26 December 2026)
+
+Chapter 4, *Sanctuary*, and three things that work in every chapter: cover, hiding in mud, and auto aim.
+
+**Cover**
+- Close to a wall, a barrel, a post or a big tree, with somebody about, Crouch becomes Cover. Low things he gets down behind, tall ones he puts his back to
+- Aim, or tap Fire with auto aim on, and he leans out over the top or round the end, then comes back
+- Balls stop in whatever he is behind. While he leans out they do less. Walk away from it, run or dodge to leave
+
+**Mud**
+- On wet ground with somebody near, the hand button says Hide. He covers himself in mud and it shows on him
+- Lie still in the wet and a man can stand a few paces off and not see him. It goes on hiding him a little after he gets up, and dogs lose his scent. It dries and drops off, and water washes it off
+
+**Auto aim** (on by default on touch, off with a mouse, in Settings under Play)
+- One tap of Fire raises the gun, turns to the nearest person he could mean and fires when it is lined up. The mark turns gold. Flick the right side to change who
+- The hammer and bare hands turn to whoever is closest
+
+**Chapter 4**
+- The lane at dusk, and a woman with a revolver who wants to know how many
+- A day of rest: mend the hammer, eat, split wood, sit with people
+- The cellar under the bank: freight bills, certificates, a church roll, and letters from Sarah
+- Six things to get ready and light for four. What is left undone is done without
+- A night siege. Four families go down a ladder one at a time while three doors are held, nailed and stood back up. Drovers ring the Hollow on with handbells
+- Two brothers under one yoke. They run straight and cannot stop. Make them hit something, then strike the pins
+- The Awakening: small wounds close by themselves, and the Hollow can hear it
+
+**Fixes**
+- Nobody stands half in the edge of a close shot any more, in any chapter
+- Chapter 3: the crowd on the last hill stands in families, and the changed Crowe is hunched with open claws
+- Closing a page that opened as a scene began could leave the game waiting for ever
+- People are drawn with fewer triangles in their outline and shadow, and at a distance. A full room in Chapter 4 costs about a third less than it did
+
+Scripted play on the finished build: all four chapters reached their endings, Chapter 1 with one death at most, Chapter 2 with none, Chapter 3 with one or two, Chapter 4 with one at most on Survival and none on Story. No real phone test, no hand play of Chapters 3 and 4, and no frame rate measured.
+
 ## 0.7.0 (26 December 2026)
 
 Chapter 3, *Follow the North Star*. It follows on from Chapter 2 with whatever Isaiah still carries, or starts by itself from the title.

@@ -136,6 +136,9 @@ export abstract class Enemy {
     this.home = { x: o.x, z: o.z, yaw: this.yaw };
     this.ch.g.position.copy(this.pos);
   }
+  /** something it has been set to do. While this answers true it thinks of nothing else */
+  job: ((dt: number) => boolean) | null = null;
+  struckT = -99;
   abstract think(dt: number): void;
   abstract animate(dt: number): void;
   name = 'enemy';
@@ -199,10 +202,10 @@ export abstract class Enemy {
     const engaged = RANK[this.alert] >= 5;
     if (!p.alive || G.mode !== 'play') return;
     const v = G.pursuit.exposure;
-    const range = this.sight * diff().sense * (engaged ? 1.5 : 0.35 + 0.95 * v) * (1 - 0.18 * G.pursuit.rainK());
-    if (d < range || d < 1.6) {
+    const range = this.sight * diff().sense * (engaged ? 1.5 : 0.35 + 0.95 * v) * (1 - 0.18 * G.pursuit.rainK()) * (engaged ? 1 : p.lying ? 0.13 : 1 - 0.42 * p.mud);
+    if (d < range || d < (p.lying && !engaged ? 0.75 : 1.6)) {
       const a = Math.abs(wrap(yawOf(dx, dz) - this.yaw - this.look));
-      if (a < this.fov * (engaged ? 1.6 : 1) || d < (p.crouching ? 0.9 : 1.7)) {
+      if (a < this.fov * (engaged ? 1.6 : 1) || d < (p.lying && !engaged ? 0.7 : p.crouching ? 0.9 : 1.7)) {
         const eye = this.pos.y + 1.6,
           ty = p.pos.y + (p.crouching ? 0.85 : 1.45);
         if (G.world.col.clear(this.pos.x, eye, this.pos.z, p.pos.x, ty, p.pos.z)) {
@@ -358,7 +361,10 @@ export abstract class Enemy {
         return;
       }
     }
-    this.think(dt);
+    if (!(this.job && (this.act === 'none' || this.act === 'pound') && this.job(dt))) {
+      if (this.act === 'pound') this.act = 'none';
+      this.think(dt);
+    }
     this.integrate(dt);
     this.animate(dt);
   }
@@ -485,6 +491,7 @@ export abstract class Enemy {
   hit(h: HitInfo) {
     if (!this.alive || this.act === 'held' || this.arriving) return;
     this.opt.dormant = false;
+    this.struckT = G.time;
     if (h.part === 'head' && h.kind === 'shot') G.stats.heads++;
     // a man who has seen two or three coming gets his arms up. Go under them, or over
     if (h.weapon === 'fists' && this.canKneel && !this.dark && !this.air && !this.kneeling && this.act !== 'downed') {

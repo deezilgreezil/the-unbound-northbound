@@ -21,7 +21,8 @@ import { Prologue } from './prologue';
 export type Stage1 = 'pro' | 'open' | 'fight' | 'forge' | 'yard' | 'gate' | 'field' | 'forest' | 'gin' | 'boss' | 'end';
 export type Stage2 = 'trail' | 'walk' | 'docks' | 'wagon' | 'mend' | 'heads' | 'cross' | 'widow' | 'far';
 export type Stage3 = 'hungry' | 'stars' | 'lodge' | 'night' | 'camp' | 'hunt' | 'dawn';
-export type Stage = Stage1 | Stage2 | Stage3;
+export type Stage4 = 'lane' | 'rest' | 'ledgers' | 'ready' | 'siege' | 'yoke' | 'wake';
+export type Stage = Stage1 | Stage2 | Stage3 | Stage4;
 export const ORDER: Stage[] = ['pro', 'open', 'fight', 'forge', 'yard', 'gate', 'field', 'forest', 'gin', 'boss', 'end'];
 export interface SaveState {
   v: 1;
@@ -1737,6 +1738,11 @@ export class Chapter {
       }
     }
     if (G.mode !== 'play') return;
+    // the ground itself is worth something: say so once, when it would help
+    const p = G.player,
+      foe = G.enemies.some((e) => e.alive && !(e as any).hiddenFoe && dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < 24);
+    if (foe && p.near4 && !p.cv && this.stage !== 'fight') this.once('hint_cover', () => bus.emit('tip', G.input.device === 'touch' ? 'Close to a wall, a barrel or a big tree, Crouch turns into Cover. Aim to lean out. Walk away from it to leave.' : `Close to a wall, a barrel or a big tree, press [${G.input.label('crouch')}] to take cover. Aim to lean out. Walk away from it to leave.`));
+    else if (foe && G.use.cur?.id === 'mud') this.once('hint_mud', () => bus.emit('tip', 'This ground is wet. Get down and cover yourself in it, and lie still.'));
     for (let i = 0; i < this.trig.length; i++) {
       const t = this.trig[i];
       if (t.f()) {
@@ -1964,7 +1970,7 @@ export class Chapter {
     else if (st === 'end') t = 'freedom';
     else if (st === 'pro') t = (this.flags.pro || 0) < 2 ? 'sanctuary' : 'sorrow';
     else if (st === 'open') t = 'none';
-    else if (st === 'boss' || st === 'widow' || st === 'hunt') t = G.boss?.active && G.boss.alive ? 'boss' : 'none';
+    else if (st === 'boss' || st === 'widow' || st === 'hunt' || st === 'yoke') t = G.boss?.active && G.boss.alive ? 'boss' : 'none';
     else if (this.fightT > 0) {
       t = this.hotT > 0 ? 'combat_high' : 'combat';
       k = 1;

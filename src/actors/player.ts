@@ -9,6 +9,7 @@ import { bus } from '../core/events';
 import { diff, saveSettings, settings } from '../core/settings';
 import { clamp, damp, dampAngle, dist2, rnd, wrap, yawOf } from '../core/math';
 import { WATER } from '../world/terrain';
+import { along, findCover, muddy, mudHere, mudU, shields, type Spot } from './cover';
 import { GAP, MOVES, COUNTER, PARRY, SLIP, pickMove, winded, type Choice, type Move } from '../game/moves';
 import { choose, partner, FINS, type Anchor, type Fin } from './finish';
 import { ChainLine, Glints, Trail } from '../render/strike';
@@ -96,6 +97,25 @@ export class Player {
   alive = true;
   aiming = false;
   crouching = false;
+  /** the thing he has his back to */
+  cv: Spot | null = null;
+  /** something he could put his back to, from where he is */
+  near4: Spot | null = null;
+  private nearT = 0;
+  private awayT = 0;
+  /** which way along the wall he last went, and whether the end of it is there */
+  cvDir = 1;
+  private peek = 0;
+  private cvHome: { x: number; z: number } | null = null;
+  /** how much mud is on him, 1 to 0, and whether he is lying in it now */
+  mud = 0;
+  lying = false;
+  private stillT = 0;
+  /** who the gun has settled on, and how long it goes on looking without a finger on it */
+  held: any = null;
+  private heldLost = 0;
+  private autoT = 0;
+  private flick = 0;
   act: Act = 'none';
   actT = 0;
   actDur = 1;
@@ -165,6 +185,8 @@ export class Player {
   hunted = 0;
   constructor() {
     this.ch = new Character('isaiah', G.scene, 1);
+    this.ch.ownMats();
+    for (const k in this.ch.mats) if (k !== 'eye') muddy(this.ch.mats[k]);
     for (const [id, w] of Object.entries(WEAPONS)) {
       if (id === 'fists') continue;
       const a = (G.world.at as any)[w.model[0]];
@@ -246,6 +268,11 @@ export class Player {
     this.alive = true;
     this.aiming = false;
     this.crouching = false;
+    this.cv = this.near4 = this.cvHome = null;
+    this.mud = 0;
+    this.lying = false;
+    this.held = null;
+    this.autoT = 0;
     this.hurtK = 0;
     this.grabber = null;
     this.vault = null;
@@ -368,13 +395,29 @@ export class Player {
       dx /= l;
       dz /= l;
     }
+    if (live) this.hide(dt, dx, dz, mag);
+    if (this.cv) {
+      // along the wall and nowhere else
+      const s = this.cv,
+        k = dx * -s.nz + dz * s.nx;
+      mag = this.act === 'none' && !this.aiming ? Math.min(1, Math.abs(k) * mag) : 0;
+      dx = -s.nz * Math.sign(k);
+      dz = s.nx * Math.sign(k);
+      if (mag > 0.1) {
+        const d = Math.sign(k),
+          q = along(s, this.pos.x + dx * 0.3, this.pos.z + dz * 0.3);
+        this.cvDir = d;
+        if (!q) mag = 0;
+        else if (q.nx * s.nx + q.nz * s.nz < 0.995 || q.low !== s.low) this.cv = { ...q };
+      }
+    }
     const water = clamp((WATER - this.pos.y) / 0.6);
     const hurt = this.hp < 28 ? 0.78 : 1;
     let sprint = false;
     const canMove = this.act === 'none' || (this.act === 'hurt' && this.actT > 0.35);
     let tgt = 0;
     if (canMove && mag > 0.05) {
-      sprint = live && I.down.has('sprint') && !this.aiming && !this.guard && !this.over && this.stam > 1 && mag > 0.7;
+      sprint = live && I.down.has('sprint') && !this.cv && !this.aiming && !this.guard && !this.over && this.stam > 1 && mag > 0.7;
       if (sprint && this.crouching) this.crouching = false;
       const an = I.device === 'kbm' ? 1 : mag;
       tgt = this.crouching
@@ -386,6 +429,7 @@ export class Player {
             : an < 0.6
               ? 1.7 * clamp(an / 0.55, 0.4, 1)
               : 3.75 * clamp(an, 0.8, 1);
+      if (this.cv) tgt = 1.5;
       tgt *= hurt * (1 - 0.5 * water);
       if (this.over) tgt = Math.min(tgt, 1.9);
       if (this.guard) tgt = Math.min(tgt, 1.5);
@@ -443,7 +487,11 @@ export class Player {
     this.speed = damp(this.speed, Math.min(real, 7), 14, dt); // facing
     let turning = false;
     if (canMove) {
-      if (this.aiming || (G.cam.first && !this.walkTo)) this.yaw = dampAngle(this.yaw, cy, 20, dt);
+      if (this.cv && !this.aiming && !G.cam.first) {
+        const s = this.cv,
+          mv = tgt > 0.1;
+        this.yaw = dampAngle(this.yaw, mv ? yawOf(dx, dz) : yawOf(s.nx, s.nz), 12, dt);
+      } else if (this.aiming || (G.cam.first && !this.walkTo)) this.yaw = dampAngle(this.yaw, cy, 20, dt);
       else if (this.guard) {
         const f = this.foe;
         this.yaw = dampAngle(this.yaw, f ? yawOf(f.pos.x - this.pos.x, f.pos.z - this.pos.z) : cy, 14, dt);
@@ -484,14 +532,19 @@ export class Player {
       return;
     }
     const was = this.aiming;
+    this.autoT = Math.max(0, this.autoT - dt);
     this.aiming =
-      I.down.has('aim') && this.gun && (free || this.act === 'hurt') && this.over !== 'reload' && this.over !== 'heal';
+      (I.down.has('aim') || this.autoT > 0) && this.gun && (free || this.act === 'hurt') && this.over !== 'reload' && this.over !== 'heal';
     if (this.aiming && !was) {
       sound.play('cloth', { v: 0.35 });
       this.snapAim();
     }
     if (!this.gun && I.device === 'touch') I.aimToggle = false;
-    if (H.has('crouch') && free) this.crouching = !this.crouching;
+    if (H.has('crouch') && free) {
+      if (this.cv) this.leaveCover();
+      else if (this.near4) this.takeCover(this.near4);
+      else this.crouching = !this.crouching;
+    }
     if (H.has('shoulder')) G.cam.side *= -1;
     if (H.has('view')) {
       // a pad has one button for it, so it goes round all three
@@ -528,7 +581,8 @@ export class Player {
     const melee = !this.gun || H.has('melee') || H.has('heavy');
     if (I.lx || I.ly) this.lastLook = G.time;
     if (this.gun && !H.has('melee') && !H.has('heavy')) {
-      if (I.down.has('fire') && H.has('fire') && !this.aiming && I.device !== 'kbm' && free) {
+      if (H.has('fire') && this.auto && free) this.autoFire();
+      else if (I.down.has('fire') && H.has('fire') && !this.aiming && I.device !== 'kbm' && free) {
         this.snapAim();
         this.fire();
       } else if (H.has('fire')) this.fire();
@@ -585,19 +639,205 @@ export class Player {
     return best;
   }
   private friction() {
+    if (this.auto) return 1;
     if (!this.aiming || settings.aimAssist <= 0) return 1;
     const n = this.near(0.16);
     return n ? 1 - 0.55 * settings.aimAssist * (1 - Math.hypot(n.dy, n.dp) / 0.16) : 1;
   }
   private snapAim() {
-    if (settings.aimAssist <= 0 || G.input.device === 'kbm') return;
+    if (this.auto || settings.aimAssist <= 0 || G.input.device === 'kbm') return;
     const n = this.near(0.3 + 0.35 * settings.aimAssist);
     if (n) {
       G.cam.yaw = wrap(G.cam.yaw + n.dy * 0.92);
       G.cam.pitch += n.dp * 0.92;
     }
   }
+  get auto() {
+    return settings.autoAim;
+  }
+  /** one press: up with it, round to him, and fire once it is on him */
+  private wantShot = 0;
+  private autoFire() {
+    if (this.mag() <= 0 || this.over === 'reload') return this.fire();
+    const was = this.aiming;
+    this.autoT = 1.5;
+    if (!was) {
+      this.aiming = true;
+      this.held = this.pick4();
+      sound.play('cloth', { v: 0.35 });
+    }
+    this.wantShot = 0.5;
+  }
+  /** the one he means: close, in front, and in plain sight */
+  private pick4(dir = 0): any {
+    const c = G.cam.pos;
+    let b: any = null,
+      bs = 1e9;
+    const L: any[] = G.boss?.active ? [...G.enemies, G.boss] : G.enemies;
+    for (const e of L) {
+      if (!e.alive || e.hiddenFoe || e.act === 'held' || (dir && e === this.held)) continue;
+      const q = e.chest(v1),
+        d = Math.hypot(q.x - this.pos.x, q.z - this.pos.z);
+      if (d > 24) continue;
+      const a = wrap(yawOf(q.x - c.x, q.z - c.z) - G.cam.yaw);
+      if (Math.abs(a) > (d < 5 ? 2.2 : 1.15) || (dir && Math.sign(a) !== dir)) continue;
+      if (!G.world.col.clear(this.pos.x, this.pos.y + 1.4, this.pos.z, q.x, q.y, q.z, 'shot')) continue;
+      // one who has not seen him yet is only a target when he has chosen to look at him
+      const calm = !e.isBoss && RANK[(e as Enemy).alert] < 4;
+      if (calm && Math.abs(a) > 0.3) continue;
+      const s = d * 0.55 + Math.abs(a) * 5 + (e.kneeling ? 3 : 0) + (calm ? 4 : 0) - (e.tellT > 0 ? 3 : 0);
+      if (s < bs) {
+        bs = s;
+        b = e;
+      }
+    }
+    return b;
+  }
+  private lockOn(dt: number) {
+    if (!this.auto || !this.aiming || !this.gun) {
+      this.held = null;
+      this.flick = 0;
+      return;
+    }
+    const I = G.input;
+    // a drag across the glass asks for somebody else
+    this.flick = damp(this.flick, 0, 4, dt) + I.lx;
+    if (Math.abs(this.flick) > 0.2) {
+      const n = this.pick4(-Math.sign(this.flick));
+      this.flick = 0;
+      if (n) this.held = n;
+      else {
+        this.held = null;
+        this.heldLost = -0.7;
+      }
+    }
+    const h = this.held;
+    if (h) {
+      const q = h.chest(v1),
+        ok = h.alive && !h.hiddenFoe && G.world.col.clear(this.pos.x, this.pos.y + 1.45, this.pos.z, q.x, q.y, q.z, 'shot');
+      this.heldLost = ok ? 0 : this.heldLost + dt;
+      if (!h.alive || this.heldLost > 0.5) this.held = null;
+    } else {
+      this.heldLost += dt;
+      if (this.heldLost > 0) this.held = this.pick4();
+    }
+    let off = 0;
+    if (this.held) {
+      const c = G.cam.pos,
+        q = this.held.chest(v1);
+      q.x += (this.held.vel?.x || 0) * 0.05;
+      q.z += (this.held.vel?.z || 0) * 0.05;
+      const dx = q.x - c.x,
+        dy = q.y + 0.08 - c.y,
+        dz = q.z - c.z,
+        dy4 = wrap(yawOf(dx, dz) - G.cam.yaw),
+        dp = Math.atan2(dy, Math.hypot(dx, dz)) - G.cam.pitch;
+      off = Math.hypot(dy4, dp);
+      const k = 1 - Math.exp(-(this.wantShot > 0 ? 22 : 13) * dt);
+      G.cam.yaw = wrap(G.cam.yaw + dy4 * k);
+      G.cam.pitch = clamp(G.cam.pitch + dp * k, -1.05, 1.12);
+    }
+    if (this.wantShot > 0) {
+      this.wantShot -= dt;
+      // no higher or lower than he can hold it, and not before it is up
+      if ((off < 0.05 && this.aimW > 0.55) || this.wantShot <= 0) {
+        this.wantShot = 0;
+        this.autoT = 1.5;
+        this.fire();
+      }
+    }
+  }
+  // ---- cover, and mud
+  takeCover(s: Spot) {
+    this.cv = s;
+    this.near4 = null;
+    this.awayT = 0;
+    this.cvLow = this.crouching;
+    this.crouching = s.low;
+    this.cvHome = null;
+    this.guard = false;
+    sound.play('cloth', { v: 0.5 });
+    sound.play('wood', { v: 0.14, r: 0.8 });
+    bus.emit('cover', s);
+  }
+  /** he was down before he got to it, so he goes on down */
+  private cvLow = false;
+  leaveCover(stand = true) {
+    if (!this.cv) return;
+    this.cv = null;
+    this.cvHome = null;
+    this.peek = 0;
+    if (stand) this.crouching = this.cvLow && G.pursuit.level < 6 && !G.input.down.has('sprint');
+  }
+  /** cover is from somebody. With nobody about, a wall is a wall */
+  private foesNear() {
+    const p = this.pos;
+    return (G.boss?.active && G.boss.alive) || G.pursuit.level > 4 || G.enemies.some((e) => e.alive && !(e as any).hiddenFoe && dist2(e.pos.x, e.pos.z, p.x, p.z) < 34);
+  }
+  private hide(dt: number, dx: number, dz: number, mag: number) {
+    const p = this.pos;
+    this.nearT -= dt;
+    if (this.nearT < 0 && !this.cv) {
+      this.nearT = 0.14;
+      this.near4 = this.act === 'none' && !this.disarm && !this.walkTo && p.y > WATER - 0.4 && this.foesNear() ? findCover() : null;
+    }
+    const s = this.cv;
+    if (s) {
+      if (this.act === 'dodge' || this.act === 'step' || this.act === 'vault' || this.act === 'grab' || this.act === 'hurt' || this.act === 'swing' || this.guard || this.fin || !this.alive) this.leaveCover(this.act !== 'hurt');
+      else if (this.aiming) {
+        // over the top of it, or round the end of it, and back when the gun comes down
+        this.cvHome ??= { x: s.x, z: s.z };
+        const tx = -s.nz * this.cvDir,
+          tz = s.nx * this.cvDir;
+        if (s.low) this.crouching = false;
+        else {
+          let e = 0;
+          for (const d of [this.cvDir, -this.cvDir])
+            if (!e && !along(s, this.cvHome.x - s.nz * d * 0.55, this.cvHome.z + s.nx * d * 0.55)) e = d;
+          const k = e || this.cvDir;
+          const gx = e ? this.cvHome.x - s.nz * k * 0.62 : this.cvHome.x + s.nx * 0.55 + tx * 0.1,
+            gz = e ? this.cvHome.z + s.nx * k * 0.62 : this.cvHome.z + s.nz * 0.55 + tz * 0.1;
+          p.x = damp(p.x, gx, 11, dt);
+          p.z = damp(p.z, gz, 11, dt);
+          G.cam.side = k > 0 ? -1 : 1;
+        }
+        this.peek = 1;
+      } else {
+        if (this.cvHome) {
+          p.x = damp(p.x, this.cvHome.x, 12, dt);
+          p.z = damp(p.z, this.cvHome.z, 12, dt);
+          this.crouching = s.low;
+          if (Math.hypot(p.x - this.cvHome.x, p.z - this.cvHome.z) < 0.05) this.cvHome = null;
+        } else {
+          // held against it
+          const k = (p.x - s.x) * s.nx + (p.z - s.z) * s.nz;
+          p.x -= s.nx * k * Math.min(1, 10 * dt);
+          p.z -= s.nz * k * Math.min(1, 10 * dt);
+          const t = (p.x - s.x) * -s.nz + (p.z - s.z) * s.nx;
+          s.x -= s.nz * t;
+          s.z += s.nx * t;
+          this.crouching = s.low;
+        }
+        this.peek = 0;
+        const away = dx * s.nx + dz * s.nz;
+        this.awayT = away > 0.72 && mag > 0.5 ? this.awayT + dt : 0;
+        if (this.awayT > 0.26 || G.input.down.has('sprint')) this.leaveCover();
+      }
+    }
+    // mud: put on by hand, washed off by water, worn off by time
+    const wet = p.y < WATER - 0.22;
+    if (this.mud > 0) {
+      this.mud = Math.max(0, this.mud - dt * (wet ? 0.45 : 1 / 150 + (this.wet > 0.5 ? 0.006 * G.pursuit.rainK() : 0)));
+      if (!this.mud) bus.emit('mudgone');
+    }
+    const still = this.mud > 0.1 && this.crouching && !this.cv && this.speed < 0.25 && this.act === 'none' && !this.aiming && !this.lantern && mudHere(p.x, p.z, p.y);
+    this.stillT = still ? this.stillT + dt : 0;
+    const was = this.lying;
+    this.lying = this.stillT > 0.7;
+    if (this.lying && !was) bus.emit('lying');
+  }
   private assist(dt: number) {
+    if (this.auto) return this.lockOn(dt);
     if (!this.aiming || settings.aimAssist <= 0) return;
     const n = this.near(0.13);
     if (n && (G.input.device !== 'kbm' || settings.aimAssist > 0.5)) {
@@ -625,7 +865,7 @@ export class Player {
         d = Math.hypot(dx, dz) - (e.radius - 0.35);
       if (d > range || (e as any).hiddenFoe || (e as any).act === 'held') continue;
       const a = Math.abs(wrap(yawOf(dx, dz) - dir));
-      if (a > (d > 3 ? 0.5 : 1.7)) continue;
+      if (a > (this.auto && Math.hypot(mvx, mvy) < 0.3 && d < 2.6 ? 3.2 : d > 3 ? 0.5 : this.auto ? 2.1 : 1.7)) continue;
       const s = d + a * 1.6 + ((e as any).act === 'downed' ? 1.2 : 0);
       if (s < bs) {
         bs = s;
@@ -1545,9 +1785,22 @@ export class Player {
         G.input.aimToggle = false;
       }
     }
+    // the wall takes it
+    if (o.kind === 'shot' && this.cv && !this.aiming && shields(this.cv, x, z)) {
+      const s = this.cv,
+        hx = this.pos.x - s.nx * 0.36,
+        hz = this.pos.z - s.nz * 0.36;
+      G.stage.fx.splinters(hx, this.pos.y + (s.low ? 0.8 : 1.3), hz, 12);
+      sound.play('wood', { x: hx, y: this.pos.y + 1, z: hz, v: 1 });
+      G.cam.shake(0.25);
+      bus.emit('stopped');
+      return false;
+    }
+    if (o.kind === 'shot' && this.cv) dmg *= 0.6;
     if (this.fin) return false;
     const d = dmg * diff().taken;
     this.hp -= d;
+    this.knitT = 6;
     G.stats.damage += d;
     this.noRegen = 0.5;
     this.lastHurt = G.time;
@@ -1593,7 +1846,29 @@ export class Player {
     bus.emit('died');
   }
   private blockT = 0;
+  /** Awakening: seconds until the Root in him starts closing what is open, and what it costs to have it done */
+  knitT = 0;
+  private knitCry = 0;
+  private knit(dt: number) {
+    if (!this.alive || G.mode !== 'play' || !G.inv.s.up.includes('awake')) return;
+    this.knitT -= dt;
+    if (this.knitT > 0 || this.hp >= 60) return;
+    if (this.bleeding) this.bleeding = false;
+    this.hp = Math.min(60, this.hp + 2.4 * dt);
+    this.knitCry -= dt;
+    if (this.knitCry < 0) {
+      // every one of them near by can hear it being done
+      this.knitCry = 2.6;
+      sound.play('heart', { v: 0.45, wet: 0 });
+      sound.play('hollow', { v: 0.12, r: 0.5, wet: 0.7 });
+      G.pursuit.noise(this.pos.x, this.pos.z, 11, 'voice');
+      const h = this.ch.bonePos('hips', new T.Vector3());
+      G.stage.fx.embers(h.x, h.y + 0.2, h.z, 0.25, 2);
+    }
+  }
   private wounds(dt: number) {
+    this.knit(dt);
+    mudU.mudK.value = this.act === 'use' ? mudU.mudK.value : damp(mudU.mudK.value, this.mud > 0 ? 0.35 + 0.65 * this.mud : 0, 3, dt);
     if (this.bleeding && this.alive && G.mode === 'play') {
       if (this.hp > 18) this.hp -= dt * 0.55 * diff().taken;
     }
@@ -1686,6 +1961,13 @@ export class Player {
       if (an.phase < 0) an.phase += 1000;
       if (s < 0.3) an.phase += dt * 0.0;
       const idle = mix[0][1] > 0.98;
+      if (this.lying && !eyes) {
+        an.set('both', 'mud_lie', { fade: 5 });
+        lyaw = 0;
+      } else if (this.cv && idle && !this.aiming && !this.guard && !eyes && !this.over && this.recoil <= 0) {
+        an.set('both', this.cv.low ? 'cv_low' : 'cv_tall', { fade: 9 });
+        lyaw = 0;
+      } else {
       if (idle) an.set('lo', this.crouching ? 'crouch' : 'idle', { fade: 9 });
       else an.gait('lo', mix);
       if (this.over !== 'reload' && this.over !== 'heal' && this.recoil <= 0) {
@@ -1705,6 +1987,7 @@ export class Player {
         } else if (w.id === 'shotgun' && s < 4.2) an.set('hi', 'long_idle', { fade: 9 });
         else if (idle) an.set('hi', this.crouching ? 'crouch' : 'idle', { fade: 9 });
         else an.gait('hi', mix);
+      }
       }
     }
     this.legYaw = damp(this.legYaw, lyaw, 10, dt);

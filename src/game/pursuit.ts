@@ -55,7 +55,7 @@ export class Pursuit {
       this.lz = p.pos.z;
       const s = G.world.surf(p.pos.x, p.pos.z, p.pos.y);
       const print = s === 'mud' || s === 'soil';
-      this.tracks.push({ x: p.pos.x, z: p.pos.z, t, k: 1, blood: p.bleeding, scent: true, print, id: this.id++ });
+      this.tracks.push({ x: p.pos.x, z: p.pos.z, t, k: 1, blood: p.bleeding, scent: p.mud < 0.35, print, id: this.id++ });
       if (print)
         G.stage.fx.decals.put(
           p.pos.x + (this.id % 2 ? 0.1 : -0.1) * Math.cos(p.yaw),
@@ -93,6 +93,7 @@ export class Pursuit {
     for (const q of this.tracks) {
       if (q.id <= after) continue;
       if (mode === 'eyes' && !q.print && !q.blood) continue;
+      if (mode === 'scent' && !q.scent && !q.blood) continue;
       if (dist2(x, z, q.x, q.z) > r) continue;
       if (!best || q.id > best.id) best = q;
     }
@@ -138,11 +139,15 @@ export class Pursuit {
     if (cr) v *= 0.6;
     const c = this.cover(p.pos.x, p.pos.z);
     if (c) v *= cr ? 0.18 : 0.75;
+    if (p.cv && !p.aiming) v *= p.cv.low ? 0.4 : 0.5;
+    if (p.mud > 0) v *= 1 - 0.5 * p.mud;
+    if (p.lying) v *= 0.12;
     v *= p.speed > 4 ? 1.25 : p.speed < 0.3 ? 0.8 : 1;
     this.exposure = clamp(v);
     return this.exposure;
   }
   cover(x: number, z: number) {
+    if (G.ch && G.ch.n !== 1) return G.world.cover.some((c: any) => dist2(x, z, c.x, c.z) < c.r);
     return (
       (z < 25 && z > -17 && Math.abs(x) < 42 && G.world.H(x, z) > -0.35 && G.world.isClear(x, z, 0.3) && Math.abs(x) > 2) ||
       (z < 6 && z > -2 && G.world.H(x, z) < -0.5)

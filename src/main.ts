@@ -19,7 +19,7 @@ import { Inventory } from './game/inventory';
 import { Pursuit } from './game/pursuit';
 import { Interacts } from './game/interact';
 import { CineRunner } from './game/cinematic';
-import { chapterThree, chapterTwo, load, makeChapters, newGame, toOne } from './game/chapters';
+import { chapterFour, chapterThree, chapterTwo, load, makeChapters, newGame, toOne } from './game/chapters';
 import { Ui } from './ui/ui';
 import { Icons } from './ui/icons';
 import { titleSet, titleTick } from './game/scenes';
@@ -191,7 +191,7 @@ export function step(dt: number) {
     s = dt * G.slow;
   }
   if (run) {
-    G.player.ch.g.visible = true;
+    G.player.ch.g.visible = !G.cine.out.includes(G.player.ch.g);
     if (G.mode === 'cine') G.cine.update(s);
     if (G.mode === 'play') {
       G.pursuit.visibility();
@@ -236,8 +236,16 @@ function cull(c: T.PerspectiveCamera) {
     const d = sp.center.distanceTo(c.position);
     return d < 60 && (d < 4 || fr.intersectsSphere(sp));
   };
-  for (const e of G.enemies) e.ch.g.visible = f((e.pos as any) && e.ch.g, 1.6);
-  for (const n of G.npcs) if (!n.hidden) n.ch.g.visible = f(n.ch.g, 1.5);
+  const far = (ch: Character) => {
+    const d = ch.g.position.distanceTo(c.position) * (c.fov / 60);
+    ch.detail(d < 3.4 ? 0 : d < 9.5 ? 1 : 2);
+  };
+  for (const e of G.enemies) {
+    e.ch.g.visible = f((e.pos as any) && e.ch.g, 1.6);
+    far(e.ch);
+  }
+  for (const n of G.npcs) far(n.ch);
+  for (const n of G.npcs) if (!n.hidden) n.ch.g.visible = !G.cine.out.includes(n.ch.g) && f(n.ch.g, 1.5);
 }
 export function draw(dt: number) {
   const S = G.stage,
@@ -284,7 +292,7 @@ if (/[?&]debug/.test(location.search)) {
   G.debug = true;
   setTimeout(() => (G.ui.el.dbg.style.display = 'block'), 500);
 }
-(window as any).game = { chapterThree, chapterTwo, load, newGame, standOn, Widow, loadWidow, loadCastThree, Character, Npc, G, step, draw, settings, sound, T };
+(window as any).game = { chapterFour, chapterThree, chapterTwo, load, newGame, standOn, Widow, loadWidow, loadCastThree, Character, Npc, G, step, draw, settings, sound, T };
 start().catch((e) => {
   console.error(e);
   msg.textContent =

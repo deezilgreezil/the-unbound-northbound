@@ -100,6 +100,54 @@ export const DOCS: Record<string, { t: string; by: string; b: string; ch?: numbe
     by: 'In Gideon Crowe\u2019s coat, under a serpent seal',
     b: 'PROVIDENCE, at Corinth. Receiving only.\nPROVIDENCE, at Grand Junction. Women. Observation.\nPROVIDENCE, at Jackson, Tenn. Closed; see notes.\nPROVIDENCE, at Nashville. Children under twelve.\n\nThere are eleven of them. They are all called Providence.\n\nHalfway down, two lines have been marked with a pencil:\n\nFREEMAN, SARAH, 29. Held Grand Junction. Uncooperative. Retain.\nFREEMAN, SAMUEL, 9. By rail, northbound, for Nashville. Dr. Whitmore to meet him in person.',
   },
+  freight: {
+    ch: 4,
+    t: 'Bills of the Memphis & Eastern Forwarding Co.',
+    by: 'Pinned in Ruth Bell\u2019s cellar, the oldest gone brown',
+    b: 'Forty-one bills of lading, eleven years of them.\n\nThey say FARM IMPLEMENTS. They say SEED, KEEP DRY. The weights are wrong. She has worked each one out in pencil down the margin: a crate of plow points does not weigh what two grown women weigh.\n\nBeside the forty-first she has written:\n\nIt is not one company. It is one man at a desk in every company.',
+  },
+  certificate: {
+    ch: 4,
+    t: 'Two certificates of death',
+    by: 'On Ruth Bell\u2019s table, one folded inside the other',
+    b: 'ELI TANNER, free man of color, teamster, about 30. Fever, September 2nd.\nJOSEPH TANNER, his brother, same trade, about 27. Fever, September 2nd.\n\nBoth attended by a visiting physician. Both buried at the county\u2019s charge, in closed boxes, on account of the contagion.\n\nOn the back, in Ruth Bell\u2019s hand:\n\nThey drove oxen past this church every market day and never once had a cough. I had the boxes up in October. River stones, wrapped in sacking so they would not knock.',
+  },
+  churchroll: {
+    ch: 4,
+    t: 'A church roll',
+    by: 'From the big white church in town',
+    b: 'Copied out by candle, by somebody who cleans there.\n\nThe names of the vestry, the treasurer, the man who takes up the collection for the sick. Next to nine of the fourteen there is a small mark, very neat: a ring, with five lines inside it.\n\nAt the foot:\n\nThey pray over it first. I have stood in the back with the broom and heard them.',
+  },
+  county: {
+    ch: 4,
+    t: 'Letters from the county',
+    by: 'In a tin box in Ruth Bell\u2019s cellar',
+    b: 'Eleven letters. She wrote to the sheriff, the judge, the clerk of the court, the board of health and a newspaper.\n\nThe sheriff regrets. The judge regrets. The clerk has no record. The board has every confidence in the physician.\n\nThe newspaper sent hers back unopened, with a printed card inside the wrapper. It was from the Memphis & Eastern Forwarding Co. It asked if she had anything to ship.',
+  },
+  names: {
+    ch: 4,
+    t: 'The boards in the yard',
+    by: 'Under the big oak',
+    b: 'BETTY AND HER BABY. 1849\nA MAN. HE SAID HE LIKED PEARS. 1851\nTOBIAS, WALKED FROM ALABAMA. 1852\nSISTER GRACE. 1855\nELI TANNER. EMPTY\nJOSEPH TANNER. EMPTY\n\nThere is one new board with nothing cut into it yet. It has been sanded very smooth.',
+  },
+  gathering: {
+    ch: 4,
+    t: 'Sarah\u2019s letters',
+    by: 'Tied with blue thread. Carried north by hand, from April to October',
+    b: 'APRIL. Mrs. Bell, I am told you are keeping a count. I do the sewing in a house where men talk as if a needle had no ears. I will send you what I hear.\n\nJUNE. Four more from our side of the river. I have the names of the wagons.\n\nAUGUST. The Colonel keeps the true book behind his shelves. If I can get it to you, will there be anybody to print it?\n\nSEPTEMBER. My husband does not know that I write to you. He would carry it for me, and then he would be the one they took. When we are across I will tell him all of it, and he can be as angry as he likes.\n\nOCTOBER. Soon. All three of us. I will bring it in my apron.',
+  },
+  forisaiah: {
+    ch: 4,
+    t: 'A letter for Isaiah',
+    by: 'Folded small inside the last of Sarah\u2019s letters',
+    b: 'If anything happens to me, don\u2019t let what they do turn you into what they are.\n\nSamuel needs his father.\n\nNot another man consumed by hatred.',
+  },
+  slate: {
+    ch: 4,
+    t: 'June\u2019s letters',
+    by: 'Scratched in the dirt by the well with a stick',
+    b: 'JUNE\nJUNE\nJUNF\nJUNE\n\nAnd then, in a line of its own, because she asked how you spell it:\n\nSAMUEL',
+  },
 };
 export const HISTORY: Record<string, { t: string; b: string }> = {
   about: {
@@ -165,6 +213,22 @@ export const HISTORY: Record<string, { t: string; b: string }> = {
   medicine: {
     t: 'Medicine without consent',
     b: 'Doctors in the slave South experimented on enslaved people, who had no right to refuse. In Alabama in the 1840s J. Marion Sims operated again and again, without anesthesia, on enslaved women. The names of three are known: Anarcha, Betsey and Lucy. Enslaved women were also nurses and midwives, and much of the care people actually received came from them. The Root is invented. The rest of this is not.',
+  },
+  still: {
+    t: 'People who kept the count',
+    b: 'Ruth Bell is invented. What she does in her cellar has a real pattern. In Philadelphia William Still, a free Black man, wrote down the stories of hundreds of people who came through his office, partly so that families could find each other afterward. One man he interviewed turned out to be his own brother. He hid the records and published them in 1872. In New York David Ruggles and the Committee of Vigilance did the same kind of work from 1835, and also exposed kidnappers.',
+  },
+  freeblack: {
+    t: 'Free, in Tennessee',
+    b: 'Free Black people lived in every slave state, under laws that got tighter every few years. Tennessee barred free Black newcomers from settling there in 1831, and in 1834 a new constitution took the vote away from free Black men who had held it. A free person had to carry papers and could be challenged by anybody. To shelter someone who had run was a crime. A meeting house and a safe house run openly by a Black woman, as in this chapter, is the game\u2019s invention. The risk is not.',
+  },
+  graves: {
+    t: 'Empty graves',
+    b: 'Medical schools in the nineteenth century needed bodies, and took them most often from Black burial grounds, where families had the least power to stop it. In 1852 the Medical College of Georgia bought an enslaved man, Grandison Harris, to dig them up. The bones were found under the building in 1989. Around Black cemeteries people kept watch at night over the newly buried. The brothers in this chapter, and what was done to them, are invented.',
+  },
+  naming: {
+    t: 'Names on the boards',
+    b: 'Most enslaved people were buried without a cut stone. Families marked graves with wooden boards, field stones, shells, cups, a planted cedar. Wood does not last, so many of these grounds are lost, and people are still finding and recording them.',
   },
   reading: {
     t: 'Reading in secret',

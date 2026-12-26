@@ -100,6 +100,7 @@ export class World {
     this.lanterns = [];
     this.movers = [];
     this.cover = [];
+    this.wallows = [];
     this.halos = [];
     this.far = [];
     useLand(l);
@@ -121,7 +122,34 @@ export class World {
   floorAt(x: number, z: number, y = 99) {
     return this.col.floor(x, z, Math.min(y, this.H(x, z) + (landNow().id === 'ashcroft' ? 1.2 : 5.5))).h;
   }
+  /** places trodden or standing wet: a man can lie down in them */
+  wallows: { x: number; z: number; r: number }[] = [];
+  wallow(x: number, z: number, r = 1.7) {
+    this.wallows.push({ x, z, r });
+    this.keep(x, z, r * 0.8, r * 0.8);
+    for (const [k, c, o, up] of [
+      [1.12, 0x2a1c12, 0.95, 0.022],
+      [0.62, 0x17100b, 0.2, 0.034],
+    ]) {
+      const g = new T.CircleGeometry(r * k, 26, 0, Math.PI * 2);
+      g.rotateX(-Math.PI / 2);
+      const P = g.attributes.position as T.BufferAttribute;
+      for (let i = 0; i < P.count; i++) {
+        let a = P.getX(i),
+          b = P.getZ(i);
+        const f = i ? 1 + 0.16 * Math.sin(Math.atan2(b, a) * 3 + x) + 0.1 * Math.sin(Math.atan2(b, a) * 5 + z) : 1;
+        (a *= f), (b *= f * 0.86);
+        P.setXYZ(i, a, this.H(x + a, z + b) - this.H(x, z) + up, b);
+      }
+      g.computeVertexNormals();
+      const m = new T.Mesh(g, inkify(new T.MeshStandardMaterial({ color: c, roughness: o, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'prop'));
+      m.position.set(x, this.H(x, z), z);
+      m.receiveShadow = true;
+      this.group.add(m);
+    }
+  }
   surf(x: number, z: number, y: number): string {
+    for (const q of this.wallows) if (Math.hypot(x - q.x, z - q.z) < q.r) return 'mud';
     const f = this.col.floor(x, z, y + 0.1);
     return f.surf || surfaceAt(x, z, f.h);
   }

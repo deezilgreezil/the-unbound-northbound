@@ -4,6 +4,7 @@ import { ITEMS } from './items';
 import { bus } from '../core/events';
 import { sound } from '../audio/audio';
 import { wrap, yawOf } from '../core/math';
+import { mudHere, smear } from '../actors/cover';
 export interface Use {
   id: string;
   x: number;
@@ -120,6 +121,46 @@ export class Interacts {
     this.loot.splice(this.loot.indexOf(l), 1);
     bus.emit('loot', l);
   }
+  /** any wet ground will do, when there is somebody to hide from */
+  private mud: Use = {
+    id: 'mud',
+    x: 0,
+    y: 0,
+    z: 0,
+    r: 9,
+    label: () => (G.player.mud > 0.1 ? 'Hide in the mud again' : 'Hide in the mud'),
+    act: () =>
+      smear(
+        () => (
+          (G.player.mud = 1),
+          G.ch.once('hint_mud2', () =>
+            bus.emit(
+              'tip',
+              'Stay low and still in the mud and they can walk right past you. It stays on you for a while after, and dogs lose your scent. Water washes it off.',
+            ),
+          )
+        ),
+      ),
+  };
+  private mudT = 0;
+  private mudOk = false;
+  private muddy(dt: number) {
+    this.mudT -= dt;
+    if (this.mudT > 0) return this.mudOk;
+    this.mudT = 0.2;
+    const p = G.player,
+      near = G.enemies.some((e) => e.alive && !e.hiddenFoe && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 30);
+    return (this.mudOk =
+      p.act === 'none' &&
+      !p.lying &&
+      !p.disarm &&
+      p.mud < 0.5 &&
+      !p.cv &&
+      G.pursuit.level < 6 &&
+      (near || p.crouching) &&
+      !G.boss?.active &&
+      mudHere(p.pos.x, p.pos.z, p.pos.y));
+  }
   update(dt: number) {
     this.spin += dt;
     (this.glint.material as any).uniforms.t.value = this.spin;
@@ -150,6 +191,12 @@ export class Interacts {
           best = u;
         }
       }
+    if (!best && G.mode === 'play' && p.alive && this.muddy(dt)) {
+      best = this.mud;
+      best.x = p.pos.x + Math.sin(p.yaw) * 0.5;
+      best.y = p.pos.y;
+      best.z = p.pos.z + Math.cos(p.yaw) * 0.5;
+    }
     if (best !== this.cur) {
       this.cur = best;
       this.holdT = 0;

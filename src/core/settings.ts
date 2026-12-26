@@ -9,6 +9,8 @@ export interface Settings {
   touchSens: number;
   invertY: boolean;
   aimAssist: number;
+  /** find the nearest of them, turn to him and hold there while he shoots or swings */
+  autoAim: boolean;
   shake: number;
   subtitles: boolean;
   textSize: number;
@@ -69,6 +71,7 @@ const def = (): Settings => ({
   touchSens: 1,
   invertY: false,
   aimAssist: isTouch ? 0.7 : 0.25,
+  autoAim: isTouch,
   shake: 1,
   subtitles: true,
   textSize: 1,

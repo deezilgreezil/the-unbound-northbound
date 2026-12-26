@@ -84,7 +84,7 @@ function hullMat(skin: boolean) {
   const k = String(skin);
   let m = hulls.get(k) as T.MeshBasicMaterial | undefined;
   if (!m) {
-    m = new T.MeshBasicMaterial({ color: 0x07060a, side: T.BackSide });
+    m = new T.MeshBasicMaterial({ color: 0x07060a, side: T.BackSide, shadowSide: T.BackSide });
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, hullU, { inkNear: inkU.inkNear });
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float inkNear; varying vec3 vHv;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(inkNear>0.&&length(vHv)<inkNear) discard;');

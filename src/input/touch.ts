@@ -19,6 +19,8 @@ const ICON: Record<string, string> = {
   aim: '<circle cx="20" cy="20" r="9"/><path d="M20 6v8M20 26v8M6 20h8M26 20h8"/>',
   dodge: '<path d="M8 27c1-10 8-14 19-13M22 8l7 6-6 7"/>',
   crouch: '<path d="M11 13l9 8 9-8M11 21l9 8 9-8"/>',
+  cover: '<path d="M8 9v23M8 14h6M8 22h6M8 30h6"/><circle cx="22" cy="13" r="3.4"/><path d="M20 18l-2 8 5 3 1 6M19 21l8 3"/>',
+  leave: '<path d="M8 9v23M14 20h17M25 13l7 7-7 7"/>',
   stand: '<path d="M11 21l9-8 9 8M11 29l9-8 9 8"/>',
   reload: '<path d="M30 20a10 10 0 1 1-3-7M28 7v7h-7"/>',
   heal: '<path d="M17 10h6v7h7v6h-7v7h-6v-7h-7v-6h7z"/>',
@@ -55,7 +57,7 @@ interface B {
   look?: boolean;
 }
 /** a label that opens with one of these names what the button does; anything else is something to look at */
-const VERB = /^(Take|Read|Work|Forge|Use|Drive|Try|Close|Open|Knock|Ring|Drink|Unlock|Fit|Turn|Push|Pull|Cut|Throw|Break|Light|Give|Shape|Speak|Talk|Go|Look|Strike|Pick|Free|Climb|Wash|Call|Rest|Wait|Kneel|Help|Lift|Hang|Leave|Follow|Set|Hide|Listen|Examine|Untie|Carry|Search|Eat|Feed|Spring|Lay|Lie|Sit|Tell|Ask|Bury)$/;
+const VERB = /^(Take|Read|Work|Forge|Use|Drive|Try|Close|Open|Knock|Ring|Drink|Unlock|Fit|Turn|Push|Pull|Cut|Throw|Break|Light|Give|Shape|Speak|Talk|Go|Look|Strike|Pick|Free|Climb|Wash|Call|Rest|Wait|Kneel|Help|Lift|Hang|Leave|Follow|Set|Hide|Listen|Examine|Untie|Carry|Search|Eat|Feed|Spring|Lay|Lie|Sit|Tell|Ask|Bury|Board|Nail|Stand|Pour|Mend|Split|Unfold|Have|Get)$/;
 export class TouchLayer {
   root: HTMLElement;
   stick: HTMLElement;

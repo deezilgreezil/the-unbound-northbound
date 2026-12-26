@@ -19,6 +19,15 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 | Chapter 3, save and load at eleven points, both halves of the fight included | all correct |
 | Chapter 2 ending, continue to Chapter 3 | gear and choice carried over |
 | Chapter 3 triangles drawn, medium quality | 290,000 to 655,000 |
+| Chapter 4, start to ending, telling Ruth (finished build, Survival) | reached the ending, no deaths; other runs died once in the siege |
+| Chapter 4, start to ending, keeping it from her, four other jobs (finished build, Story) | reached the ending, no deaths |
+| The Yoke, Harrowing | beaten after one death |
+| Chapter 4, save and load at every stage | all correct |
+| Chapter 3 gear and choices into Chapter 4 | carried over |
+| Triangles drawn, a full room in the siege | 770,000 on High, was 1,130,000 before outlines and shadows were lightened |
+| Cover: low, tall, leaning out, a ball stopped, leaving | works; places to take it found in all four chapters |
+| Mud: put on, lie still, a man standing within four paces who is not told | he does not notice; tried in Chapters 2 and 4, offered in 1 and 3 |
+| Auto aim on touch: Fire tapped without looking | one Hollow at 8 and at 14 paces and three at once all put down; 13 of 17 pistol shots hit |
 | Chapter 1 ending, continue to Chapter 2, die, get up, quit, continue | all correct |
 | Going back and forth between chapters | memory stays level |
 | New game to ending in first person | reached the ending, one death, at the Warden |
@@ -35,7 +44,7 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 
 ## Not tested yet
 
-- Chapters 2 and 3 have not been played by hand, and nothing has been measured on a real phone or a real graphics card.
+- Chapters 2, 3 and 4 have not been played by hand, and nothing has been measured on a real phone or a real graphics card.
 - **No frame rate is claimed.** The container draws in software, so its speed says nothing about a phone. The game lowers its own resolution to protect frame rate, and F3 shows the real number.
 - A physical gamepad.
 

@@ -512,7 +512,7 @@ export const face = (n: { ch: any; yaw: number }, s: number, f: number, d = 1, t
     ex = Math.sin(n.yaw),
     ez = Math.cos(n.yaw);
   const m = (k: number, ff: number) => [h.x + ex * k + ez * 0.32 * s, h.y + 0.02, h.z + ez * k - ex * 0.32 * s, h.x, h.y + 0.03, h.z, ff];
-  G.cine.shot(m(d, f), m(d - 0.1, f - 4), t);
+  G.cine.shot(m(d, f), m(d - 0.1, f - 4), t, true, n);
 };
 /** behind the house, with the ledger under his arm */
 export function* meetMoses(ch: Chapter): Scene {

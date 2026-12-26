@@ -1,6 +1,6 @@
 # Development checklist
 
-Chapters 1 to 3. Ticked means built and tested by script; see TESTING.md for what that does and does not prove.
+Chapters 1 to 4. Ticked means built and tested by script; see TESTING.md for what that does and does not prove.
 
 - [x] **1 Foundation:** renderer, input, camera with shoulder swap and obstruction, walk, sprint, crouch, vault, dodge
 - [x] **2 Combat:** bare hands (guard, slip, punch, elbow, knee, throw, choke), hammer, knife, hatchet, revolver, shotgun; hit locations, stagger, finishers, grapples, weak points, wear, reload, vibration
@@ -10,6 +10,8 @@ Chapters 1 to 3. Ticked means built and tested by script; see TESTING.md for wha
 - [x] **6 Boss and ending:** the Warden in three phases and a finish under the press; ending varies with your choice
 - [x] **Chapter 2:** wet wood, plank walk, settlement, boat shed, ferry landing, crossing, the Bayou Widow, far bank; the choice about the voice; hand-over from Chapter 1
 - [x] **Chapter 3:** foraging, star, landmark and water roads, lodge, following Caleb and the choice about him, traps, pens, Gideon Crowe as man and Huntsman, the last hill; hand-over from Chapter 2
+- [x] **Chapter 4:** the lane, a day of rest, the cellar, getting ready, the siege, the Yoke, the wound and the Awakening, the ford; hand-over from Chapter 3
+- [x] **Everywhere:** cover, hiding in mud, auto aim
 - [ ] **7 Polish:** play on real phones and desktops, tune by hand, measure frame rate, recorded voices
 - [ ] **8 Deployment:** private playable page is up; a public host is the owner's decision
 

@@ -2,6 +2,7 @@ import { G } from '../game/ctx';
 import { PATHS, CREEK, DITCH } from '../world/terrain';
 import { BAYOU_PATHS } from '../world/bayou';
 import { BRANCH, PINEY_PATHS } from '../world/piney';
+import { BRANCH4, CELLAR, CHAPEL_PATHS, HOUSE, SHED, WELL, YARD } from '../world/chapel';
 import { Rng } from '../core/math';
 import { settings } from '../core/settings';
 const ONE = [
@@ -19,11 +20,17 @@ const THREE = [
   { n: 'The sunken roads and the lodge', z0: 70, z1: -48 },
   { n: 'Crowe\u2019s ground', z0: -30, z1: -166 },
 ];
-const sheets = () => (G.ch.n === 3 ? THREE : G.ch.n === 2 ? TWO : ONE);
-export const sheetNames = () => (G.ch.n === 3 ? ['The hungry road', 'The sunken roads', 'Crowe\u2019s ground'] : G.ch.n === 2 ? ['The wet wood', 'The settlement', 'The channel'] : ['The plantation', 'Cotton and wood', 'Barn and water']);
+const FOUR = [
+  { n: 'The corn lane', z0: 90, z1: 14 },
+  { n: 'Ruth Bell\u2019s meeting house', z0: 34, z1: -36 },
+  { n: 'The creek', z0: -22, z1: -64 },
+];
+const sheets = () => (G.ch.n === 4 ? FOUR : G.ch.n === 3 ? THREE : G.ch.n === 2 ? TWO : ONE);
+export const sheetNames = () => (G.ch.n === 4 ? ['The lane', 'The church', 'The creek'] : G.ch.n === 3 ? ['The hungry road', 'The sunken roads', 'Crowe\u2019s ground'] : G.ch.n === 2 ? ['The wet wood', 'The settlement', 'The channel'] : ['The plantation', 'Cotton and wood', 'Barn and water']);
 /** Isaiah's own map: drawn from memory and corrected as he finds things. It never shows a dot unless simplified navigation is on. */
 export function sheetNow() {
   const z = G.player.pos.z;
+  if (G.ch.n === 4) return z > 27 ? 0 : z > -30 ? 1 : 2;
   if (G.ch.n === 3) return z > 62 ? 0 : z > -42 ? 1 : 2;
   if (G.ch.n === 2) return z > 28 ? 0 : z > -52 ? 1 : 2;
   return z > 28 ? 0 : z > -108 ? 1 : 2;
@@ -208,6 +215,38 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
       text('the far bank', 2, -134);
     }
   };
+  const chapel = () => {
+    const F = G.ch.flags;
+    for (const id in CHAPEL_PATHS) line(CHAPEL_PATHS[id], id === 'lane' ? 2.2 : 1.4, [6, 5], 0.7);
+    line(BRANCH4, 1.6);
+    line(BRANCH4.map(([x, z]) => [x, z - 2.4]), 1, [], 0.6);
+    for (let i = 0; i < 22; i++)
+      line(
+        [
+          [-40 + i * 3.7, 78],
+          [-40 + i * 3.7, 28],
+        ],
+        0.5,
+        [1, 4],
+        Math.abs(-40 + i * 3.7) < 4 ? 0 : 0.4,
+      );
+    text('corn, cut', -22, 54, 0.9, true);
+    box(0, 0, 4.4, 7);
+    text('meeting house', 0, -10);
+    box(SHED.x, SHED.z, 3, 2.7);
+    text('forge', SHED.x, SHED.z + 6);
+    box(HOUSE.x, HOUSE.z, 2.6, 3);
+    text('Ruth', HOUSE.x, HOUSE.z - 6);
+    text('well', WELL.x, WELL.z + 3, 0.7, true);
+    text('the boards', YARD.x, YARD.z - 7, 0.8, true);
+    text('garden', 21, 1, 0.7, true);
+    if (F.lk_bills || G.ch.idx() >= G.ch.idx('ledgers' as any)) {
+      box(CELLAR.x, CELLAR.z, CELLAR.hx, CELLAR.hz);
+      text('under the bank', CELLAR.x, CELLAR.z + 7);
+    }
+    if (G.ch.idx() >= G.ch.idx('ready' as any)) text('the ford', -33, -40);
+    for (let i = 0; i < 40; i++) tree(r.sign() * r.range(4, 46), r.range(-70, -56));
+  };
   g.save();
   g.beginPath();
   g.rect(0, 0, W, H);
@@ -215,7 +254,8 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   const F = G.ch.flags,
     R = G.world.ref,
     st = G.ch.idx();
-  if (G.ch.n === 3) pines();
+  if (G.ch.n === 4) chapel();
+  else if (G.ch.n === 3) pines();
   else if (G.ch.n === 2) bayou();
   else {
   for (const id in PATHS)
@@ -366,7 +406,21 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
 export function nearText() {
   const p = G.player.pos,
     R = G.world.ref;
-  const L: [string, number, number][] = G.ch.n === 3 ? [
+  const L: [string, number, number][] = G.ch.n === 4 ? [
+    ['the start of the lane', 4, 78],
+    ['the cut corn', -2, 50],
+    ['the gateposts', 0, 23],
+    ['the front of the church', 0, 10],
+    ['the meeting house', 0, 0],
+    ['the forge', -17, 6],
+    ['the well', 8, 12],
+    ['Ruth\u2019s house', 17, -11],
+    ['the garden', 20, 2],
+    ['the boards under the oak', -17, -17],
+    ['the cellar', -1, -38],
+    ['the creek path', 6, -45],
+    ['the ford', -33, -45],
+  ] : G.ch.n === 3 ? [
     ['where we lay up', 0, 112],
     ['the persimmon', -17, 97],
     ['somebody\u2019s snares', 19, 92],

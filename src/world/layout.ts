@@ -141,7 +141,7 @@ function smithy(w: World) {
   w.torch(X + 3.3, y + 1.9, Z - 5.3, { post: true, power: 14 });
   w.keep(-12, 106, 2.5, 2);
 }
-function cabin(
+export function cabin(
   w: World,
   id: string,
   X: number,

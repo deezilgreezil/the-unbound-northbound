@@ -39,6 +39,7 @@ export const TIERS = {
 export const HOURS = {
   night: { moon: 0xa8c4ff, moonI: 4.2, sky: 0x7d9fdc, ground: 0x343a52, hemi: 5.0, top: 0x0f2350, cloud: [0.2, 0.36, 0.78], halo: [0.36, 0.5, 0.8], disc: 2.6, exp: 1.95, sh: [0.33, 0.42, 0.82] },
   day: { moon: 0xffe2b0, moonI: 9.5, sky: 0xa9c4dc, ground: 0x8a6f4c, hemi: 15, top: 0x2f6fa8, cloud: [0.95, 0.93, 0.86], halo: [0.75, 0.62, 0.4], disc: 5, exp: 2.1, sh: [0.44, 0.42, 0.62] },
+  gold: { moon: 0xffd79a, moonI: 6.0, sky: 0xa9bcd0, ground: 0x8a6f4c, hemi: 11, top: 0x3d74a4, cloud: [0.98, 0.88, 0.74], halo: [0.85, 0.6, 0.32], disc: 4, exp: 2.0, sh: [0.44, 0.4, 0.6] },
   dusk: { moon: 0xff9a5a, moonI: 6.2, sky: 0xb08aa0, ground: 0x5a3f38, hemi: 6.0, top: 0x2c2a58, cloud: [1.0, 0.46, 0.3], halo: [1.0, 0.42, 0.16], disc: 4, exp: 1.65, sh: [0.4, 0.3, 0.58] },
   morning: { moon: 0xffd9a8, moonI: 6.6, sky: 0x9fb4c4, ground: 0x6b6252, hemi: 7.4, top: 0x6f93ad, cloud: [0.86, 0.8, 0.74], halo: [0.9, 0.7, 0.45], disc: 3, exp: 1.95, sh: [0.4, 0.42, 0.6] },
 } as const;

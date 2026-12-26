@@ -665,16 +665,17 @@ export function* hilltop(ch: Chapter3): Scene {
   G.stage.setHour('dusk');
   G.stage.lift = 3.1;
   stand(x - 0.4, z - 1.0, Math.PI);
-  put(m, x + 1.0, z - 0.7, Math.PI);
-  put(c.caleb, x - 2.3, z + 0.9, Math.PI * 0.95);
-  put(c.lettie, x - 1.6, z + 0.6, Math.PI, 'stand_k');
-  put(c.hester, x + 2.5, z + 1.1, Math.PI * 1.05);
-  put(c.ruby, x + 3.4, z + 1.9, Math.PI);
-  put(c.gabriel, x - 3.5, z + 2.0, Math.PI);
-  put(c.ned, x - 4.3, z + 2.7, Math.PI);
-  put(d, x + 0.8, z + 2.2, Math.PI);
-  put(a, x + 1.7, z + 2.6, Math.PI);
-  put(e, x + 0.1, z + 3.0, Math.PI);
+  // families stand together, and look at each other as much as at the hill
+  put(m, x + 1.3, z - 0.5, Math.PI * 0.94);
+  put(c.caleb, x - 2.4, z + 0.5, Math.PI * 0.82);
+  put(c.lettie, x - 1.95, z + 0.05, Math.PI * 1.12, 'stand_k');
+  put(c.hester, x + 2.7, z + 0.6, Math.PI * 1.2, 'talk');
+  put(c.ruby, x + 3.15, z + 0.0, Math.PI * 0.9, 'crouch');
+  put(c.gabriel, x - 4.1, z + 1.9, Math.PI * 0.8);
+  put(c.ned, x - 3.6, z + 2.7, Math.PI * 1.1, 'sit');
+  put(d, x + 1.0, z + 2.3, Math.PI * 1.25);
+  put(a, x + 0.55, z + 1.75, Math.PI * 0.9, 'sit');
+  put(e, x + 4.4, z + 2.4, Math.PI * 1.08);
   bus.emit('card', { a: 'The last hill in Mississippi', b: 'Sunup' });
   S([x + 4.8, y + 0.8, z - 6.6, x - 0.2, y + 1.3, z + 0.6, 46], [x + 3.4, y + 1.3, z - 6.2, x - 0.2, y + 1.3, z + 0.6, 42], 9);
   fade(1, 2);
@@ -707,7 +708,7 @@ export function* hilltop(ch: Chapter3): Scene {
   yield speak(m, 'Moses', 'Ruth? She\u2019ll want you to sit down.', 2.6);
   yield 0.6;
   // the star, nearly gone, over all of them
-  S([x + 0.8, y + 1.5, z + 6.5, x - 0.1, y + 2.0, z - 3, 50], [x + 0.6, y + 1.8, z + 8.5, x - 0.1, y + 4.2, z - 6, 56], 9);
+  S([x - 5.6, y + 1.5, z - 2.6, x + 0.4, y + 1.35, z + 0.8, 46], [x - 6.4, y + 1.7, z - 2.2, x + 0.2, y + 2.6, z + 0.4, 52], 9);
   yield 2.4;
   yield mine('It\u2019s still there. You can hardly see it.', 2.8);
   yield speak(m, 'Moses', 'It\u2019s always there. That\u2019s the only good thing anybody ever told me about it.', 4.4);

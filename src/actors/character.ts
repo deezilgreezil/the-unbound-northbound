@@ -4,9 +4,38 @@ import { assets } from '../core/assets';
 import { DEMO } from '../core/demo';
 import { INK, addHull, inkify, smoothNormals } from '../render/ink';
 import { Animator, type ClipSet } from './animator';
-export const CAST = ['isaiah', 'jeremiah', 'sarah', 'samuel', 'moses', 'ashcroft', 'dinah', 'amos', 'esther', 'rusk', 'hollow_a', 'hollow_b', 'overseer', 'warden', 'hound', 'caleb', 'lettie', 'hester', 'ruby', 'gabriel', 'ned', 'crowe', 'huntsman'] as const;
+export const CAST = [
+  'isaiah',
+  'jeremiah',
+  'sarah',
+  'samuel',
+  'moses',
+  'ashcroft',
+  'dinah',
+  'amos',
+  'esther',
+  'rusk',
+  'hollow_a',
+  'hollow_b',
+  'overseer',
+  'warden',
+  'hound',
+  'caleb',
+  'lettie',
+  'hester',
+  'ruby',
+  'gabriel',
+  'ned',
+  'crowe',
+  'huntsman',
+  'ruth',
+  'june',
+] as const;
 /** people met only in Chapter Three, fetched when it starts */
 const THREE: string[] = ['caleb', 'lettie', 'hester', 'ruby', 'gabriel', 'ned', 'crowe', 'huntsman'];
+/** and those met first in Chapter Four, with the ones who walked there */
+const FOUR: string[] = ['ruth', 'june', 'caleb', 'lettie', 'hester', 'ruby', 'gabriel', 'ned'];
+const LATER = [...THREE, ...FOUR];
 /** the forge scene on its own needs only these */
 const FORGE: string[] = ['isaiah', 'jeremiah', 'overseer'];
 const only = new URLSearchParams(location.search).get('only');
@@ -19,9 +48,10 @@ export async function loadCast() {
   const [an, at] = await Promise.all([assets.loadGlb('chars/anims.glb'), assets.json('chars/attach.json')]);
   for (const a of an.animations) clips[a.name] = a;
   attach = at as any;
-  await fetchCast(CAST.filter((n) => (only ? only.includes(n) : !THREE.includes(n) && (!DEMO || FORGE.includes(n)))));
+  await fetchCast(CAST.filter((n) => (only ? only.includes(n) : !LATER.includes(n) && (!DEMO || FORGE.includes(n)))));
 }
 export const loadCastThree = () => fetchCast(THREE.filter((n) => !proto.has(n)));
+export const loadCastFour = () => fetchCast(FOUR.filter((n) => !proto.has(n)));
 /** let the graphics memory of people who are not in this chapter go; it comes back by itself if they do */
 export function restCast(keep: string[]) {
   for (const [n, p] of proto)
@@ -48,10 +78,35 @@ async function fetchCast(names: readonly string[]) {
         o.receiveShadow = true;
         o.frustumCulled = false;
       });
+      lighter(g.scene, await assets.loadBuf(`ink/${n}_l.bin`));
       proto.set(n, { scene: g.scene, mats });
       if (n === 'hound') for (const a of g.animations) houndClips[a.name] = a;
     }),
   );
+}
+/** the same people with a quarter of the triangles, for their outline, their shadow, and anybody a good way off */
+function lighter(scene: T.Object3D, b: ArrayBuffer) {
+  const h = new Uint32Array(b, 0, 1),
+    n = h[0],
+    H = new Uint32Array(b, 4, n * 2),
+    L: { v: number; at: number; n: number; used?: boolean }[] = [];
+  let at = 4 + n * 8;
+  for (let i = 0; i < n; i++) {
+    L.push({ v: H[i * 2], at, n: H[i * 2 + 1] });
+    at += H[i * 2 + 1] * 2;
+  }
+  scene.traverse((o: any) => {
+    if (!o.isSkinnedMesh) return;
+    const e = L.find((q) => !q.used && q.v === o.geometry.attributes.position.count);
+    if (!e) return;
+    e.used = true;
+    const g = new T.BufferGeometry();
+    for (const k in o.geometry.attributes) g.setAttribute(k, o.geometry.attributes[k]);
+    g.setIndex(new T.BufferAttribute(new Uint16Array(b, e.at, e.n), 1));
+    g.boundingSphere = o.geometry.boundingSphere;
+    g.boundingBox = o.geometry.boundingBox;
+    o.geometry.userData.light = g;
+  });
 }
 /** rim of moonlight and a wet sheen so figures separate from the dark */
 function tune(m: T.MeshStandardMaterial, kind: string) {
@@ -140,7 +195,8 @@ export class Character {
     this.body.scale.multiplyScalar(scale);
     this.g.add(this.body);
     this.shade = blob();
-    const w = name === 'hound' ? 1.1 : name === 'warden' || name === 'huntsman' ? 1.5 : name === 'lettie' ? 0.8 : 0.95;
+    const w =
+      name === 'hound' ? 1.1 : name === 'warden' || name === 'huntsman' ? 1.5 : name === 'lettie' || name === 'june' ? 0.8 : 0.95;
     this.shade.scale.set(w, 1, w);
     this.shade.position.y = 0.015;
     this.g.add(this.shade);
@@ -153,7 +209,14 @@ export class Character {
     if (INK) {
       const L: any[] = [];
       this.body.traverse((o: any) => o.isSkinnedMesh && o.material.name !== 'eye' && o.material !== p.mats.hair && L.push(o));
-      L.forEach(addHull);
+      for (const o of L) {
+        const h = addHull(o);
+        if (!h) continue;
+        this.lods.push({ o, h, full: o.geometry, light: o.geometry.userData.light || o.geometry });
+        // the outline throws the shadow, since it is the same shape and can be the lighter one
+        h.castShadow = true;
+        o.castShadow = false;
+      }
     }
     this.an = new Animator(this.body, name === 'hound' ? houndClips : clips, name !== 'hound');
     if (name === 'hound') this.an.useOffset = false;
@@ -162,6 +225,17 @@ export class Character {
     this.head = this.an.bones.head;
     this.mats = p.mats;
     scene.add(this.g);
+  }
+  private lods: { o: any; h: any; full: T.BufferGeometry; light: T.BufferGeometry }[] = [];
+  private lod = 0;
+  /** 0 close to, 1 across a room, 2 across a field */
+  detail(l: number) {
+    if (l === this.lod) return;
+    this.lod = l;
+    for (const q of this.lods) {
+      q.h.geometry = l ? q.light : q.full;
+      q.o.geometry = l > 1 ? q.light : q.full;
+    }
   }
   /** give this figure its own materials so it can glow or dissolve alone */
   ownMats() {

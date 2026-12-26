@@ -56,6 +56,13 @@ export class Assets {
     this.glb.set(url, g);
     return g;
   }
+  loadBuf(url: string): Promise<ArrayBuffer> {
+    return this.retry(url, async () => {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(String(r.status));
+      return r.arrayBuffer();
+    });
+  }
   async loadTex(url: string, srgb = false, repeat = true, flipY = true) {
     const k = url + flipY;
     if (this.tex.has(k)) return this.tex.get(k)!;

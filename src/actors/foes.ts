@@ -211,7 +211,8 @@ export class Hollow extends Enemy {
         const fast =
           (d > 3.4 && d < 13 && this.hp < this.maxHp * 0.72) ||
           (d > 5 && d < 11 && (this.pos.x * 7 + this.id.length) % 3 < 1.2) ||
-          this.risen;
+          this.risen ||
+          G.time < this.goad;
         if (d < 2.0 && this.cd <= 0 && this.seen && Math.abs(wrap(yawOf(dx, dz) - this.yaw)) < 0.6 && Tokens.take(this)) {
           if (rnd.next() < 0.45 && !p.grabber && !this.nograb && Tokens.room(0.6, this)) {
             this.begin('grab', 'h_grab');
@@ -245,6 +246,11 @@ export class Hollow extends Enemy {
     }
   }
   nograb = false;
+  /** on its way through a broken door, and which side of the crowd it keeps to */
+  passed = false;
+  lane = 0;
+  /** driven on by a bell until then */
+  goad = -9;
   animate(dt: number) {
     if (this.act === 'none') {
       this.gaits(dt, 'h_idle', 'h_walk', 1.41, 'h_run', 5.0, 2.8);
@@ -363,7 +369,7 @@ export class Overseer extends Enemy {
   sawBody = false;
   private fired = 0;
   barks = true;
-  /** a patrol man with a club: he comes to you */
+  /** a man with a club: he comes to you */
   club: boolean;
   private blow = '';
   private n = 0;

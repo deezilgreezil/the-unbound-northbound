@@ -247,6 +247,8 @@ export function buildPiney(w: World) {
   hunt(w);
   hill(w);
   margins(w);
+  // ground the wagons and the dogs have churned up
+  for (const [x, z, r] of [[16.8, 90.6, 1.8], [9.6, -75.2, 1.8], [2.4, -87.2, 1.7], [16.6, -95.2, 1.7]]) w.wallow(x, z, r);
 }
 const fireSticks = (w: World, x: number, y: number, z: number, n = 5, l = 0.6) => {
   for (let k = 0; k < n; k++) {
