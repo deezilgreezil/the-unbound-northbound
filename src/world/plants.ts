@@ -181,7 +181,12 @@ function tree(kind: 'oak' | 'pine' | 'cypress' | 'dead', seed: number, C: Record
         leaf.card(p.addScaledVector(up, -0.5), rt, up, cr, r.range(0.55, 1), 0.7, 1, nn);
       }
     }
-    if ((kind === 'oak' || kind === 'cypress' || kind === 'dead') && r.next() < (kind === 'dead' ? 0.9 : 0.7))
+    // nothing hangs off a tree this far north
+    if (
+      landNow().id !== 'ohio' &&
+      (kind === 'oak' || kind === 'cypress' || kind === 'dead') &&
+      r.next() < (kind === 'dead' ? 0.9 : 0.7)
+    )
       for (let q = 0; q < 2; q++) {
         const p = m.clone().lerp(e, r.next()),
           l = r.range(1.1, 2.4),
@@ -259,48 +264,48 @@ export class Plants {
     const tools: PlantTools = { r, place, far, clear, onPath, H, put: (k, x, z, sc) => fputNow(k, x, z, sc), density };
     if (!first) L.trees?.(tools);
     else {
-    // the wood itself
-    for (let n = 0; n < 2600; n++) {
-      const x = r.range(-54, 54),
-        z = r.range(-120, -22);
-      const edge = Math.abs(x) > 40;
-      const p = onPath(x, z);
-      if (p < 2.1 || !clear(x, z, 1.6) || distPath(x, z, CREEK).d < 2.8) continue;
-      const dens = smooth(0.32, 0.6, fbm2(x * 0.06 + 9, z * 0.06, 3));
-      const gap = edge ? 2.3 : 3.1 + 3.4 * (1 - dens) + (p < 5 ? 0.6 : 0);
-      if (!far(x, z, gap)) continue;
-      const wet = H(x, z) < 0.15 && (z < -100 || distPath(x, z, CREEK).d < 9);
-      place(wet ? 'cypress' : r.next() < 0.5 ? 'pine' : r.next() < 0.86 ? 'oak' : 'dead', x, z);
-    }
-    // field and yard margins, then the bayou
-    for (let n = 0; n < 1500; n++) {
-      const x = r.sign() * r.range(45, 58),
-        z = r.range(-20, 134);
-      if (!far(x, z, 3) || !clear(x, z, 1.5)) continue;
-      place(r.next() < 0.55 ? 'oak' : 'pine', x, z);
-    }
-    for (let n = 0; n < 300; n++) {
-      const x = r.range(-48, 48),
-        z = r.range(124, 136);
-      if (far(x, z, 3.3) && clear(x, z, 1.5)) place('oak', x, z);
-    }
-    for (const [x, z] of [
-      [-6, 74],
-      [14, 100],
-      [-25, 98],
-      [28, 62],
-      [-40, 78],
-    ])
-      if (clear(x, z, 1)) place('oak', x, z, 1.15);
-    for (let n = 0; n < 1500; n++) {
-      const x = r.range(-54, 54),
-        z = r.range(-216, -122);
-      const g = z < -150;
-      if (onPath(x, z) < 2.6 || !clear(x, z, 1.8) || (!g && Math.abs(x - 4) < 19)) continue;
-      if (!far(x, z, Math.abs(x) > 34 ? 2.8 : 5.2)) continue;
-      if (dist2(x, z, -10, -188) < 9) continue;
-      place(g ? (r.next() < 0.8 ? 'cypress' : 'dead') : 'oak', x, z);
-    }
+      // the wood itself
+      for (let n = 0; n < 2600; n++) {
+        const x = r.range(-54, 54),
+          z = r.range(-120, -22);
+        const edge = Math.abs(x) > 40;
+        const p = onPath(x, z);
+        if (p < 2.1 || !clear(x, z, 1.6) || distPath(x, z, CREEK).d < 2.8) continue;
+        const dens = smooth(0.32, 0.6, fbm2(x * 0.06 + 9, z * 0.06, 3));
+        const gap = edge ? 2.3 : 3.1 + 3.4 * (1 - dens) + (p < 5 ? 0.6 : 0);
+        if (!far(x, z, gap)) continue;
+        const wet = H(x, z) < 0.15 && (z < -100 || distPath(x, z, CREEK).d < 9);
+        place(wet ? 'cypress' : r.next() < 0.5 ? 'pine' : r.next() < 0.86 ? 'oak' : 'dead', x, z);
+      }
+      // field and yard margins, then the bayou
+      for (let n = 0; n < 1500; n++) {
+        const x = r.sign() * r.range(45, 58),
+          z = r.range(-20, 134);
+        if (!far(x, z, 3) || !clear(x, z, 1.5)) continue;
+        place(r.next() < 0.55 ? 'oak' : 'pine', x, z);
+      }
+      for (let n = 0; n < 300; n++) {
+        const x = r.range(-48, 48),
+          z = r.range(124, 136);
+        if (far(x, z, 3.3) && clear(x, z, 1.5)) place('oak', x, z);
+      }
+      for (const [x, z] of [
+        [-6, 74],
+        [14, 100],
+        [-25, 98],
+        [28, 62],
+        [-40, 78],
+      ])
+        if (clear(x, z, 1)) place('oak', x, z, 1.15);
+      for (let n = 0; n < 1500; n++) {
+        const x = r.range(-54, 54),
+          z = r.range(-216, -122);
+        const g = z < -150;
+        if (onPath(x, z) < 2.6 || !clear(x, z, 1.8) || (!g && Math.abs(x - 4) < 19)) continue;
+        if (!far(x, z, Math.abs(x) > 34 ? 2.8 : 5.2)) continue;
+        if (dist2(x, z, -10, -188) < 9) continue;
+        place(g ? (r.next() < 0.8 ? 'cypress' : 'dead') : 'oak', x, z);
+      }
     }
     for (const [k, a] of put) {
       const [kind, v] = k.split('|');
@@ -364,45 +369,45 @@ export class Plants {
     });
     if (!first) L.growth?.(tools);
     else {
-    for (let x = -42; x <= 42; x += 1.6)
-      for (let z = -16; z < 24.5; z += 0.78) {
-        const X = x + 0.8 + r.range(-0.12, 0.12),
-          Z = z + r.range(-0.15, 0.15);
-        if (distPath(X, Z, PATHS.field).d < 1.7 || distPath(X, Z, DITCH).d < 2.6 || !clear(X, Z, 0.5) || r.next() < 0.07)
+      for (let x = -42; x <= 42; x += 1.6)
+        for (let z = -16; z < 24.5; z += 0.78) {
+          const X = x + 0.8 + r.range(-0.12, 0.12),
+            Z = z + r.range(-0.15, 0.15);
+          if (distPath(X, Z, PATHS.field).d < 1.7 || distPath(X, Z, DITCH).d < 2.6 || !clear(X, Z, 0.5) || r.next() < 0.07)
+            continue;
+          fput('cotton', X, Z, r.range(0.82, 1.12));
+        }
+      const N = Math.round(15000 * density);
+      for (let n = 0; n < N; n++) {
+        const x = r.range(-50, 50),
+          z = r.range(-215, 126);
+        if (!clear(x, z, 0.35)) continue;
+        const h = H(x, z);
+        if (h < WATER - 0.35) continue;
+        const p = onPath(x, z);
+        if (p < 1.1) continue;
+        const [lf, md, so, gr] = splat(x, z);
+        if (so > 0.4) {
           continue;
-        fput('cotton', X, Z, r.range(0.82, 1.12));
+        }
+        const t = r.next();
+        if (h < WATER + 0.25 || (z < -150 && h < 0)) {
+          if (t < 0.6) fput('reed', x, z, r.range(0.7, 1.25));
+          continue;
+        }
+        if (md > 0.6 && t < 0.86) continue;
+        if (lf > 0.4) {
+          t < 0.4
+            ? fput('fern', x, z, r.range(0.7, 1.3))
+            : t < 0.62
+              ? fput('grass', x, z, r.range(0.6, 1))
+              : t < 0.76 && p > 2
+                ? fput('shrub', x, z, r.range(0.6, 1.1))
+                : t < 0.86 && fput('weed', x, z, r.range(0.6, 1));
+        } else if (gr > 0.2) {
+          t < 0.72 ? fput('grass', x, z, r.range(0.6, 1.25)) : t < 0.93 && fput('weed', x, z, r.range(0.6, 1.1));
+        }
       }
-    const N = Math.round(15000 * density);
-    for (let n = 0; n < N; n++) {
-      const x = r.range(-50, 50),
-        z = r.range(-215, 126);
-      if (!clear(x, z, 0.35)) continue;
-      const h = H(x, z);
-      if (h < WATER - 0.35) continue;
-      const p = onPath(x, z);
-      if (p < 1.1) continue;
-      const [lf, md, so, gr] = splat(x, z);
-      if (so > 0.4) {
-        continue;
-      }
-      const t = r.next();
-      if (h < WATER + 0.25 || (z < -150 && h < 0)) {
-        if (t < 0.6) fput('reed', x, z, r.range(0.7, 1.25));
-        continue;
-      }
-      if (md > 0.6 && t < 0.86) continue;
-      if (lf > 0.4) {
-        t < 0.4
-          ? fput('fern', x, z, r.range(0.7, 1.3))
-          : t < 0.62
-            ? fput('grass', x, z, r.range(0.6, 1))
-            : t < 0.76 && p > 2
-              ? fput('shrub', x, z, r.range(0.6, 1.1))
-              : t < 0.86 && fput('weed', x, z, r.range(0.6, 1));
-      } else if (gr > 0.2) {
-        t < 0.72 ? fput('grass', x, z, r.range(0.6, 1.25)) : t < 0.93 && fput('weed', x, z, r.range(0.6, 1.1));
-      }
-    }
     }
     for (const [k, a] of fp) {
       const kind = k.split('|')[0];

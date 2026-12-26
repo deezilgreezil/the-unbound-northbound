@@ -508,6 +508,8 @@ export const two = (a: { x: number; z: number }, b: { x: number; z: number }, y:
   G.cine.shot([mx + nx * d, y + h, mz + nz * d, mx, y + 1.36, mz, f0], [mx + nx * (d - 0.25), y + h - 0.03, mz + nz * (d - 0.25), mx, y + 1.36, mz, f1], t);
 };
 export const face = (n: { ch: any; yaw: number }, s: number, f: number, d = 1, t = 5) => {
+  // (somebody out of the last picture has not been moved to where they are now)
+  n.ch.g.updateMatrixWorld(true);
   const h = n.ch.bonePos('head'),
     ex = Math.sin(n.yaw),
     ez = Math.cos(n.yaw);

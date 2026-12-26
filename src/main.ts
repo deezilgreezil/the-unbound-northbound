@@ -20,7 +20,7 @@ import { Pursuit } from './game/pursuit';
 import { Sense } from './game/sense';
 import { Interacts } from './game/interact';
 import { CineRunner } from './game/cinematic';
-import { chapterFive, chapterFour, chapterSix, chapterThree, chapterTwo, load, makeChapters, newGame, toOne } from './game/chapters';
+import { chapterFive, chapterFour, chapterSeven, chapterSix, chapterThree, chapterTwo, load, makeChapters, newGame, toOne } from './game/chapters';
 import { Ui } from './ui/ui';
 import { Icons } from './ui/icons';
 import { titleSet, titleTick } from './game/scenes';
@@ -295,7 +295,7 @@ if (/[?&]debug/.test(location.search)) {
   G.debug = true;
   setTimeout(() => (G.ui.el.dbg.style.display = 'block'), 500);
 }
-(window as any).game = { chapterFive, chapterFour, chapterSix, chapterThree, chapterTwo, load, newGame, standOn, Widow, loadWidow, loadCastThree, Character, Npc, G, step, draw, settings, sound, T };
+(window as any).game = { chapterFive, chapterFour, chapterSeven, chapterSix, chapterThree, chapterTwo, load, newGame, standOn, Widow, loadWidow, loadCastThree, Character, Npc, G, step, draw, settings, sound, T };
 start().catch((e) => {
   console.error(e);
   msg.textContent =

@@ -32,6 +32,14 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 | Chapter 6, save and load at nine points | all correct |
 | Chapter 5 gear and choices into Chapter 6 | carried over |
 | Chapter 6 triangles drawn, High | 318,000 to 646,000 in the places measured |
+| Chapter 7, start to ending, books sent over (finished build, Survival) | reached the ending; one death, at The Drowned |
+| Chapter 7, start to ending, books buried (finished build, Survival) | reached the ending; two deaths, at The Drowned |
+| Chapter 7, start to ending, Story (finished build) | reached the ending; one death |
+| The Drowned, Harrowing (finished build) | beaten after four deaths |
+| Chapter 7, save and load at nine points | all correct |
+| Chapter 6 gear and choices into Chapter 7 | carried over |
+| Chapter 7, edges of the bank, the slip and the coal flats, sprinting and dodging | no way into the river |
+| Chapter 7 triangles drawn, High | 236,000 to 632,000 in the places measured |
 | Chapter 4, start to ending, telling Ruth (finished build, Survival) | reached the ending, no deaths; other runs died once in the siege |
 | Chapter 4, start to ending, keeping it from her, four other jobs (finished build, Story) | reached the ending, no deaths |
 | The Yoke, Harrowing | beaten after one death |
@@ -57,7 +65,7 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 
 ## Not tested yet
 
-- Chapters 2 to 6 have not been played by hand, and nothing has been measured on a real phone or a real graphics card.
+- Chapters 2 to 7 have not been played by hand, and nothing has been measured on a real phone or a real graphics card.
 - **No frame rate is claimed.** The container draws in software, so its speed says nothing about a phone. The game lowers its own resolution to protect frame rate, and F3 shows the real number.
 - A physical gamepad.
 

@@ -4,6 +4,7 @@ import { BAYOU_PATHS } from '../world/bayou';
 import { BRANCH, PINEY_PATHS } from '../world/piney';
 import { BRANCH4, CELLAR, CHAPEL_PATHS, HOUSE, SHED, WELL, YARD } from '../world/chapel';
 import { HALL, LANDING_PATHS, LONG, PEN, SMITHY } from '../world/landing';
+import { BARN, FERRY7, FLATS, OHIO_PATHS, SLIP, STORE } from '../world/ohio';
 import { ACCORD_PATHS, CHURCH, GUEST, SHED as SHED6, UNDER } from '../world/accord';
 import { Rng } from '../core/math';
 import { settings } from '../core/settings';
@@ -37,23 +38,43 @@ const SIX = [
   { n: 'Good Accord', z0: 34, z1: -46 },
   { n: 'Under the church', z0: -104, z1: -174 },
 ];
+const SEVEN = [
+  { n: 'The hill', z0: 98, z1: 34 },
+  { n: 'The landing', z0: 40, z1: -24 },
+  { n: 'The river', z0: -8, z1: -136 },
+];
 const sheets = () =>
-  G.ch.n === 6 ? SIX : G.ch.n === 5 ? FIVE : G.ch.n === 4 ? FOUR : G.ch.n === 3 ? THREE : G.ch.n === 2 ? TWO : ONE;
+  G.ch.n === 7
+    ? SEVEN
+    : G.ch.n === 6
+      ? SIX
+      : G.ch.n === 5
+        ? FIVE
+        : G.ch.n === 4
+          ? FOUR
+          : G.ch.n === 3
+            ? THREE
+            : G.ch.n === 2
+              ? TWO
+              : ONE;
 export const sheetNames = () =>
-  G.ch.n === 6
-    ? ['The ridge', 'The settlement', 'Under the church']
-    : G.ch.n === 5
-      ? ['The road down', 'The street', 'The water']
-      : G.ch.n === 4
-        ? ['The lane', 'The church', 'The creek']
-        : G.ch.n === 3
-          ? ['The hungry road', 'The sunken roads', 'Crowe\u2019s ground']
-          : G.ch.n === 2
-            ? ['The wet wood', 'The settlement', 'The channel']
-            : ['The plantation', 'Cotton and wood', 'Barn and water'];
+  G.ch.n === 7
+    ? ['The hill', 'The landing', 'The river']
+    : G.ch.n === 6
+      ? ['The ridge', 'The settlement', 'Under the church']
+      : G.ch.n === 5
+        ? ['The road down', 'The street', 'The water']
+        : G.ch.n === 4
+          ? ['The lane', 'The church', 'The creek']
+          : G.ch.n === 3
+            ? ['The hungry road', 'The sunken roads', 'Crowe\u2019s ground']
+            : G.ch.n === 2
+              ? ['The wet wood', 'The settlement', 'The channel']
+              : ['The plantation', 'Cotton and wood', 'Barn and water'];
 /** Isaiah's own map: drawn from memory and corrected as he finds things. It never shows a dot unless simplified navigation is on. */
 export function sheetNow() {
   const z = G.player.pos.z;
+  if (G.ch.n === 7) return z > 38 ? 0 : z > -22 ? 1 : 2;
   if (G.ch.n === 6) return z > 30 ? 0 : z > -80 ? 1 : 2;
   if (G.ch.n === 5) return z > 34 ? 0 : z > -20 ? 1 : 2;
   if (G.ch.n === 4) return z > 27 ? 0 : z > -30 ? 1 : 2;
@@ -351,6 +372,34 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
     }
     for (let i = 0; i < 50; i++) tree(r.sign() * r.range(28, 46), r.range(-46, 90));
   };
+  const river = () => {
+    for (const id in OHIO_PATHS) line(OHIO_PATHS[id], id === 'road' ? 2.2 : 1.4, [6, 5], 0.7);
+    line(
+      Array.from({ length: 22 }, (_, i) => [-48 + i * 4.6, -16.6 + Math.sin(i * 1.9) * 0.9]),
+      2.2,
+      [],
+      0.9,
+    );
+    line(
+      Array.from({ length: 22 }, (_, i) => [-48 + i * 4.6, -121 + Math.sin(i * 1.4) * 0.9]),
+      2.2,
+      [],
+      0.9,
+    );
+    box(BARN.x, BARN.z, BARN.hx, BARN.hz);
+    text('Ruth is here', BARN.x, BARN.z + 8, 0.8, true);
+    box(STORE.x, STORE.z, STORE.hx, STORE.hz);
+    text('the forwarding house', STORE.x, STORE.z + 8, 0.8, true);
+    box(SLIP.x, SLIP.z, 2.4, 2.9);
+    text(G.ch.idx() < 3 ? 'the slip. Chained' : 'the slip', SLIP.x - 16, SLIP.z + 7, 0.8, true);
+    box(FLATS.x, FLATS.z, FLATS.hx, FLATS.hz);
+    text('coal boats', FLATS.x, FLATS.z);
+    text('men on the path', 12, 56, 0.8, true);
+    text('the river road', -30, 11, 0.8, true);
+    text('the Ohio', 10, -70, 1);
+    text('one lamp, all night', FERRY7.x, -130, 0.9, true);
+    for (let i = 0; i < 50; i++) tree(r.sign() * r.range(28, 46), r.range(2, 96));
+  };
   g.save();
   g.beginPath();
   g.rect(0, 0, W, H);
@@ -358,7 +407,8 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   const F = G.ch.flags,
     R = G.world.ref,
     st = G.ch.idx();
-  if (G.ch.n === 6) accord();
+  if (G.ch.n === 7) river();
+  else if (G.ch.n === 6) accord();
   else if (G.ch.n === 5) landing();
   else if (G.ch.n === 4) chapel();
   else if (G.ch.n === 3) pines();
@@ -513,108 +563,121 @@ export function nearText() {
   const p = G.player.pos,
     R = G.world.ref;
   const L: [string, number, number][] =
-    G.ch.n === 6
+    G.ch.n === 7
       ? [
-          ['the ridge', -2, 69],
-          ['the first of the houses', 0, 32],
-          ['the long table', -8, 17],
-          ['the well', 8.6, 17],
-          ['the woodyard', 12, 3.5],
-          ['the green', 0, 0],
-          ['the church door', 0, -15],
-          ['the inside of the church', 0, -26],
-          ['the cellar door', 0, -38],
-          ['the freight shed', 19, -23],
-          ['the boards', -18.6, -27],
-          ['the foot of the ladder', 0, -112],
-          ['the rooms with cots in them', 0, -125],
-          ['the vault', 0, -139],
-          ['the chamber', 0, -161],
+          ['the top of the hill', 2, 88],
+          ['the path down', 0, 62],
+          ['the foot of the hill', 0, 40],
+          ['the tobacco barn', -18, 26],
+          ['the river road', 0, 14],
+          ['the forwarding house', 18, -3.5],
+          ['the big sycamore', -13, -9],
+          ['the slip', -5, -17],
+          ['the coal boats', 13, -31],
+          ['the windlass', 4.5, -32],
         ]
-      : G.ch.n === 5
+      : G.ch.n === 6
         ? [
-            ['the road above the town', 3, 80],
-            ['the top of the street', 0, 50],
-            ['the notice board', -4.6, 44],
-            ['the smithy', -17, 22],
-            ['the middle of the street', 0, 22],
-            ['the traders\u2019 yard', 17, 8],
-            ['the steps of the big house', 0, 2],
-            ['the west lane', -16, -4],
-            ['the gallery', 0, -8],
-            ['the side door', -12, -18],
-            ['the office', 6, -18],
-            ['the covered yard', -5, -23],
-            ['the long room', -5, -36],
-            ['the wharf', -5, -55],
+            ['the ridge', -2, 69],
+            ['the first of the houses', 0, 32],
+            ['the long table', -8, 17],
+            ['the well', 8.6, 17],
+            ['the woodyard', 12, 3.5],
+            ['the green', 0, 0],
+            ['the church door', 0, -15],
+            ['the inside of the church', 0, -26],
+            ['the cellar door', 0, -38],
+            ['the freight shed', 19, -23],
+            ['the boards', -18.6, -27],
+            ['the foot of the ladder', 0, -112],
+            ['the rooms with cots in them', 0, -125],
+            ['the vault', 0, -139],
+            ['the chamber', 0, -161],
           ]
-        : G.ch.n === 4
+        : G.ch.n === 5
           ? [
-              ['the start of the lane', 4, 78],
-              ['the cut corn', -2, 50],
-              ['the gateposts', 0, 23],
-              ['the front of the church', 0, 10],
-              ['the meeting house', 0, 0],
-              ['the forge', -17, 6],
-              ['the well', 8, 12],
-              ['Ruth\u2019s house', 17, -11],
-              ['the garden', 20, 2],
-              ['the boards under the oak', -17, -17],
-              ['the cellar', -1, -38],
-              ['the creek path', 6, -45],
-              ['the ford', -33, -45],
+              ['the road above the town', 3, 80],
+              ['the top of the street', 0, 50],
+              ['the notice board', -4.6, 44],
+              ['the smithy', -17, 22],
+              ['the middle of the street', 0, 22],
+              ['the traders\u2019 yard', 17, 8],
+              ['the steps of the big house', 0, 2],
+              ['the west lane', -16, -4],
+              ['the gallery', 0, -8],
+              ['the side door', -12, -18],
+              ['the office', 6, -18],
+              ['the covered yard', -5, -23],
+              ['the long room', -5, -36],
+              ['the wharf', -5, -55],
             ]
-          : G.ch.n === 3
+          : G.ch.n === 4
             ? [
-                ['where we lay up', 0, 112],
-                ['the persimmon', -17, 97],
-                ['somebody\u2019s snares', 19, 92],
-                ['the bend', 0, 86],
-                ['the three roads', 4, 60],
-                ['the opened pine', 6, 36],
-                ['the branch', 8, 12],
-                ['Hester\u2019s lodge', 0, -30],
-                ['the stump', -20, -57],
-                ['Crowe\u2019s camp', 14, -86],
-                ['the hill road', 6, -104],
-                ['the hunting ground', 0, -124],
-                ['the last hill', 0, -154],
+                ['the start of the lane', 4, 78],
+                ['the cut corn', -2, 50],
+                ['the gateposts', 0, 23],
+                ['the front of the church', 0, 10],
+                ['the meeting house', 0, 0],
+                ['the forge', -17, 6],
+                ['the well', 8, 12],
+                ['Ruth\u2019s house', 17, -11],
+                ['the garden', 20, 2],
+                ['the boards under the oak', -17, -17],
+                ['the cellar', -1, -38],
+                ['the creek path', 6, -45],
+                ['the ford', -33, -45],
               ]
-            : G.ch.n === 2
+            : G.ch.n === 3
               ? [
-                  ['the start of the trail', 2, 114],
-                  ['the catchers\u2019 camp', -22, 66],
-                  ['the head of the plank walk', 3, 48],
-                  ['the broken length of the walk', 6.5, 35],
-                  ['the long dock', 1.5, 4],
-                  ['the boat shed', 14.6, 11],
-                  ['the net house', -12.6, 6.6],
-                  ['the last house', -10.6, -21],
-                  ['the east road', 33, -14],
-                  ['the ferry landing', 0, -45],
-                  ['the middle of the channel', 0, -78],
-                  ['the far bank', 2, -124],
+                  ['where we lay up', 0, 112],
+                  ['the persimmon', -17, 97],
+                  ['somebody\u2019s snares', 19, 92],
+                  ['the bend', 0, 86],
+                  ['the three roads', 4, 60],
+                  ['the opened pine', 6, 36],
+                  ['the branch', 8, 12],
+                  ['Hester\u2019s lodge', 0, -30],
+                  ['the stump', -20, -57],
+                  ['Crowe\u2019s camp', 14, -86],
+                  ['the hill road', 6, -104],
+                  ['the hunting ground', 0, -124],
+                  ['the last hill', 0, -154],
                 ]
-              : [
-                  ['the forge', -14, 112],
-                  ['the quarters', -8, 80],
-                  ['the bell', 5, 79],
-                  ['the main house', 22, 42],
-                  ['the smokehouse', -34, 50],
-                  ['the corn crib', -31, 90],
-                  ['the north gate', 0, 30],
-                  ['the cotton', 0, 8],
-                  ['the ditch', 0, 1],
-                  ['the edge of the wood', 0, -26],
-                  ['the broken post', 8, -58],
-                  ['the creek', 0, -75],
-                  ['the drowning ground', 34, -86],
-                  ['the hush harbor', -20, -88],
-                  ['the gin house', 4, -130],
-                  ['the landing', 4, -150],
-                  ['the causeway', -5, -166],
-                  ['the bayou', -10, -188],
-                ];
+              : G.ch.n === 2
+                ? [
+                    ['the start of the trail', 2, 114],
+                    ['the catchers\u2019 camp', -22, 66],
+                    ['the head of the plank walk', 3, 48],
+                    ['the broken length of the walk', 6.5, 35],
+                    ['the long dock', 1.5, 4],
+                    ['the boat shed', 14.6, 11],
+                    ['the net house', -12.6, 6.6],
+                    ['the last house', -10.6, -21],
+                    ['the east road', 33, -14],
+                    ['the ferry landing', 0, -45],
+                    ['the middle of the channel', 0, -78],
+                    ['the far bank', 2, -124],
+                  ]
+                : [
+                    ['the forge', -14, 112],
+                    ['the quarters', -8, 80],
+                    ['the bell', 5, 79],
+                    ['the main house', 22, 42],
+                    ['the smokehouse', -34, 50],
+                    ['the corn crib', -31, 90],
+                    ['the north gate', 0, 30],
+                    ['the cotton', 0, 8],
+                    ['the ditch', 0, 1],
+                    ['the edge of the wood', 0, -26],
+                    ['the broken post', 8, -58],
+                    ['the creek', 0, -75],
+                    ['the drowning ground', 34, -86],
+                    ['the hush harbor', -20, -88],
+                    ['the gin house', 4, -130],
+                    ['the landing', 4, -150],
+                    ['the causeway', -5, -166],
+                    ['the bayou', -10, -188],
+                  ];
   void R;
   let b = L[0],
     d = 1e9;

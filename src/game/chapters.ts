@@ -9,9 +9,10 @@ import { Chapter3 } from './chapter3';
 import { Chapter4 } from './chapter4';
 import { Chapter5 } from './chapter5';
 import { Chapter6 } from './chapter6';
-import { loadCastFive, loadCastFour, loadCastSix, loadCastThree } from '../actors/character';
+import { Chapter7 } from './chapter7';
+import { loadCastFive, loadCastFour, loadCastSeven, loadCastSix, loadCastThree } from '../actors/character';
 /** Which chapter is being played, and the ground that belongs to it. */
-let one: Chapter, two: Chapter2, three: Chapter3, four: Chapter4, five: Chapter5, six: Chapter6;
+let one: Chapter, two: Chapter2, three: Chapter3, four: Chapter4, five: Chapter5, six: Chapter6, seven: Chapter7;
 export const makeChapters = () => {
   one = new Chapter();
   two = new Chapter2();
@@ -19,6 +20,7 @@ export const makeChapters = () => {
   four = new Chapter4();
   five = new Chapter5();
   six = new Chapter6();
+  seven = new Chapter7();
   G.ch = one;
 };
 const quiet = () => {
@@ -32,6 +34,7 @@ const quiet = () => {
   if (G.ch === (four as any)) four.leave();
   if (G.ch === (five as any)) five.leave();
   if (G.ch === (six as any)) six.leave();
+  if (G.ch === (seven as any)) seven.leave();
 };
 /** back on Ashcroft land, with nobody on it */
 export function toOne() {
@@ -69,6 +72,12 @@ async function toSix() {
   standOn('accord');
   G.ch = six as any;
 }
+async function toSeven() {
+  await loadCastSeven();
+  quiet();
+  standOn('ohio');
+  G.ch = seven as any;
+}
 export function newGame(skip = false) {
   toOne();
   return one.newGame(skip);
@@ -103,8 +112,15 @@ export async function chapterSix(from: SaveState | null = null) {
   await toSix();
   six.start(c5);
 }
+/** Chapter Seven, carrying whatever a finished Chapter Six left */
+export async function chapterSeven(from: SaveState | null = null) {
+  const c6 = from ?? ((await save.get('ch6end')) as SaveState | null);
+  await toSeven();
+  seven.start(c6);
+}
 export async function load(s: SaveState) {
-  if (s.ch === 6) await toSix();
+  if (s.ch === 7) await toSeven();
+  else if (s.ch === 6) await toSix();
   else if (s.ch === 5) await toFive();
   else if (s.ch === 4) await toFour();
   else if (s.ch === 3) await toThree();
@@ -152,5 +168,12 @@ export function endSix() {
   const s = six.snapshot();
   save.put('ch6end', s);
   bus.emit('saved', { slot: 'ch6end', ok: true });
+  return s;
+}
+/** and for Chapter Seven */
+export function endSeven() {
+  const s = seven.snapshot();
+  save.put('ch7end', s);
+  bus.emit('saved', { slot: 'ch7end', ok: true });
   return s;
 }

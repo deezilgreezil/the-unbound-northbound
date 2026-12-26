@@ -11,11 +11,13 @@ import { titleGone } from '../game/scenes';
 import { DOCS, HISTORY } from '../game/story';
 import {
   chapterFive,
+  chapterSeven,
   chapterSix,
   chapterFour,
   chapterThree,
   chapterTwo,
   endFive,
+  endSeven,
   endSix,
   endFour,
   endOne,
@@ -110,6 +112,12 @@ const STAGE: Record<string, string> = {
   under: 'Under the church',
   chamber: 'The chamber',
   shepherd: 'The green',
+  bluff7: 'Above the river',
+  barn7: 'The tobacco barn',
+  wharf7: 'The slip',
+  stand7: 'The slip',
+  moses7: 'The slip',
+  drowned: 'The coal flats',
 };
 const svg = (d: string, box: string) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -275,6 +283,7 @@ export class Ui {
     });
     on('struggle', (v: number) => this.meter(v, 'Break free', 'interact', true));
     on('crank', (v: number) => this.meter(v, 'Gate', 'interact'));
+    on('haul', (v: number) => this.meter(v, 'Haul', 'interact'));
     on('star', (v: number) => this.meter(v, 'Hold your gaze', 'aim'));
     on('forge', (v: number) => this.meter(v >= 1 ? -1 : v, 'Heat', 'interact'));
     on('beat', (b: any) => {
@@ -728,7 +737,7 @@ export class Ui {
       h(
         'p',
         'ver',
-        `Chapters One to Six, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`,
+        `Chapters One to Seven, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`,
       ),
     ]);
     this.stack = [];
@@ -801,43 +810,56 @@ export class Ui {
   }
   private where() {
     const go = (f: () => any) => (G.input.device === 'touch' ? this.howto(() => this.start(f)) : this.start(f));
-    Promise.all([save.get('ch1end'), save.get('ch2end'), save.get('ch3end'), save.get('ch4end'), save.get('ch5end')]).then(
-      ([s, s2, s3, s4, s5]) =>
-        this.asks('Where does it begin?', [
-          line('The prologue', 'One day in October, before all of it', () => go(() => newGame())),
-          line('The Breaking', 'Chapter One. The night it begins, in the forge', () => go(() => newGame(true))),
-          line(
-            'Blood in the Bayou',
-            s
-              ? 'Chapter Two. With what you carried out of Chapter One'
-              : 'Chapter Two. With a hammer, two guns and a little medicine',
-            () => go(() => chapterTwo()),
-          ),
-          line(
-            'Follow the North Star',
-            s2 ? 'Chapter Three. With what you carried across the water' : 'Chapter Three. Hungry, and nearly out of powder',
-            () => go(() => chapterThree()),
-          ),
-          line(
-            'Sanctuary',
-            s3 ? 'Chapter Four. With what you carried over the hill' : 'Chapter Four. A church, a cellar, and one day of rest',
-            () => go(() => chapterFour()),
-          ),
-          line(
-            'The Auction',
-            s4
-              ? 'Chapter Five. With what you carried out of the churchyard'
-              : 'Chapter Five. A forged pass, a toolbox, and a town that sells people',
-            () => go(() => chapterFive()),
-          ),
-          line(
-            'The Congregation',
-            s5
-              ? 'Chapter Six. With what you carried away from the river'
-              : 'Chapter Six. A settlement in the Tennessee hills where nobody dies',
-            () => go(() => chapterSix()),
-          ),
-        ]),
+    Promise.all([
+      save.get('ch1end'),
+      save.get('ch2end'),
+      save.get('ch3end'),
+      save.get('ch4end'),
+      save.get('ch5end'),
+      save.get('ch6end'),
+    ]).then(([s, s2, s3, s4, s5, s6]) =>
+      this.asks('Where does it begin?', [
+        line('The prologue', 'One day in October, before all of it', () => go(() => newGame())),
+        line('The Breaking', 'Chapter One. The night it begins, in the forge', () => go(() => newGame(true))),
+        line(
+          'Blood in the Bayou',
+          s
+            ? 'Chapter Two. With what you carried out of Chapter One'
+            : 'Chapter Two. With a hammer, two guns and a little medicine',
+          () => go(() => chapterTwo()),
+        ),
+        line(
+          'Follow the North Star',
+          s2 ? 'Chapter Three. With what you carried across the water' : 'Chapter Three. Hungry, and nearly out of powder',
+          () => go(() => chapterThree()),
+        ),
+        line(
+          'Sanctuary',
+          s3 ? 'Chapter Four. With what you carried over the hill' : 'Chapter Four. A church, a cellar, and one day of rest',
+          () => go(() => chapterFour()),
+        ),
+        line(
+          'The Auction',
+          s4
+            ? 'Chapter Five. With what you carried out of the churchyard'
+            : 'Chapter Five. A forged pass, a toolbox, and a town that sells people',
+          () => go(() => chapterFive()),
+        ),
+        line(
+          'The Congregation',
+          s5
+            ? 'Chapter Six. With what you carried away from the river'
+            : 'Chapter Six. A settlement in the Tennessee hills where nobody dies',
+          () => go(() => chapterSix()),
+        ),
+        line(
+          'The Crossing',
+          s6
+            ? 'Chapter Seven. With what you carried down off the ridge'
+            : 'Chapter Seven. The Ohio River, one ferry, and forty-one people to put across it',
+          () => go(() => chapterSeven()),
+        ),
+      ]),
     );
   }
   pause() {
@@ -1470,25 +1492,31 @@ export class Ui {
         h(
           'p',
           '',
-          G.ch.n === 6
-            ? G.ch.idx() >= G.ch.idx('shepherd' as any)
-              ? 'Sarah is with me. Abigail is out of it. Samuel is still north of us.'
-              : 'Sarah is with me again. Samuel, somewhere north on the cars.'
-            : G.ch.n === 5
-              ? G.ch.idx() >= G.ch.idx('mirrors' as any)
-                ? 'Samuel, north on the cars. Forty-one steps to the wagon.'
-                : 'Sarah. Samuel. Everything stops here first.'
-              : G.ch.n === 4
-                ? G.inv.s.docs.includes('forisaiah')
-                  ? 'Samuel needs his father. Not another man consumed by hatred.'
-                  : 'Samuel, by rail, to Nashville. Sarah, held at Grand Junction.'
-                : G.ch.n === 3 || G.ch.flags.esther
-                  ? 'Samuel is upstairs. She counts his steps.'
-                  : G.ch.n === 2 || G.ch.flags.ledger
-                    ? 'Sarah. Samuel. Not sold. Providence.'
-                    : G.ch.stage === 'pro'
-                      ? 'Sarah. Samuel.'
-                      : 'Sarah. Samuel. Three weeks gone.',
+          G.ch.n === 7
+            ? G.ch.idx() >= G.ch.idx('moses7' as any)
+              ? 'Sarah is over. Samuel is six miles south, at a furnace.'
+              : G.ch.flags.box7
+                ? 'Samuel came through here in a box. He kept count. Harrow Furnace, six miles south.'
+                : 'Sarah is with me. Samuel came this way. Somebody will have written it down.'
+            : G.ch.n === 6
+              ? G.ch.idx() >= G.ch.idx('shepherd' as any)
+                ? 'Sarah is with me. Abigail is out of it. Samuel is still north of us.'
+                : 'Sarah is with me again. Samuel, somewhere north on the cars.'
+              : G.ch.n === 5
+                ? G.ch.idx() >= G.ch.idx('mirrors' as any)
+                  ? 'Samuel, north on the cars. Forty-one steps to the wagon.'
+                  : 'Sarah. Samuel. Everything stops here first.'
+                : G.ch.n === 4
+                  ? G.inv.s.docs.includes('forisaiah')
+                    ? 'Samuel needs his father. Not another man consumed by hatred.'
+                    : 'Samuel, by rail, to Nashville. Sarah, held at Grand Junction.'
+                  : G.ch.n === 3 || G.ch.flags.esther
+                    ? 'Samuel is upstairs. She counts his steps.'
+                    : G.ch.n === 2 || G.ch.flags.ledger
+                      ? 'Sarah. Samuel. Not sold. Providence.'
+                      : G.ch.stage === 'pro'
+                        ? 'Sarah. Samuel.'
+                        : 'Sarah. Samuel. Three weeks gone.',
         ),
       ];
       const l = docs.filter((d) => !d.startsWith('h:') && DOCS[d]);
@@ -1684,7 +1712,7 @@ export class Ui {
   }
   ending() {
     const n = G.ch.n;
-    [endOne, endTwo, endThree, endFour, endFive, endSix][n - 1]();
+    [endOne, endTwo, endThree, endFour, endFive, endSix, endSeven][n - 1]();
     const s = G.stats,
       F = G.ch.flags,
       m = Math.floor(s.time / 60);
@@ -1748,8 +1776,18 @@ export class Ui {
         did: F.abby
           ? 'You stood beside Moses while he told her the road.'
           : 'You kept the door, and let Moses tell her the road with nobody by.',
-        next: 'Abigail Carter is under an oak that looks north. The road goes on to the Ohio River in Chapter Seven: The Crossing. It is not made yet.',
+        next: 'Abigail Carter is under an oak that looks north. The road goes on to the Ohio River in Chapter Seven: The Crossing. He keeps what he is carrying.',
         true: 'Good Accord, Malachi Voss and Abigail Carter are invented. Sermons preached to keep people in bondage, laws against Black preachers, and the congregations that got up and walked out were not. The record is in the journal.',
+        go: ['Continue to Chapter Seven', () => chapterSeven()] as [string, () => any],
+      },
+      {
+        n: 'Seven',
+        t: 'The Crossing',
+        did: F.books7
+          ? 'You sent Ruth\u2019s books over with the living. Nine hundred names are in Ohio tonight.'
+          : 'You buried Ruth\u2019s books under the sycamore, and the ferry ran light.',
+        next: 'Forty-one people are on the other side, and Sarah is one of them. Moses Carter is not. The road turns south, to Harrow Furnace, in Chapter Eight: The Foundry. It is not made yet.',
+        true: 'Moses Carter, Kit Marrow, Harrow Furnace and the landing are invented. The people who rowed back across the Ohio by night, the houses that took them in, and the law that could still reach them on the other side were not. The record is in the journal.',
       },
     ][n - 1];
     const el = h('div', 'page endp', [

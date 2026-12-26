@@ -347,7 +347,21 @@ export class Hollow extends Enemy {
   }
 }
 /** the club man's blows. go: how long before landing he drives forward, and sp how fast. red: a guard will not hold it */
-const BLOWS: Record<string, { clip: string; rate: number; hit: number; reach: number; arc: number; dmg: number; go: number; sp: number; red?: boolean; next?: string }> = {
+const BLOWS: Record<
+  string,
+  {
+    clip: string;
+    rate: number;
+    hit: number;
+    reach: number;
+    arc: number;
+    dmg: number;
+    go: number;
+    sp: number;
+    red?: boolean;
+    next?: string;
+  }
+> = {
   swing: { clip: 'o_swing', rate: 1, hit: 0.62, reach: 1.95, arc: 1, dmg: 16, go: 0.22, sp: 3.6, next: 'back' },
   back: { clip: 'o_back', rate: 1, hit: 0.44, reach: 1.95, arc: 1.2, dmg: 14, go: 0.2, sp: 3.2 },
   heavy: { clip: 'o_heavy', rate: 1, hit: 0.98, reach: 2.0, arc: 0.7, dmg: 30, go: 0.2, sp: 3.4, red: true },
@@ -375,7 +389,7 @@ export class Overseer extends Enemy {
   private n = 0;
   private circ = rnd.sign();
   private hits = 0;
-  constructor(o: EnemyOpt & { club?: boolean; cast?: 'overseer' | 'steward' }) {
+  constructor(o: EnemyOpt & { club?: boolean; cast?: 'overseer' | 'steward' | 'enforcer' }) {
     super(o.cast || 'overseer', o, 1);
     this.club = !!o.club;
     this.edge = 1;
@@ -632,11 +646,13 @@ export class Overseer extends Enemy {
       this.vel.x = damp(this.vel.x, Math.sin(this.yaw) * s, 14, dt);
       this.vel.z = damp(this.vel.z, Math.cos(this.yaw) * s, 14, dt);
     } else this.brake(dt);
-    if (this.mark(0, (B.hit - 0.1) / B.rate)) sound.play('whoosh', { x: this.pos.x, y: 1.3, z: this.pos.z, v: 0.9, r: B.red ? 0.7 : 0.9 });
+    if (this.mark(0, (B.hit - 0.1) / B.rate))
+      sound.play('whoosh', { x: this.pos.x, y: 1.3, z: this.pos.z, v: 0.9, r: B.red ? 0.7 : 0.9 });
     if (this.mark(1, B.hit / B.rate)) {
       this.tellT = 0;
       const a = Math.abs(wrap(yawOf(p.pos.x - this.pos.x, p.pos.z - this.pos.z) - this.yaw));
-      if (d < B.reach && a < B.arc) p.hit(B.dmg, this.pos.x, this.pos.z, { heavy: B.red || this.blow === 'kick', red: B.red, bleed: 0.15, by: this });
+      if (d < B.reach && a < B.arc)
+        p.hit(B.dmg, this.pos.x, this.pos.z, { heavy: B.red || this.blow === 'kick', red: B.red, bleed: 0.15, by: this });
       if (B.red) {
         sound.play('slam', { x: this.pos.x, y: 0.2, z: this.pos.z, v: 0.7 });
         G.stage.fx.dust(this.pos.x + Math.sin(this.yaw), this.pos.y, this.pos.z + Math.cos(this.yaw), 8, 0.2, 0.4);
@@ -693,7 +709,8 @@ export class Overseer extends Enemy {
       const hot = this.club && RANK[this.alert] >= 5;
       this.gaits(dt, hot ? 'o_guard' : 'idle', 'walk', 1.4, 'jog', 3.9, 2.4, 'lo');
       if (this.club) {
-        if (!(this.ch.an.hi.cur === 'shout' && !this.ch.an.done('hi'))) this.ch.an.set('hi', hot ? 'o_guard' : this.speed > 0.3 ? 'walk' : 'idle', { fade: 7 });
+        if (!(this.ch.an.hi.cur === 'shout' && !this.ch.an.done('hi')))
+          this.ch.an.set('hi', hot ? 'o_guard' : this.speed > 0.3 ? 'walk' : 'idle', { fade: 7 });
       } else if (this.fired <= 0 && !(this.ch.an.hi.cur === 'shout' && !this.ch.an.done('hi')))
         this.ch.an.set('hi', RANK[this.alert] >= 5 && (this.aimT > 0 || this.seen) ? 'long_aim' : 'long_idle', {
           fade: this.aimT > 0 ? 9 : 5,

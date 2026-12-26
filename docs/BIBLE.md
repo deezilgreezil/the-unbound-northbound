@@ -32,16 +32,17 @@ The Table (unnamed; never shown in Chapter 1) → Masters, who took the Root by 
 - **Hester**, who keeps the lodge and a knotted string. **Ruby**, passing through with her children.
 - **Caleb**, sixteen, and **Lettie**, twelve, his sister. **Gabriel** and **Ned**, held in the long pen.
 - **Ruth Bell**, 36, a free Black woman who keeps a church with a cellar nobody finds, and a list of names.
+- **Kit Marrow**, 51, free since she was thirty, who has a flatboat, a rope and one good knee.
 - **Gideon Crowe**, who hunts people for money, and then the Huntsman.
 
 ## Enemies
-Hollow (erratic, some rise again, some crusted), Overseers (armed, shout and flank), hounds (scent, circle back), Wardens (iron grown into flesh, weak where the shackle bears), the Bayou Widow (something the Root made of an old alligator and what the water held), the Huntsman (a man who took the needle: blind, all hearing), Masters (later chapters).
+Hollow (erratic, some rise again, some crusted), Overseers (armed, shout and flank), hounds (scent, circle back), Wardens (iron grown into flesh, weak where the shackle bears), the Bayou Widow (something the Root made of an old alligator and what the water held), the Huntsman (a man who took the needle: blind, all hearing), enforcers (the Order's own, locked into iron collars: break the lock with heavy blows first), The Drowned (the Root in the river, wearing what the river gave it: a keelboat's hull for a skull), Masters (later chapters).
 
 ## Places
-Ashcroft Plantation, Louisiana, is invented, and so are the swamp settlement, Nathaniel's ferry, the hunting lodge, Crowe's camp, Ruth Bell's church, Mercy Landing and the settlement of Good Accord. Later: the river crossing, a foundry.
+Ashcroft Plantation, Louisiana, is invented, and so are the swamp settlement, Nathaniel's ferry, the hunting lodge, Crowe's camp, Ruth Bell's church, Mercy Landing, the settlement of Good Accord and the landing on the Ohio. Later: a foundry.
 
 ## The campaign
-Ten chapters. Chapter 1 is *The Breaking*, Chapter 2 is *Blood in the Bayou*, Chapter 3 is *Follow the North Star*, Chapter 4 is *Sanctuary*, Chapter 5 is *The Auction*, Chapter 6 is *The Congregation*. The rest is kept out of this repository so that players can find it for themselves.
+Ten chapters. Chapter 1 is *The Breaking*, Chapter 2 is *Blood in the Bayou*, Chapter 3 is *Follow the North Star*, Chapter 4 is *Sanctuary*, Chapter 5 is *The Auction*, Chapter 6 is *The Congregation*, Chapter 7 is *The Crossing*. The rest is kept out of this repository so that players can find it for themselves.
 
 ## Look
 Drawn: ink lines, flat shadow, halftone only at the edge of a light. Lantern orange against moon blue. Wet wood, rust, paper. Nights are blue, with stars. IM Fell small caps over Old Standard. Menus are one plain dark sheet with ember marks. The Root glows only where it is wounded.

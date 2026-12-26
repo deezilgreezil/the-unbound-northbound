@@ -1,5 +1,25 @@
 # Release notes
 
+## 0.11.0 (26 December 2026)
+
+Chapter 7, *The Crossing*. The Ohio River, one ferry, and forty-one people to put across it.
+
+- A landing on the Kentucky side, with Ohio's lamps burning across the water. The landing is invented
+- A tobacco barn full of people keeping quiet, and Kit Marrow, who has the boat
+- The forwarding house: a key on a board, fourteen long boxes, and one small one
+- A choice about Ruth's books. Send them over and the ferry rides low. Bury them and the proof stays behind
+- Hold the slip while three loads go over. The Order's enforcers wear locked iron collars that turn nearly everything. Heavy hammer blows break the lock
+- The Drowned: what the Root has made of itself in the river. Hit what it leaves on the boards, strike its hand off the windlass before the ferry goes under, and drop the hanging anchors on its head
+- Resistance: when it calls in the voices of people he loves, hold Guard and stand fast
+- Moses
+- Two new people drawn for the chapter, five papers, and four entries in the record: John P. Parker, the Rankin house at Ripley, what the Fugitive Slave Act meant on the free side of the river, and who made the South's iron
+
+**Changes elsewhere**
+- Trees this far north have no moss on them
+- After losing to The Drowned, the fight picks up from the part you had reached
+
+Scripted play on the finished build: all seven chapters reached their endings. Not tested: play by hand, a real phone, frame rate.
+
 ## 0.10.0 (26 December 2026)
 
 Chapter 6, *The Congregation*. Moses finds his daughter.

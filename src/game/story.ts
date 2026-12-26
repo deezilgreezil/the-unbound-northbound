@@ -244,6 +244,36 @@ export const DOCS: Record<string, { t: string; by: string; b: string; ch?: numbe
     by: 'On the ridge above Good Accord',
     b: 'ABIGAIL CARTER\n\nShe is not numbered. Isaiah cut the letters and Moses told him how it was spelled. The board faces north, so that anybody coming up from below, by night, would see it the right way round.',
   },
+  bill7: {
+    ch: 7,
+    t: 'A handbill',
+    by: 'Nailed to the third fence post',
+    b: 'ONE THOUSAND DOLLARS REWARD\n\nfor the taking up of the woman calling herself RUTH BELL, who keeps a false church and falser books, and for the delivery of those books whole and unburnt.\n\nFive hundred for the ferrywoman, whoever she be.\n\nAny person who harbours or carries one of theirs across this river may be fined a thousand dollars and jailed six months, by Act of Congress, on EITHER side of it.\n\nSomebody has written under this in pencil:\n\nCheaper to buy her a boat.',
+  },
+  list7: {
+    ch: 7,
+    t: 'Ruth\u2019s list',
+    by: 'Ruth Bell, in the tobacco barn',
+    b: 'Forty-one to cross. I have set down no surname that would harm them.\n\nIDA. SOLOMON. PEARL and HENRY, together. TEMPE and ANN, sisters, together. WASH, who asks each morning what night it was. JUNE, eight, who can now write her name and has put it on the barn. RUBY, two.\n\nTwenty-nine out of Mercy Landing. Ten who found us on the way, because it is known now that somebody is going.\n\nSARAH FREEMAN.\n\nMyself, last, with the books.\n\nI had written ISAIAH FREEMAN here also. I have left the line, in case.',
+  },
+  waybill7: {
+    ch: 7,
+    t: 'A waybill',
+    by: 'River & Inland, on the agent\u2019s desk',
+    b: 'To HARROW FURNACE & IRON WORKS, by wagon, six miles south by the works road.\n\nDec. 9. Long cases, 14. For the casting floor.\nDec. 9. Pig bed sand, lamp oil, 2 bbl. molasses.\nDec. 9. One boy, abt. 9, in the small case until past the town and then to ride in front with Dr. W. He is NOT to be put with the others. He is to have a blanket. He is to have whatever iron he asks for.\n\nReceived in good order, E. Harrow.\n\nN.B. The boy put his foot through the side of the case at the slip and very near had the driver in the river. Dr. W. laughed until he had to sit down.',
+  },
+  slate7: {
+    ch: 7,
+    t: 'A slate, broken across',
+    by: 'In the bottom of the small box',
+    b: 'In chalk, in a child\u2019s hand:\n\n41 STEPS FROM THE DOR TO THE WATTER\n\n2 MEN\n1 DOG IT IS OLD\n\nTHE KEY IS ON THE BORD\n\nand under that, pressed so hard that it has cut the slate:\n\nPAPA I DID NOT CRY',
+  },
+  names7: {
+    ch: 7,
+    t: 'Moses\u2019s book',
+    by: 'Moses Carter. It was in his coat',
+    b: 'It would go in a man\u2019s palm. The pages are sewn with fishing line, and the first of them is so old it has gone the colour of tea.\n\nNames. One to a line, and beside each a little drawing, because for the first six years he could not write: a bird, a skillet, a hat with a hole in it.\n\nA hundred and nineteen of them. He never told anybody it was that many.\n\nHalf way down one page, by itself, ABIGAIL, and a drawing of the moon, and no line under it. Lately somebody has drawn the line.\n\nThe last is in ink, in a careful hand he must have got from Ruth.\n\nISAIAH FREEMAN\n\nThere is no drawing. There is a space left for one.',
+  },
 };
 export const HISTORY: Record<string, { t: string; b: string }> = {
   about: {
@@ -361,6 +391,22 @@ export const HISTORY: Record<string, { t: string; b: string }> = {
   lastseen: {
     t: 'Information wanted',
     b: 'After emancipation, people looked for the family that had been sold away from them. For decades, into the 1900s, they placed notices in Black newspapers and church papers, under headings like \u201cInformation Wanted\u201d and \u201cLost Friends\u201d, giving every name and place and owner they could remember. Researchers have collected thousands of these notices. Most do not say whether anybody ever answered.',
+  },
+  parker: {
+    t: 'Back across the river',
+    b: 'John P. Parker was born enslaved in Norfolk, Virginia, around 1827, and was sold away to Alabama at about eight years old. He learned iron moulding, and in 1845 he bought his own freedom for $1,800. He settled at Ripley, Ohio, worked by day at a foundry, and by night rowed back over to Kentucky to bring people out. He is credited with helping hundreds. Slaveholders offered a $1,000 reward for him. Later he owned a foundry himself, and held patents.',
+  },
+  rankin: {
+    t: 'The house on the hill',
+    b: 'At Ripley, Ohio, the Reverend John Rankin and his family lived in a small brick house on the bluff over the river, where it could be seen from the Kentucky side. It is estimated that more than 2,000 people were sheltered there on their way north, sometimes as many as twelve at once. The house is still standing. The landing, the hill and the lamp in this chapter are invented.',
+  },
+  act1850: {
+    t: 'Not free yet',
+    b: 'Ohio was a free state, and crossing into it did not make anyone safe. Under the Fugitive Slave Act of 1850 a person could be seized in any free state and sent back on an owner\u2019s word. They were not allowed to testify. The commissioner who decided was paid $10 if he sent them back and $5 if he let them go. Anybody who helped them could be fined $1,000 and jailed for six months. Many people kept going until they reached Canada.',
+  },
+  ironhands: {
+    t: 'Whose hands made the iron',
+    b: 'Much of the South\u2019s iron was made by enslaved people. At the furnaces and forges of Middle Tennessee well over half the workers were Black, and most of them were enslaved: moulders, colliers, hammermen, wagoners. Some were owned by the works and some were hired by the year from someone who kept the wages. Harrow Furnace is invented. The work was not.',
   },
 };
 export const BARKS: Record<string, string[]> = {

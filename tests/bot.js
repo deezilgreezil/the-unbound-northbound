@@ -1485,6 +1485,154 @@ window.play = {
     );
     return g.ch.stage !== 'shepherd';
   },
+  bluff7() {
+    const g = G(),
+      B = g.world.ref.barn7;
+    bot.until(() => g.mode === 'play', 120);
+    bot.go(2, 42, { run: false, limit: 160 });
+    bot.until(() => !g.enemies.some((e) => e.alive && ['engaged', 'hunting', 'searching'].includes(e.alert)), 60);
+    bot.go(B.x + 7, B.z, { run: false });
+    bot.until(() => g.ch.stage === 'barn7' && g.mode === 'play', 140);
+    return g.ch.stage !== 'bluff7';
+  },
+  barn7(o) {
+    const g = G(),
+      F = g.ch.flags,
+      calm = () => bot.until(() => !g.enemies.some((e) => e.alive && ['engaged', 'hunting', 'searching'].includes(e.alert)), 60);
+    bot.los = true;
+    bot.until(() => g.mode === 'play', 20);
+    if (!o.quick) for (const id of ['lk7_list', 'talk_kit', 'talk_june', 'lk7_bill']) bot.use(id, { opt: true });
+    if (!F.key7) {
+      bot.use('key7');
+      calm();
+    }
+    if (!o.quick) for (const id of ['lk7_desk', 'loot:7s_ball', 'loot:7s_salve']) bot.use(id, { opt: true });
+    calm();
+    if (g.ch.flags.key7 && !g.ch.flags.box7) bot.use('box7');
+    bot.until(() => g.ch.stage !== 'barn7' && g.mode === 'play', 90);
+    return g.ch.stage !== 'barn7';
+  },
+  wharf7() {
+    const g = G();
+    bot.until(() => g.mode === 'play', 20);
+    bot.use('chain7');
+    bot.until(() => !g.enemies.some((e) => e.alive && ['engaged', 'hunting', 'searching'].includes(e.alert)), 60);
+    if (g.ch.stage === 'wharf7' && g.mode === 'play') bot.use('chain7');
+    bot.until(() => g.ch.stage === 'stand7' && g.mode === 'play', 260);
+    bot.los = false;
+    return g.ch.stage !== 'wharf7';
+  },
+  stand7() {
+    const g = G();
+    bot.until(() => g.mode === 'play', 40);
+    bot.until(
+      () => g.ch.flags.refused || g.ch.stage !== 'stand7',
+      260,
+      () => {
+        if (g.mode !== 'play') return bot.send({});
+        if (!bot.fight()) bot.send({});
+      },
+    );
+    bot.until(() => g.mode === 'play' && (g.ch.flags.refused || g.ch.stage !== 'stand7'), 90);
+    bot.say('refused ' + g.ch.flags.refused + ' hp ' + Math.round(g.player.hp));
+    for (let i = 0; i < 8 && g.ch.stage === 'stand7' && !bot.reloaded; i++) {
+      bot.use('haul7', { opt: true });
+      bot.until(
+        () => g.ch.stage !== 'stand7',
+        14,
+        () => {
+          if (g.mode !== 'play') return bot.send({});
+          const e = g.enemies.some((q) => q.alive && Math.hypot(q.pos.x - g.player.pos.x, q.pos.z - g.player.pos.z) < 3.4);
+          if (e && bot.fight()) return;
+          bot.send({ down: ['interact'] });
+        },
+      );
+    }
+    bot.until(() => g.ch.stage !== 'stand7' && g.mode === 'play', 60);
+    return g.ch.stage !== 'stand7';
+  },
+  moses7() {
+    const g = G();
+    bot.until(() => g.mode === 'play', 60);
+    bot.use('sit7');
+    bot.until(() => g.ch.stage === 'drowned' && g.mode === 'play', 260);
+    return g.ch.stage !== 'moses7';
+  },
+  drowned() {
+    const g = G(),
+      J = { pin: 0, held: 0, taken: 0, grip: 0 };
+    let last = '',
+      side = 1,
+      hold = 0;
+    bot.until(
+      () => g.ch.stage !== 'drowned',
+      bot.cap || 420,
+      () => {
+        const b = g.boss,
+          p = g.player;
+        if (!b?.active || g.mode !== 'play') return bot.send({});
+        const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z),
+          look = bot.lookAt(b.pos.x, 1.0, b.pos.z, 0.4);
+        if (b.act !== last) {
+          if (bot.trace) bot.say(`${b.act} ph${b.phase} hp${Math.round(p.hp)} ${Math.round(b.hp)} hull${Math.round(g.ch.hull)}`);
+          if (b.act === 'pinned') J.pin++;
+          if (b.act === 'grip') J.grip++;
+          if (b.act === 'last')
+            bot.say(
+              `last hp ${Math.round(p.hp)} hull ${Math.round(g.ch.hull)} ferry ${g.ch.ferry.k.toFixed(2)} ${JSON.stringify(J)}`,
+            );
+          last = b.act;
+          side = Math.random() < 0.5 ? 1 : -1;
+        }
+        const to = (x, z, run, L = look) => {
+          const y = Math.atan2(x - p.pos.x, z - p.pos.z) - g.cam.yaw;
+          return { ...L, mx: -Math.sin(y), my: Math.cos(y), down: run ? ['sprint'] : [] };
+        };
+        if (b.beaten)
+          return d > 2.6 ? bot.send(to(b.pos.x, b.pos.z + 1, false)) : bot.send({ ...look, down: bot.alt() ? ['interact'] : [] });
+        if (hold > 0) {
+          hold--;
+          return bot.send({ ...look, down: ['aim'] });
+        }
+        // most of the time he remembers to stand still for the voices
+        if (b.act === 'call') return bot.send({ ...look, down: b.actT > 0.9 && !bot.deafen ? ['aim'] : [] });
+        if (b.tellT > 0 && b.tellT < 0.22 && p.act === 'none' && Math.random() < (bot.skill ?? 0.6) * 0.5) {
+          if (!b.tellRed && Math.random() < 0.5) {
+            hold = 7;
+            return bot.send({ ...look, down: ['aim'] });
+          }
+          if (p.stam > 20) return bot.send({ ...look, mx: side, down: ['dodge'] });
+        }
+        const near = g.enemies.some((q) => q.alive && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 2.6);
+        const open = b.act === 'down' || b.act === 'pinned' || b.gripped || (b.act === 'slam' && b.tellT <= 0 && b.actT > 1.2);
+        if (p.hp < 50 && !p.over && !open && (g.inv.has('salve') || g.inv.has('cloth')))
+          return bot.send({ down: bot.alt() ? ['heal'] : [] });
+        if (near && !b.gripped && bot.fight()) return;
+        if (b.act === 'down' && !bot.nopin) {
+          const A = g.world.ref.irons7.find((q) => q.up && Math.hypot(q.home.x - b.H.x, (q.home.z - b.H.z) * 0.62) < 1.8);
+          if (A) {
+            const e = Math.hypot(A.x - p.pos.x, A.z - p.pos.z);
+            return e > 1.2 ? bot.send(to(A.x, A.z, true)) : bot.send({ ...look, down: bot.alt() ? ['interact'] : [] });
+          }
+        }
+        if (open)
+          return bot.send(
+            d > b.radius + 0.9
+              ? to(b.pos.x, b.pos.z, d > 3)
+              : { ...look, down: bot.alt() ? [Math.floor(bot.time()) % 3 ? 'melee' : 'heavy'] : [] },
+          );
+        // otherwise wait under an iron for it to come down there
+        const A = g.world.ref.irons7.find((q) => q.up);
+        const x = A && !bot.nopin ? A.home.x : 13,
+          z = A && !bot.nopin ? A.home.z + 2.2 : -30;
+        if (Math.hypot(x - p.pos.x, z - p.pos.z) > 1) return bot.send(to(x, z));
+        if (g.inv.gun && bot.alt()) return bot.send(look);
+        return bot.send(look);
+      },
+    );
+    bot.until(() => g.ch.stage === 'end', 200);
+    return g.ch.stage === 'end';
+  },
 };
 function G() {
   return game.G;

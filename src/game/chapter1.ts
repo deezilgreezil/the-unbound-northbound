@@ -24,7 +24,8 @@ export type Stage3 = 'hungry' | 'stars' | 'lodge' | 'night' | 'camp' | 'hunt' | 
 export type Stage4 = 'lane' | 'rest' | 'ledgers' | 'ready' | 'siege' | 'yoke' | 'wake';
 export type Stage5 = 'gate5' | 'smith5' | 'house5' | 'cells' | 'mirrors' | 'unlock' | 'books' | 'wharf';
 export type Stage6 = 'ridge6' | 'accord' | 'night6' | 'under' | 'chamber' | 'shepherd';
-export type Stage = Stage1 | Stage2 | Stage3 | Stage4 | Stage5 | Stage6;
+export type Stage7 = 'bluff7' | 'barn7' | 'wharf7' | 'stand7' | 'moses7' | 'drowned';
+export type Stage = Stage1 | Stage2 | Stage3 | Stage4 | Stage5 | Stage6 | Stage7;
 export const ORDER: Stage[] = ['pro', 'open', 'fight', 'forge', 'yard', 'gate', 'field', 'forest', 'gin', 'boss', 'end'];
 export interface SaveState {
   v: 1;

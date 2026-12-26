@@ -42,25 +42,20 @@ export const CAST = [
   'brother',
   'sister',
   'abigail',
+  'kit',
+  'enforcer',
 ] as const;
 /** people met only in Chapter Three, fetched when it starts */
 const THREE: string[] = ['caleb', 'lettie', 'hester', 'ruby', 'gabriel', 'ned', 'crowe', 'huntsman'];
 /** and those met first in Chapter Four, with the ones who walked there */
 const FOUR: string[] = ['ruth', 'june', 'caleb', 'lettie', 'hester', 'ruby', 'gabriel', 'ned'];
 /** Mercy Landing: who is sold there, who does the selling, and who has come upriver to buy */
-const FIVE: string[] = [
-  ...FOUR,
-  'beaumont',
-  'collector',
-  'gent',
-  'lady',
-  'steward',
-  'ida',
-  'solomon',
-];
+const FIVE: string[] = [...FOUR, 'beaumont', 'collector', 'gent', 'lady', 'steward', 'ida', 'solomon'];
 /** Good Accord: those who came to it, and those who were brought */
 const SIX: string[] = ['voss', 'shepherd', 'brother', 'sister', 'abigail', 'ida', 'solomon'];
-const LATER = [...THREE, ...FIVE, ...SIX];
+/** the river, and everybody Ruth has got as far as it */
+const SEVEN: string[] = ['kit', 'enforcer', 'ruth', 'ida', 'solomon', 'june', 'ruby', 'gabriel', 'steward'];
+const LATER = [...THREE, ...FIVE, ...SIX, ...SEVEN];
 /** the forge scene on its own needs only these */
 const FORGE: string[] = ['isaiah', 'jeremiah', 'overseer'];
 const only = new URLSearchParams(location.search).get('only');
@@ -78,6 +73,7 @@ export async function loadCast() {
 export const loadCastThree = () => fetchCast(THREE.filter((n) => !proto.has(n)));
 export const loadCastFive = () => fetchCast(FIVE.filter((n) => !proto.has(n)));
 export const loadCastSix = () => fetchCast(SIX.filter((n) => !proto.has(n)));
+export const loadCastSeven = () => fetchCast(SEVEN.filter((n) => !proto.has(n)));
 export const loadCastFour = () => fetchCast(FOUR.filter((n) => !proto.has(n)));
 /** let the graphics memory of people who are not in this chapter go; it comes back by itself if they do */
 export function restCast(keep: string[]) {
@@ -223,7 +219,13 @@ export class Character {
     this.g.add(this.body);
     this.shade = blob();
     const w =
-      name === 'hound' ? 1.1 : name === 'warden' || name === 'huntsman' || name === 'shepherd' ? 1.5 : name === 'lettie' || name === 'june' ? 0.8 : 0.95;
+      name === 'hound'
+        ? 1.1
+        : name === 'warden' || name === 'huntsman' || name === 'shepherd'
+          ? 1.5
+          : name === 'lettie' || name === 'june'
+            ? 0.8
+            : 0.95;
     this.shade.scale.set(w, 1, w);
     this.shade.position.y = 0.015;
     this.g.add(this.shade);
