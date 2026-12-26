@@ -111,6 +111,10 @@ export const ITEMS: Record<string, Item> = Object.fromEntries(
     ),
     I('pin', 'Drum pin', 'quest', 1, 'Four inches of iron, forged on a stove. It holds the ferry drum to its shaft.', { quest: true, model: ['guns', 'key', 1.4] }),
     I('slipkey', 'Key to the slip', 'quest', 1, 'A brass tag, RIVER & INLAND, and a key for a lock the size of a fist.', { quest: true, model: ['guns', 'key', 1.6] }),
+    I('wax', 'Tallow and wax', 'quest', 1, 'A lump the size of an egg, still warm from Viney\u2019s hand. It will take the shape of anything pressed in it.', { quest: true, model: ['guns', 'pouch', 1.2] }),
+    I('print', 'Print of a lock', 'quest', 1, 'Eight pins and a false one, the wrong way round, in wax. Ambrose Tull\u2019s own work.', { quest: true, model: ['guns', 'pouch', 1.2] }),
+    I('paykey', 'The third key', 'quest', 1, 'Ambrose made one, and they broke the second. This one was filed out of a blank tonight, by eye, to a piece of wax.', { quest: true, model: ['guns', 'key', 1.6] }),
+    I('bread8', 'Bread and an egg', 'quest', 1, 'Tied in a clean cloth. She has cut the crust off.', { quest: true, model: ['guns', 'pouch', 1.6] }),
     I('names', 'Moses\u2019s book', 'quest', 1, 'A hundred and nineteen names, and one more. It weighs nothing at all.', { quest: true, model: ['guns', 'paper', 1.2] }),
     I('ledger', 'Ashcroft\u2019s ledger', 'quest', 1, 'Every sale in it is false. Sarah and Samuel are in it. So is a place called Providence.', {
       quest: true,

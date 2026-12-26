@@ -274,6 +274,24 @@ export const DOCS: Record<string, { t: string; by: string; b: string; ch?: numbe
     by: 'Moses Carter. It was in his coat',
     b: 'It would go in a man\u2019s palm. The pages are sewn with fishing line, and the first of them is so old it has gone the colour of tea.\n\nNames. One to a line, and beside each a little drawing, because for the first six years he could not write: a bird, a skillet, a hat with a hole in it.\n\nA hundred and nineteen of them. He never told anybody it was that many.\n\nHalf way down one page, by itself, ABIGAIL, and a drawing of the moon, and no line under it. Lately somebody has drawn the line.\n\nThe last is in ink, in a careful hand he must have got from Ruth.\n\nISAIAH FREEMAN\n\nThere is no drawing. There is a space left for one.',
   },
+  charge8: {
+    ch: 8,
+    t: 'The charge book',
+    by: 'Harrow Furnace, at the scale house',
+    b: 'In blast since April 1835. Twenty-two years in one hand, and then, from the tenth of October, in another that does not lift the pen between words.\n\nCharcoal, 30 bushel. Ore, 900 lb. Limestone, 90 lb. Every twenty-five minutes, day and night.\n\nHANDS, Oct. 9: 106. Sick, 4. Whipped, 2. Run, 1.\nHANDS, Oct. 10: 106.\nHANDS, Oct. 11: 106.\n\nNobody has been sick since. Nobody has been late. Nobody has eaten.\n\nAcross the foot of the last page, over and over, until it goes off the edge:\n\nMORE',
+  },
+  overwork8: {
+    ch: 8,
+    t: 'Overwork, on a slate',
+    by: 'By the door of the bunkhouse',
+    b: 'What a man did after his task was done, and what he is owed for it.\n\nA. TULL. 3 nights at tap. $1.50. Shoes for his wife, less $1.25.\nROYAL. 11 cord wood. $4.40. Coffee, less .50. Sugar, less .30.\nTOBIAS. Christmas Day at hammer. $1. Nothing taken. \u201cFor J.\u201d\nDOVIE. Broke ore by moonlight. $2. A looking glass, less .75.\n\nSomebody has kept adding it up in the corner, very small, for Ambrose Tull:\n\n$212 toward Celia.\nPrice $900.\nPrice $1,100.\nPrice $1,250.',
+  },
+  whitmore8: {
+    ch: 8,
+    t: 'What the doctor was writing',
+    by: 'Dr. Elias Whitmore, the ink still wet',
+    b: 'Dec. 14.\n\nSubject S.F., 9. Slept five hours. Ate. Asked if I had children. I said not. He said that was probably best.\n\nHe hears it more plainly than any adult I have tried, and is less afraid of it. He says there is somebody very old in there who is frightened of the dark. I have been eleven years at this and never thought to ask it how it felt.\n\nHe counts. When he counts, it is quiet. Mr. A. believes the boy obeys it. I believe that for eight days it has been obeying the boy.\n\nThe father came. I put it to him fairly.\n\nRefused.\n\nI find that I am glad. I must be careful of that.',
+  },
 };
 export const HISTORY: Record<string, { t: string; b: string }> = {
   about: {
@@ -407,6 +425,18 @@ export const HISTORY: Record<string, { t: string; b: string }> = {
   ironhands: {
     t: 'Whose hands made the iron',
     b: 'Much of the South\u2019s iron was made by enslaved people. At the furnaces and forges of Middle Tennessee well over half the workers were Black, and most of them were enslaved: moulders, colliers, hammermen, wagoners. Some were owned by the works and some were hired by the year from someone who kept the wages. Harrow Furnace is invented. The work was not.',
+  },
+  colliers: {
+    t: 'Eating the woods',
+    b: 'A furnace like this one ran on charcoal. Hopewell Furnace in Pennsylvania burned five to six thousand cords of wood a year, which meant clearing more than 200 acres of woodland every year. Colliers stacked the wood, covered it with leaves and earth and let it smoulder for ten days to two weeks. They lived beside it in rough huts, watched as many as eight or nine at once, and walked over the top of the burning mound to find the soft places and fill them.',
+  },
+  overwork: {
+    t: 'Overwork',
+    b: 'At ironworks in the slave states, people who were enslaved had a daily task, and could be credited for work beyond it: cording wood, or working Sundays and Christmas. Account books from the ironworks of William Weaver in Virginia record it. The credit was taken in cash or at the ironmaster\u2019s own store, as sugar, coffee, shoes, cloth. The historian Charles Dew found that Sam Williams, an enslaved ironworker at Weaver\u2019s Buffalo Forge, and Nancy, his wife, each had a savings account at a bank. None of it made them free.',
+  },
+  kyiron: {
+    t: 'Iron in Kentucky',
+    b: 'Kentucky\u2019s iron works used enslaved labour from the start. The Bourbon Iron Works, built on Slate Creek in 1791, made kettles and plowshares, and cannonballs that went down the Mississippi in the War of 1812. Enslaved people did much of the heavy work there, and some of the most skilled. It shut in 1838. Harrow Furnace, and what is done in it here, are invented.',
   },
 };
 export const BARKS: Record<string, string[]> = {

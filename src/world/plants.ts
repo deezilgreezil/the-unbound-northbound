@@ -183,7 +183,7 @@ function tree(kind: 'oak' | 'pine' | 'cypress' | 'dead', seed: number, C: Record
     }
     // nothing hangs off a tree this far north
     if (
-      landNow().id !== 'ohio' &&
+      !['ohio', 'harrow'].includes(landNow().id) &&
       (kind === 'oak' || kind === 'cypress' || kind === 'dead') &&
       r.next() < (kind === 'dead' ? 0.9 : 0.7)
     )

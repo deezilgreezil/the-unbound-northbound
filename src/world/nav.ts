@@ -20,6 +20,8 @@ export class Nav {
   expanded = 0;
   /** where there are decks over water: remember how high each cell is, and never step more than a man can */
   tall: Float32Array | null = null;
+  deck = 2.4;
+  rise = 0.5;
   constructor(public col: Collision) {
     const b = col.bounds;
     this.x0 = b.x0;
@@ -54,7 +56,7 @@ export class Nav {
         const x = this.cx(i),
           z = this.cz(j),
           k = j * this.nx + i;
-        const y = this.col.floor(x, z, this.col.ground(x, z) + (this.tall ? 2.4 : 0.9), 0.3).h;
+        const y = this.col.floor(x, z, this.col.ground(x, z) + (this.tall ? this.deck : 0.9), 0.3).h;
         if (this.tall) this.tall[k] = y;
         const open = !this.col.blocked(x, z, y, r, 1.5);
         this.w[k] = open ? 1 : 0;
@@ -195,7 +197,7 @@ export class Nav {
           const q = b * nx + a;
           if (!this.w[q] || this.closed[q] === run) continue;
           if (di && dj && (!this.w[j * nx + a] || !this.w[b * nx + i])) continue;
-          if (this.tall && Math.abs(this.tall[q] - this.tall[k]) > 0.5) continue;
+          if (this.tall && Math.abs(this.tall[q] - this.tall[k]) > this.rise) continue;
           const g = this.g[k] + (di && dj ? 1.414 : 1) * (1 + this.cost[q] * 0.1);
           if (this.mark[q] !== run || g < this.g[q]) {
             this.mark[q] = run;

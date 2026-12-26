@@ -16,7 +16,7 @@ export interface RoadState {
   /** where the story was when he turned round */
   story: SaveState | null;
 }
-export const LAST = 7;
+export const LAST = 8;
 export const road: RoadState = { done: 0, lands: {}, names: [], story: null };
 const slot = (n: number) => `ch${n}end`;
 const land = (s: any): LandState => ({ flags: structuredClone(s?.flags || {}), taken: [...(s?.taken || [])], visits: 0 });

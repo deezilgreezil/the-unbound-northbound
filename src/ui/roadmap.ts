@@ -1,8 +1,8 @@
 import { Rng } from '../core/math';
 import { road, LAST } from '../game/road';
 import { NEXT, PLACES } from '../game/places';
-const WORDS = [[8, 95, 8], [38, 94, 9], [84, 58, 9], [60, 27, 8]];
-/** The whole of it on one sheet: Louisiana at the bottom, Ohio at the top. The country is real. The seven places in it are not. */
+const WORDS = [[8, 95, 8], [38, 94, 9], [80, 64, 9], [60, 27, 8]];
+/** The whole of it on one sheet: Louisiana at the bottom, Ohio at the top. The country is real. The eight places in it are not. */
 export function drawRoad(c: HTMLCanvasElement, here: number, sel: number) {
   const dpr = Math.min(2, devicePixelRatio || 1),
     W = c.clientWidth || 600,
@@ -55,7 +55,7 @@ export function drawRoad(c: HTMLCanvasElement, here: number, sel: number) {
   curve([[49, 48], [50, 66], [47, 90]], 0.8, 0.32, [2, 5]);
   word('LOUISIANA', 8, 95, 0.5, 0.85, false);
   word('MISSISSIPPI', 38, 94, 0.5, 0.85, false);
-  word('TENNESSEE', 84, 58, 0.42, 0.85, false);
+  word('TENNESSEE', 80, 64, 0.42, 0.85, false);
   word('KENTUCKY', 60, 27, 0.5, 0.85, false);
   word('OHIO', 88, 7, 0.95, 1.3, false);
   // hills and woods

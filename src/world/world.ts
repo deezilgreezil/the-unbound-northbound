@@ -121,7 +121,7 @@ export class World {
   }
   H = (x: number, z: number) => this.hc.get(x, z);
   floorAt(x: number, z: number, y = 99) {
-    return this.col.floor(x, z, Math.min(y, this.H(x, z) + (landNow().id === 'ashcroft' ? 1.2 : 5.5))).h;
+    return this.col.floor(x, z, Math.min(y, this.H(x, z) + (landNow().id === 'ashcroft' ? 1.2 : landNow().deck || 5.5))).h;
   }
   /** places trodden or standing wet: a man can lie down in them */
   wallows: { x: number; z: number; r: number }[] = [];
@@ -444,7 +444,11 @@ export class World {
     this.water = waterMesh();
     this.group.add(this.water);
     this.nav = new Nav(this.col);
-    if (landNow().id !== 'ashcroft') this.nav.tall = new Float32Array(this.nav.w.length);
+    if (landNow().id !== 'ashcroft') {
+      this.nav.tall = new Float32Array(this.nav.w.length);
+      this.nav.deck = landNow().deck || 2.4;
+      this.nav.rise = landNow().deck ? 0.82 : 0.5;
+    }
     this.nav.bake(undefined, undefined, undefined, undefined, (x, z, y) => ((this.nav.tall ? y : this.H(x, z)) < WATER ? 12 : 0));
   }
   terr!: T.Group;
@@ -466,11 +470,12 @@ export class World {
     }
     this.haloT += dt;
     this.plants.update(cam.x, cam.z, this.view);
-    for (const f of this.far) f.m.visible = Math.hypot(f.c.x - cam.x, f.c.z - cam.z) - f.r < 74;
+    const vi = landNow().vista || 1;
+    for (const f of this.far) f.m.visible = Math.hypot(f.c.x - cam.x, f.c.z - cam.z) - f.r < 74 * vi;
     for (const m of this.terr.children as T.Mesh[]) {
       const u = m.userData,
         d = Math.max(Math.abs(u.x - cam.x), Math.abs(u.z - cam.z));
-      m.visible = d < 105;
+      m.visible = d < 105 * vi;
       m.geometry = d > 52 ? u.lo : u.hi;
     }
     this.lights.update(dt, cam, px, pz);

@@ -729,7 +729,7 @@ h4 {
   font-size: 0.8em;
 }
 .skip:active,
-.skip:focus-visible {
+.skip:is(:focus-visible, [data-dev='pad'] :focus) {
   border-color: var(--ember);
   background: #3a1c10e6;
   outline: none;
@@ -811,7 +811,7 @@ button:disabled {
   border-bottom: 1px solid #0000;
 }
 .btn:hover:not(:disabled),
-.btn:focus-visible {
+.btn:is(:focus-visible, [data-dev='pad'] :focus) {
   color: var(--ember);
   border-color: var(--rust);
   outline: none;
@@ -831,7 +831,7 @@ button:disabled {
   padding: 6px 14px 8px;
 }
 .chip:hover:not(:disabled),
-.chip:focus-visible,
+.chip:is(:focus-visible, [data-dev='pad'] :focus),
 .chip:active:not(:disabled) {
   border-color: var(--ember);
   color: var(--ember);
@@ -964,7 +964,7 @@ button:disabled {
   color: #cbbd9d;
 }
 .opt:hover:not(:disabled),
-.opt:focus-visible,
+.opt:is(:focus-visible, [data-dev='pad'] :focus),
 .opt:active:not(:disabled) {
   border-color: var(--ember);
   background: #3a1c10e6;
@@ -1162,7 +1162,7 @@ input[type='range'] {
   color: var(--ember);
 }
 .cell.on,
-.cell:focus-visible {
+.cell:is(:focus-visible, [data-dev='pad'] :focus) {
   border-color: var(--ember);
   color: var(--ink);
   background: #261b13;
@@ -1317,7 +1317,7 @@ input[type='range'] {
 .pin.on i {
   box-shadow: 0 0 0 4px #ffe7b0, 0 0 0 5px #2b1a10;
 }
-.pin:focus-visible {
+.pin:is(:focus-visible, [data-dev='pad'] :focus) {
   outline: none;
 }
 .roadp {

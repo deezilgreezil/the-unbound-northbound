@@ -40,6 +40,12 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 | Chapter 6 gear and choices into Chapter 7 | carried over |
 | Chapter 7, edges of the bank, the slip and the coal flats, sprinting and dodging | no way into the river |
 | Chapter 7 triangles drawn, High | 236,000 to 632,000 in the places measured |
+| Chapter 8, start to ending, both choices (finished build, Survival) | reached the ending; one to four deaths, at the Ironbound |
+| Chapter 8, start to ending, Story | reached the ending |
+| Chapter 8, Harrowing | reached the Ironbound; the Ironbound beaten after five deaths |
+| Chapter 8, load at every stage and between its choices | all correct |
+| End of Chapter 7 into Chapter 8, a new save and one made in 0.12.0 | gear and choice carried over |
+| A simulated controller: title, settings and its sliders, new game, skipping a scene, walking, every action, satchel, journal, map, whole road, unplugging | all work |
 | Chapter 4, start to ending, telling Ruth (finished build, Survival) | reached the ending, no deaths; other runs died once in the siege |
 | Chapter 4, start to ending, keeping it from her, four other jobs (finished build, Story) | reached the ending, no deaths |
 | The Yoke, Harrowing | beaten after one death |

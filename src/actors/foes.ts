@@ -976,3 +976,110 @@ export class Hound extends Enemy {
   }
 }
 void dampAngle;
+
+/** one of the quiet, set to carry. It goes round, and goes round. It minds nothing but a blow, a man running into it, and being told */
+export class Hand extends Hollow {
+  name = 'Hollow';
+  calm = true;
+  private leg = 0;
+  private wait = 0;
+  private near = 0;
+  /** what it is pushing */
+  load: T.Object3D | null = null;
+  constructor(
+    o: EnemyOpt & { cast?: any },
+    private round: number[][],
+    start = 0,
+    load?: T.Object3D | null,
+  ) {
+    super(o);
+    this.leg = start % round.length;
+    this.hiddenFoe = true;
+    this.edge = 0;
+    if (load) {
+      this.load = load;
+      G.scene.add(load);
+      load.traverse((m) => (m.castShadow = true));
+    }
+    this.job = (dt) => this.carry(dt);
+  }
+  perceive(dt: number) {
+    if (!this.calm) return super.perceive(dt);
+    this.aware = 0;
+    const p = G.player,
+      d = dist2(p.pos.x, p.pos.z, this.pos.x, this.pos.z);
+    if (G.mode !== 'play' || Math.abs(p.pos.y - this.pos.y) > 1.6) return;
+    const v = Math.hypot(p.vel.x, p.vel.z);
+    // run at it, or keep leaning on it
+    this.near = d < 0.74 ? this.near + dt * (v > 3.4 ? 5 : 1) : Math.max(0, this.near - dt * 2);
+    if (this.near > 1.1) this.stir();
+  }
+  notice() {
+    if (!this.calm) super.notice();
+  }
+  hear(x: number, z: number, l: number, kind: string, by: string) {
+    if (!this.calm) super.hear(x, z, l, kind, by);
+    else if (kind === 'shot' && dist2(x, z, this.pos.x, this.pos.z) < 16) this.stir();
+  }
+  told(x: number, z: number) {
+    if (!this.calm) super.told(x, z);
+  }
+  hit(h: any) {
+    this.stir();
+    super.hit(h);
+  }
+  /** it stops, and so do the ones beside it, and they all look round together */
+  stir(first = true) {
+    if (!this.calm || !this.alive) return;
+    this.calm = false;
+    this.job = null;
+    this.hiddenFoe = false;
+    this.edge = 1;
+    this.know = { x: G.player.pos.x, z: G.player.pos.z, t: G.time };
+    this.aware = 1.1;
+    this.setAlert('hunting');
+    this.say('hollow_scream', 0.8, 0.4);
+    this.tip();
+    if (first) {
+      bus.emit('stirred', this);
+      for (const e of G.enemies) if (e !== this && e instanceof Hand && dist2(e.pos.x, e.pos.z, this.pos.x, this.pos.z) < 6 && Math.abs(e.pos.y - this.pos.y) < 2) e.stir(false);
+    }
+  }
+  private tip() {
+    const l = this.load;
+    if (!l) return;
+    this.load = null;
+    l.rotation.z = 1.2;
+    l.position.y += 0.22;
+    sound.play('clang', { x: l.position.x, y: l.position.y, z: l.position.z, v: 0.8, r: 0.8 });
+    this.fallen = l;
+  }
+  private fallen: T.Object3D | null = null;
+  private carry(dt: number) {
+    if (this.wait > 0) {
+      this.wait -= dt;
+      this.brake(dt);
+      return true;
+    }
+    const q = this.round[this.leg];
+    if (this.moveTo(q[0], q[1], 1.25, dt, 0.45)) {
+      this.wait = q[2] || 0;
+      this.leg = (this.leg + 1) % this.round.length;
+    }
+    return true;
+  }
+  animate(dt: number) {
+    super.animate(dt);
+    const l = this.load;
+    if (!l || !this.alive) return;
+    const x = this.pos.x + Math.sin(this.yaw) * 0.72,
+      z = this.pos.z + Math.cos(this.yaw) * 0.72;
+    l.position.set(x, this.pos.y, z);
+    l.rotation.y = this.yaw;
+  }
+  dispose() {
+    this.load?.removeFromParent();
+    this.fallen?.removeFromParent();
+    super.dispose();
+  }
+}

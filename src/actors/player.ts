@@ -154,6 +154,8 @@ export class Player {
   chainT = 0;
   private want: '' | 'light' | 'heavy' = '';
   private want2: '' | 'light' | 'heavy' = '';
+  /** a heavy blow thrown from behind the haft: the guard stays out of it until it is let go */
+  private offGuard = false;
   private wantT = 0;
   private struck = new Set<any>();
   private heldT = 0;
@@ -607,14 +609,16 @@ export class Player {
     if (H.has('slot5')) this.equip('fists');
     if (H.has('heal')) this.startHeal();
     if (H.has('reload')) this.startReload();
-    if (H.has('lure') && free && !(G.input.device === 'pad' && G.sense.has)) this.lure();
+    I.listens = G.sense.has;
+    if (free && (I.device === 'pad' && I.listens ? H.has('reload') && !this.gun : H.has('lure'))) this.lure();
     // the haft comes up: a fresh press turns a blow aside, a held one only softens it
     const g =
       !this.gun &&
       I.down.has('aim') &&
       this.over !== 'heal' &&
       this.over !== 'swap' &&
-      (free || (this.act === 'swing' && this.canLeave(true)));
+      (free || (this.act === 'swing' && !this.offGuard && this.canLeave(true)));
+    if (!I.down.has('aim') || free) this.offGuard = false;
     if (g && !this.guard) {
       this.guardGap = this.guardAge;
       this.guardAge = 0;
@@ -1046,6 +1050,7 @@ export class Player {
     if (!open || this.over === 'swap') return;
     const w = this.weapon.kind === 'melee' ? this.weapon : WEAPONS.hammer;
     const hv = this.want === 'heavy';
+    this.offGuard = hv && G.input.down.has('aim');
     const fe = hv || !this.foe || this.foe.kneeling ? this.finishable() : null;
     if (fe && (hv || fe === this.pickTarget())) {
       this.want = this.want2 = '';

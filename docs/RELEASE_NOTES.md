@@ -1,5 +1,30 @@
 # Release notes
 
+## 0.13.0 (26 December 2026)
+
+Chapter 8, *The Foundry*. Isaiah goes into an ironworks that has not stopped in two months, to find his son.
+
+- Harrow Furnace, a cold-blast ironworks built down the side of a hill in northern Kentucky: charcoal yard, charging bridge, furnace top, casting house, bunkhouse, cookhouse, pay office, and what is under it. The works is invented; how such places were laid out is not
+- The people at the barrows are not hunting him. They work, and do not look up unless they are struck, run into or leaned on
+- Disruption: when the infected come together as one, listen, get close and break their hold on each other
+- Eighteen people are still themselves, behind a barred door. Send them to the river, or ask them to run the furnace against its master
+- A key to be cut from a pressing in wax, at the hearth, by a smith
+- The Ironbound: Ephraim Harrow, who has had himself riveted into his own iron. Heat him, hit him, quench him, with the furnace, the great hammer and the water
+- Samuel
+- Eight new people drawn for the chapter, each with a face of their own, three papers, and three entries in the record: the colliers who made the charcoal, overwork, and Kentucky's iron
+
+**A controller**
+- Menus opened and shut again at once on a controller. They stay open now
+- The left stick or the D-pad moves through every menu and keeps moving while it is held, the shoulder buttons turn the tabs, the right stick scrolls, and going back returns to where you were
+- LT and RT together throw the heavy blow. Before, the guard cut it off
+- Holding D-pad left tells whoever is with him to wait or follow. Once he can listen, X strikes iron with the hammer in hand
+- PlayStation pads show their own button names. If a pad disconnects, the game pauses
+
+**The whole road**
+- Harrow Furnace is on the map once Chapter 8 is done, with three more names, making 24, three papers and three people
+
+Scripted checks on the finished build: all eight chapters reached their endings, Chapter 8 with both choices, every save point in it loads, and a save from the end of Chapter 7 goes straight on into it. One Chapter 5 run stopped in a corner of the burning hall with the script unable to finish; it can be walked out of, and the next run went through. A simulated controller went through the menus, the settings, the road map and every action. Not tested: play by hand, a real phone, frame rate, a physical controller (one was simulated).
+
 ## 0.12.0 (26 December 2026)
 
 The whole road. Every place Isaiah has come through stays open to him.

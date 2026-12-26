@@ -11,11 +11,13 @@ import { titleGone } from '../game/scenes';
 import { DOCS, HISTORY } from '../game/story';
 import {
   chapterFive,
+  chapterEight,
   chapterSeven,
   chapterSix,
   chapterFour,
   chapterThree,
   chapterTwo,
+  endEight,
   endFive,
   endSeven,
   endSix,
@@ -71,7 +73,7 @@ const row = (t: string, note: string, f: () => void) => {
   b.append(h('small', '', note));
   return b;
 };
-const CH = ['The Breaking', 'Blood in the Bayou', 'Follow the North Star', 'Sanctuary', 'The Auction', 'The Congregation', 'The Crossing'];
+const CH = ['The Breaking', 'Blood in the Bayou', 'Follow the North Star', 'Sanctuary', 'The Auction', 'The Congregation', 'The Crossing', 'The Foundry'];
 const STAGE: Record<string, string> = {
   pro: 'October',
   open: 'The forge',
@@ -127,6 +129,12 @@ const STAGE: Record<string, string> = {
   stand7: 'The slip',
   moses7: 'The slip',
   drowned: 'The coal flats',
+  ridge8: 'The charcoal yard',
+  bridge8: 'The charging bridge',
+  quart8: 'The works',
+  pay8: 'The pay office',
+  iron8: 'The casting house',
+  boy8: 'Under the hill',
 };
 const svg = (d: string, box: string) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -141,7 +149,7 @@ export class Ui {
   hud: HTMLElement;
   el: Record<string, HTMLElement> = {};
   menu: HTMLElement;
-  private stack: { el: HTMLElement; back: () => void; name: string }[] = [];
+  private stack: { el: HTMLElement; back: () => void; name: string; at?: HTMLElement }[] = [];
   icons!: Icons;
   private tipT = 0;
   private tips: string[] = [];
@@ -338,7 +346,8 @@ export class Ui {
     on('tipnow', () => {});
   }
   private lab() {
-    this.root.dataset.dev = G.input?.device;
+    const d = (document.documentElement.dataset.dev = this.root.dataset.dev = G.input?.device);
+    if (d === 'pad' && this.open && !this.menu.contains(document.activeElement)) this.first(this.menu);
   }
   toast(t: string, icon?: string) {
     const e = h('div', 'gi', [
@@ -367,7 +376,7 @@ export class Ui {
       guard: t
         ? 'A pale glint can be turned: raise the shield just before it lands, then strike back. A red one cannot. Dodge it.'
         : `A pale glint can be turned: raise the haft ${L('aim')} just before it lands, then strike back. A red one cannot. Dodge ${L('dodge')}.`,
-      finish: t ? 'Beaten to the knees. Tap Finish to end it.' : `Beaten to the knees. End it ${L('heavy')}.`,
+      finish: t ? 'Beaten to the knees. Tap Finish to end it.' : `Beaten to the knees. End it ${L(G.input.device === 'pad' ? 'melee' : 'heavy')}.`,
       bleed: t
         ? 'You are bleeding, and leaving a trail. Tap the cross to bind the wound.'
         : `You are bleeding, and leaving a trail. Bind it ${L('heal')}.`,
@@ -636,13 +645,15 @@ export class Ui {
       v.project(G.stage.cam);
       E.style.transform = `translate(${(((v.x + 1) / 2) * innerWidth).toFixed(0)}px,${(((1 - v.y) / 2) * innerHeight).toFixed(0)}px) translate(-50%,-100%)`;
       const w =
-        (G.input.device === 'touch' ? '' : (G.input.device === 'pad' ? 'RB' : G.input.label('heavy')) + '  ') +
+        (G.input.device === 'touch' ? '' : G.input.label(G.input.device === 'pad' ? 'melee' : 'heavy') + '  ') +
         (fin.dark ? 'Release' : 'Finish');
       if (E.textContent !== w) E.textContent = w;
     }
   }
   // ---- menus
   private push(name: string, el: HTMLElement, back: () => void) {
+    const at = this.stack[this.stack.length - 1];
+    if (at?.el.contains(document.activeElement)) at.at = document.activeElement as HTMLElement;
     this.menu.replaceChildren(el);
     this.menu.className = 'menu on ' + name;
     this.open = name;
@@ -652,7 +663,12 @@ export class Ui {
     G.input.clear();
     G.touch?.show(false);
     if (G.input.device !== 'touch')
-      requestAnimationFrame(() => (el.querySelector('button:not([disabled])') as HTMLElement)?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => this.first(el));
+  }
+  /** where the mark starts: on what the page is for, not on the way out of it */
+  private first(el: HTMLElement) {
+    const q = 'button:not([disabled])';
+    ((el.querySelector('section ' + q) || el.querySelector(q)) as HTMLElement)?.focus({ preventScroll: true });
   }
   private pop() {
     this.stack.pop();
@@ -661,6 +677,8 @@ export class Ui {
       this.menu.replaceChildren(t.el);
       this.menu.className = 'menu on ' + t.name;
       this.open = t.name;
+      // back to where the mark was
+      if (G.input.device !== 'touch') t.at?.isConnected ? t.at.focus({ preventScroll: true }) : this.first(t.el);
     } else this.close();
   }
   close() {
@@ -759,7 +777,7 @@ export class Ui {
       h(
         'p',
         'ver',
-        `Chapters One to Seven, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`,
+        `Chapters One to Eight, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`,
       ),
     ]);
     this.stack = [];
@@ -849,7 +867,8 @@ export class Ui {
       save.get('ch4end'),
       save.get('ch5end'),
       save.get('ch6end'),
-    ]).then(([s, s2, s3, s4, s5, s6]) =>
+      save.get('ch7end'),
+    ]).then(([s, s2, s3, s4, s5, s6, s7]) =>
       this.asks('Where does it begin?', [
         line('The prologue', 'One day in October, before all of it', () => go(() => newGame())),
         line('The Breaking', 'Chapter One. The night it begins, in the forge', () => go(() => newGame(true))),
@@ -890,6 +909,13 @@ export class Ui {
             ? 'Chapter Seven. With what you carried down off the ridge'
             : 'Chapter Seven. The Ohio River, one ferry, and forty-one people to put across it',
           () => go(() => chapterSeven()),
+        ),
+        line(
+          'The Foundry',
+          s7
+            ? 'Chapter Eight. With what you carried down to the river, and away from it'
+            : 'Chapter Eight. An ironworks that has not stopped in two months, and Samuel somewhere in it',
+          () => go(() => chapterEight()),
         ),
       ]),
     );
@@ -1069,7 +1095,7 @@ export class Ui {
           [L('dodge'), 'Step aside, twice to roll, or vault a low fence'],
           [L('fire'), 'Strike or fire'],
           [L('aim'), 'Aim a gun, or guard with the hammer or bare arms'],
-          [L('melee'), 'Hammer strike'],
+          [L('melee'), G.input.device === 'pad' ? 'Hammer strike, and finish a man on his knees' : 'Hammer strike'],
           [L('heavy'), 'Heavy blow, launch, sweep, finish. With bare hands: knee, uppercut, throw'],
           [G.input.device === 'pad' ? L('next') : L('slot5'), 'Bare hands'],
           [L('reload'), 'Reload'],
@@ -1471,6 +1497,20 @@ export class Ui {
         h('p', 'now', G.ch.objective || 'Survive.'),
         roaming()
           ? h('p', '', 'I have come back down the road. There are people on it nobody wrote down.')
+          : G.ch.n === 8
+          ? h(
+              'p',
+              '',
+              G.ch.idx() >= G.ch.idx('boy8' as any)
+                ? 'He built that iron on himself. It came off the same way it went on.'
+                : G.ch.flags.hands8 === 1
+                  ? 'Eighteen people heard what I asked, and nobody sat back down.'
+                  : G.ch.flags.hands8 === 0
+                    ? 'They are gone to the river. Viney would not go. She has a tray to carry.'
+                    : G.ch.flags.voice8
+                      ? 'Break the hold on one and the ones beside it wake too. Nobody in here is by himself.'
+                      : 'They push the barrows and they do not look up. Walk slow. Look at the ground.',
+            )
           : G.ch.n === 5
           ? h(
               'p',
@@ -1530,9 +1570,15 @@ export class Ui {
           roaming()
             ? road.story && !road.story.over
               ? 'The story is where I left it. I can go on with it whenever I like.'
-              : (road.story?.ch || 7) >= LAST
-                ? 'Harrow Furnace is next, six miles south. The whole road is open to me until then.'
+              : (road.story?.ch || LAST) >= LAST
+                ? 'Samuel is under the hill. The whole road is open to me until I go down.'
                 : 'The next stretch of the road north is waiting for me. I can go on whenever I like.'
+            : G.ch.n === 8
+            ? G.ch.idx() >= G.ch.idx('boy8' as any)
+              ? 'He is under the pay office. There is a way down behind the cage.'
+              : G.ch.flags.plate8 || G.inv.s.docs.includes('charge8')
+                ? 'Samuel is here. They bring him food twice a day, so he is alive.'
+                : 'Samuel came here in a wagon. It is written down.'
             : G.ch.n === 7
             ? G.ch.idx() >= G.ch.idx('moses7' as any)
               ? 'Sarah is over. Samuel is six miles south, at a furnace.'
@@ -1658,7 +1704,7 @@ export class Ui {
       const goes = (t: string, f: () => void, cls = '') => h('button', 'btn set ' + cls, t, { ...(why ? { disabled: '' } : {}), onclick: () => (sound.play('paper', { v: 0.5 }), f()) });
       const side = h('div', 'roadp', [
         h('h4', '', shut ? (n === at ? 'Where the story is' : 'Not reached yet') : q!.name),
-        h('p', 'dimt', shut ? (n > LAST ? 'Chapter Eight is not made yet.' : n === at ? q!.ch : `Opens when you finish ${CH[n - 2]}.`) : `${q!.sub}. ${q!.ch}`),
+        h('p', 'dimt', shut ? (n > LAST ? 'Chapter Nine is not made yet.' : n === at ? q!.ch : `Opens when you finish ${CH[n - 2]}.`) : `${q!.sub}. ${q!.ch}`),
         shut ? null : h('p', '', q!.now),
         shut
           ? null
@@ -1866,7 +1912,7 @@ export class Ui {
   }
   ending() {
     const n = G.ch.n;
-    const over = closed(n, [endOne, endTwo, endThree, endFour, endFive, endSix, endSeven][n - 1]());
+    const over = closed(n, [endOne, endTwo, endThree, endFour, endFive, endSix, endSeven, endEight][n - 1]());
     const s = G.stats,
       F = G.ch.flags,
       m = Math.floor(s.time / 60);
@@ -1940,8 +1986,20 @@ export class Ui {
         did: F.books7
           ? 'You sent Ruth\u2019s books over with the living. Nine hundred names are in Ohio tonight.'
           : 'You buried Ruth\u2019s books under the sycamore, and the ferry ran light.',
-        next: 'Forty-one people are on the other side, and Sarah is one of them. Moses Carter is not. The road turns south, to Harrow Furnace, in Chapter Eight: The Foundry. It is not made yet.',
+        next: 'Forty-one people are on the other side, and Sarah is one of them. Moses Carter is not. The road turns south, to Harrow Furnace, in Chapter Eight: The Foundry. He keeps what he is carrying.',
         true: 'Moses Carter, Kit Marrow, Harrow Furnace and the landing are invented. The people who rowed back across the Ohio by night, the houses that took them in, and the law that could still reach them on the other side were not. The record is in the journal.',
+        go: ['Continue to Chapter Eight', () => chapterEight()] as [string, () => any],
+      },
+      {
+        n: 'Eight',
+        t: 'The Foundry',
+        did: F.hands8
+          ? F.burnt8
+            ? 'You asked, and eighteen people stood up and worked the furnace against him. It cost Ambrose Tull the use of an arm.'
+            : 'You asked, and eighteen people stood up and worked the furnace against him. Every one of them walked out.'
+          : 'You sent eighteen people to the river, and ran the works against him alone. Every one of them got there.',
+        next: 'The fire at Harrow is going out. Samuel is under the hill, and something is looking out of his eyes. The road goes down in Chapter Nine: The Last Master. It is not made yet.',
+        true: 'Harrow Furnace, Ephraim Harrow and the people of the bunkhouse are invented. Enslaved men and women made a great part of the iron in the South, hired by the year from whoever claimed them, and some did buy a wife or a child with what they earned at night. The record is in the journal.',
       },
     ][n - 1];
     const el = h('div', 'page endp', [
@@ -1994,10 +2052,25 @@ export class Ui {
       this.back();
       return;
     }
+    if (this.open === 'pause' && H.has('pause')) return void this.back();
+    // the shoulder buttons turn the tabs, and the right stick runs down a long page
+    if (G.input.device === 'pad') {
+      const t = Array.from(this.menu.querySelectorAll('button.tab')) as HTMLElement[],
+        k = t.findIndex((b) => b.classList.contains('on')),
+        w = H.has('melee') ? 1 : H.has('lure') ? -1 : 0;
+      if (w && k >= 0) return void t[(k + w + t.length) % t.length].click();
+      if (G.input.ly) {
+        const s = ([this.menu, ...Array.from(this.menu.querySelectorAll('*'))] as HTMLElement[]).filter((e) => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)),
+          a = document.activeElement,
+          b = s.filter((e) => e.contains(a)).pop() || s.sort((p, q) => q.clientHeight - p.clientHeight)[0];
+        if (b) b.scrollTop += Math.sign(G.input.ly) * 900 * dt;
+      }
+    }
     const dir = H.has('up') ? [0, -1] : H.has('down') ? [0, 1] : H.has('left') ? [-1, 0] : H.has('right') ? [1, 0] : null;
     const cur = document.activeElement as HTMLElement;
     if (H.has('ok') && G.input.device === 'pad') {
-      cur?.click?.();
+      if (this.menu.contains(cur)) cur.click();
+      else this.first(this.menu);
       return;
     }
     if (!dir) return;
@@ -2040,6 +2113,7 @@ const BUSY = new Set<string>([
   'cross', 'widow', 'night', 'hunt', 'siege', 'yoke',
   'house5', 'cells', 'mirrors', 'unlock', 'books', 'wharf',
   'night6', 'under', 'chamber', 'shepherd', 'stand7', 'moses7', 'drowned',
+  'pay8', 'iron8', 'boy8',
 ]);
 const later0 = (f: () => void) => setTimeout(f, 30);
 declare const __VER__: string;

@@ -44,6 +44,14 @@ export const CAST = [
   'abigail',
   'kit',
   'enforcer',
+  'ambrose',
+  'viney',
+  'cyrus',
+  'whitmore',
+  'ironbound',
+  'royal',
+  'tobias',
+  'dovie',
 ] as const;
 /** people met only in Chapter Three, fetched when it starts */
 const THREE: string[] = ['caleb', 'lettie', 'hester', 'ruby', 'gabriel', 'ned', 'crowe', 'huntsman'];
@@ -55,7 +63,9 @@ const FIVE: string[] = [...FOUR, 'beaumont', 'collector', 'gent', 'lady', 'stewa
 const SIX: string[] = ['voss', 'shepherd', 'brother', 'sister', 'abigail', 'ida', 'solomon'];
 /** the river, and everybody Ruth has got as far as it */
 const SEVEN: string[] = ['kit', 'enforcer', 'ruth', 'ida', 'solomon', 'june', 'ruby', 'gabriel', 'steward'];
-const LATER = [...THREE, ...FIVE, ...SIX, ...SEVEN];
+/** Harrow Furnace: who keeps it hot, who feeds them, and who has come to look at the boy */
+const EIGHT: string[] = ['enforcer', 'ambrose', 'viney', 'cyrus', 'royal', 'tobias', 'dovie', 'whitmore', 'ironbound'];
+const LATER = [...THREE, ...FIVE, ...SIX, ...SEVEN, ...EIGHT];
 /** the forge scene on its own needs only these */
 const FORGE: string[] = ['isaiah', 'jeremiah', 'overseer'];
 const only = new URLSearchParams(location.search).get('only');
@@ -74,6 +84,7 @@ export const loadCastThree = () => fetchCast(THREE.filter((n) => !proto.has(n)))
 export const loadCastFive = () => fetchCast(FIVE.filter((n) => !proto.has(n)));
 export const loadCastSix = () => fetchCast(SIX.filter((n) => !proto.has(n)));
 export const loadCastSeven = () => fetchCast(SEVEN.filter((n) => !proto.has(n)));
+export const loadCastEight = () => fetchCast(EIGHT.filter((n) => !proto.has(n)));
 /** just these, for somebody passing through */
 export const loadNames = (l: string[]) => fetchCast(l.filter((n) => !proto.has(n)));
 export const loadCastFour = () => fetchCast(FOUR.filter((n) => !proto.has(n)));

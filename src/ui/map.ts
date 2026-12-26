@@ -5,6 +5,7 @@ import { BRANCH, PINEY_PATHS } from '../world/piney';
 import { BRANCH4, CELLAR, CHAPEL_PATHS, HOUSE, SHED, WELL, YARD } from '../world/chapel';
 import { HALL, LANDING_PATHS, LONG, PEN, SMITHY } from '../world/landing';
 import { BARN, FERRY7, FLATS, OHIO_PATHS, SLIP, STORE } from '../world/ohio';
+import { BUNK, CAST, CELL8, COOK, COUNT, HARROW_PATHS, HELVE, SPOUT, STACK } from '../world/harrow';
 import { ACCORD_PATHS, CHURCH, GUEST, SHED as SHED6, UNDER } from '../world/accord';
 import { Rng } from '../core/math';
 import { settings } from '../core/settings';
@@ -43,8 +44,15 @@ const SEVEN = [
   { n: 'The landing', z0: 40, z1: -24 },
   { n: 'The river', z0: -8, z1: -136 },
 ];
+const EIGHT = [
+  { n: 'The hill above', z0: -36, z1: -102 },
+  { n: 'The works', z0: 26, z1: -40 },
+  { n: 'Under the hill', z0: 104, z1: 62 },
+];
 const sheets = () =>
-  G.ch.n === 7
+  G.ch.n === 8
+    ? EIGHT
+    : G.ch.n === 7
     ? SEVEN
     : G.ch.n === 6
       ? SIX
@@ -58,7 +66,9 @@ const sheets = () =>
               ? TWO
               : ONE;
 export const sheetNames = () =>
-  G.ch.n === 7
+  G.ch.n === 8
+    ? ['The hill above', 'The works', 'Under the hill']
+    : G.ch.n === 7
     ? ['The hill', 'The landing', 'The river']
     : G.ch.n === 6
       ? ['The ridge', 'The settlement', 'Under the church']
@@ -74,6 +84,7 @@ export const sheetNames = () =>
 /** Isaiah's own map: drawn from memory and corrected as he finds things. It never shows a dot unless simplified navigation is on. */
 export function sheetNow() {
   const z = G.player.pos.z;
+  if (G.ch.n === 8) return z > 60 ? 2 : z > -38 ? 1 : 0;
   if (G.ch.n === 7) return z > 38 ? 0 : z > -22 ? 1 : 2;
   if (G.ch.n === 6) return z > 30 ? 0 : z > -80 ? 1 : 2;
   if (G.ch.n === 5) return z > 34 ? 0 : z > -20 ? 1 : 2;
@@ -372,6 +383,34 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
     }
     for (let i = 0; i < 50; i++) tree(r.sign() * r.range(28, 46), r.range(-46, 90));
   };
+  const works = () => {
+    for (const id in HARROW_PATHS) line(HARROW_PATHS[id], id === 'ridge' ? 2.2 : 1.4, [6, 5], 0.7);
+    line([[0, -43], [0, -36]], 4);
+    box(STACK.x, STACK.z, 5.4, 5.4);
+    text('the furnace', STACK.x + 14, STACK.z, 0.9, true);
+    text('the charging bridge', -15, -40, 0.8, true);
+    text('coal', -9, -53, 0.8, true);
+    text('ore', 11, -55, 0.8, true);
+    for (const p of G.world.ref.pits8) box(p.x, p.z, p.r * 0.7, p.r * 0.7);
+    text('pits', 11.5, -73.5, 0.8, true);
+    box(CAST.x, CAST.z, CAST.hx, CAST.hz);
+    text('the casting house', CAST.x, CAST.z + 9);
+    text('hammer', HELVE.x, HELVE.z, 0.7, true);
+    text('spout', SPOUT.x, SPOUT.z, 0.7, true);
+    line([[-10.3, -29], [-10.3, -17]], 3);
+    text('the long stair', -19, -24, 0.8, true);
+    box(BUNK.x, BUNK.z, BUNK.hx, BUNK.hz);
+    text(G.ch.flags.bunk8 ? 'they are awake' : 'barred', BUNK.x, BUNK.z + 7, 0.8, true);
+    box(COOK.x, COOK.z, COOK.hx, COOK.hz);
+    text('cookhouse', COOK.x, COOK.z + 6.6, 0.8, true);
+    box(COUNT.x, COUNT.z, COUNT.hx, COUNT.hz);
+    text('pay office', COUNT.x, COUNT.z + 7.6);
+    if (G.ch.flags.under8) {
+      box(CELL8.x, CELL8.z, CELL8.hx, CELL8.hz);
+      text('forty steps', CELL8.x + 14, CELL8.z, 0.8, true);
+    }
+    for (let i = 0; i < 40; i++) tree(r.sign() * r.range(24, 46), r.range(-100, -40));
+  };
   const river = () => {
     for (const id in OHIO_PATHS) line(OHIO_PATHS[id], id === 'road' ? 2.2 : 1.4, [6, 5], 0.7);
     line(
@@ -407,7 +446,8 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   const F = G.ch.flags,
     R = G.world.ref,
     st = G.ch.idx();
-  if (G.ch.n === 7) river();
+  if (G.ch.n === 8) works();
+  else if (G.ch.n === 7) river();
   else if (G.ch.n === 6) accord();
   else if (G.ch.n === 5) landing();
   else if (G.ch.n === 4) chapel();
@@ -563,7 +603,24 @@ export function nearText() {
   const p = G.player.pos,
     R = G.world.ref;
   const L: [string, number, number][] =
-    G.ch.n === 7
+    G.ch.n === 8
+      ? [
+          ['the top of the ridge', 2, -94],
+          ['the charcoal pits', -8, -78],
+          ['the head of the yard', 0, -56],
+          ['the scale house', 4, -48],
+          ['the charging bridge', 0, -40],
+          ['the furnace top', 0, -30],
+          ['the long stair', -10.3, -23],
+          ['the casting house', 2.5, -11],
+          ['the bunkhouse', -22, -9],
+          ['the cookhouse', -21, 9],
+          ['the bell', -11, 5],
+          ['the pay office', 15, 15],
+          ['the brick room', 0, 78],
+          ['the end of the brick room', 0, 90],
+        ]
+      : G.ch.n === 7
       ? [
           ['the top of the hill', 2, 88],
           ['the path down', 0, 62],

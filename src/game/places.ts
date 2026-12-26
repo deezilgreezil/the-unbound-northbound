@@ -2,7 +2,8 @@ import { G } from './ctx';
 import type { CastName } from '../actors/character';
 import { FLATS, SLIP } from '../world/ohio';
 import { FERRY } from '../world/bayou';
-/** Seven places, and what is still in them once the story has gone by. Everybody named here is invented. */
+import { road } from './road';
+/** Eight places, and what is still in them once the story has gone by. Everybody named here is invented. */
 export interface At {
   x: number;
   z: number;
@@ -34,6 +35,8 @@ export interface Folk {
   at: () => At;
   clip?: string;
   lines: string[];
+  /** what they say if the story went another way */
+  or?: { when: () => boolean; lines: string[] };
   /** said first, once Moses is gone */
   moses?: string;
   gift?: [string, number];
@@ -52,6 +55,10 @@ export interface Place {
   name: string;
   sub: string;
   ch: string;
+  /** what the two ends of it say, where south and north would be a lie */
+  ways?: { south?: string; north?: string };
+  /** the end of the road, for now: what it says there, and what he says */
+  shut?: [string, string];
   /** where it is on the big map, in hundredths */
   m: [number, number];
   /** how it stands with this place now */
@@ -608,6 +615,7 @@ export const PLACES: Place[] = [
     sub: 'Kentucky, and the other side',
     ch: 'Chapter Seven, The Crossing',
     m: [81, 25],
+    ways: { north: 'Go down the works road to Harrow Furnace' },
     now: 'Forty-one went over, and the word has gone back down the road. Somebody is waiting at the slip most nights.',
     south: at(2.2, 84, PI),
     north: at(28, 15.2, -PI / 2),
@@ -692,8 +700,126 @@ export const PLACES: Place[] = [
       { k: 'h', x: -30, z: 18 },
     ],
   },
+  {
+    n: 8,
+    land: 'harrow',
+    name: 'Harrow Furnace',
+    sub: 'Kentucky, six miles south of the river',
+    ch: 'Chapter Eight, The Foundry',
+    m: [93, 36],
+    ways: { south: 'Go back up the works road to the Ohio Landing' },
+    shut: ['Look into the dark under the hill', 'Samuel. I\u2019m coming down. Keep counting.'],
+    now: 'Nobody has fed the furnace. It is the first quiet there has been on this hill in twenty-two years, and people keep stopping to listen to it.',
+    south: at(2.6, -94.5, 0),
+    north: at(0, 93.2, PI),
+    sure: { voice8: 1, top8: 1, broke8: 1, bunk8: 1, wax8: 1, print8: 1, key8: 1, open8: 1, met8: 1, plates8: 0, gate8: 1, under8: 0 },
+    stage: 'boy8',
+    build: 'boy8',
+    hour: 'gold',
+    mood: 'sorrow',
+    papers: () => [
+      { id: 'charge8', at: p3(R().scale8), label: 'Read the charge book', learn: 'colliers' },
+      { id: 'overwork8', at: p3(R().slate8), label: 'Read the slate', learn: 'overwork' },
+      { id: 'whitmore8', at: p3(R().desk8), label: 'Read what he was writing', learn: 'kyiron' },
+    ],
+    hops: () => [
+      { id: 'down8', label: 'Go down under the hill', at: { x: R().drop8.x, z: R().drop8.z }, to: { x: 0, z: 71.4, yaw: 0 } },
+      { id: 'up8', label: 'Climb back up to the pay office', at: { x: 0, z: 70.8, y: 1 }, to: { x: R().drop8.x - 0.6, z: R().drop8.z, yaw: -PI / 2 } },
+    ],
+    names: [
+      {
+        id: 'thumb',
+        k: 'look',
+        name: 'Anson Pike',
+        by: 'The sand floor of the casting house',
+        label: 'Look at the mark in the iron',
+        at: () => ({ x: -2.3, z: -13 }),
+        b: 'The last iron out of the furnace went cold in the beds, and nobody has broken it up.\n\nIn every tenth bar there is a dent the size of a thumb, pressed in the sand before the iron came. Isaiah goes along on his knees counting them. In one bed, just once, the thumb has turned into letters:\n\nA. PIKE\n\nFor eleven years a piece of him went out of the gate every day, and nobody at the other end ever knew what they were looking at.',
+      },
+      {
+        id: 'harmon',
+        k: 'listen',
+        name: 'Harmon',
+        by: 'The furnace top, by the rail',
+        who: 'A man, a long way down',
+        t: 'Harmon. It was slick. That\u2019s all it was. It was only slick. Tell my mother I wasn\u2019t pushed and I didn\u2019t jump.',
+        at: at(3.4, -27.2),
+        b: 'Ambrose remembers him. He was seventeen, and he sang.\n\nThe company put it down as a loss of one, and wrote to Mr. Nance\u2019s estate about the money. They did not stop the blast. You can\u2019t, they said.\n\nIsaiah writes that it was slick, because he was asked to.',
+      },
+      {
+        id: 'colliers8',
+        k: 'root',
+        name: 'Old Fed, and the boy Christmas',
+        by: 'The charcoal pits',
+        calls: true,
+        at: at(9.2, -72.4),
+        b: 'Colliers work in twos: one to sleep, and one to walk the pit and listen for the fire breaking out. It had taken them that way, one lying down and one standing over him.\n\nThere is a stick beside them with a notch for every night the old man let the boy sleep through. The boy never knew it. There are sixty-one.\n\nHe writes them on one line, with nothing in between.',
+      },
+    ],
+    folk: [
+      {
+        cast: 'ambrose',
+        who: 'Ambrose Tull',
+        from: 8,
+        at: at(-4.8, -8.4, 1.4),
+        lines: [
+          'Hear that? No. Nor me. I keep holding my breath to hear it better.',
+          'I had two hundred and twelve dollars toward her. I\u2019m going to walk down there and not pay it.',
+          'Twenty-two years I kept her lit. I thought I\u2019d be sorry.',
+        ],
+        or: {
+          when: () => !road.lands[8]?.flags.hands8,
+          lines: [
+            'We were on the slip. The ferry was in. And I looked round, and there wasn\u2019t any smoke.',
+            'I came back up by myself to hear it. That\u2019s all I wanted. Then I\u2019ll go over.',
+            'I had two hundred and twelve dollars toward her. I\u2019m going to walk down there and not pay it.',
+          ],
+        },
+      },
+      {
+        cast: 'viney',
+        who: 'Viney',
+        from: 8,
+        at: at(-17.6, 6.2, 1.3),
+        lines: [
+          'Your boy likes his crust cut off. He was ashamed to say it. I knew by what came back on the plate.',
+          'I cooked for a hundred and six, and the last two months a hundred of them never lifted a spoon. I cooked it anyway.',
+          'Sit down. I know you won\u2019t. I say it to everybody.',
+        ],
+        gift: ['salve', 1],
+      },
+      {
+        cast: 'dovie',
+        who: 'Dovie',
+        from: 8,
+        at: at(-9.4, 9.8, 2.6),
+        lines: [
+          'I said good morning to my sister. She said, is it?',
+          'We sit them down and tell them what they\u2019re called. Some of them argue.',
+          'Eleven don\u2019t know who they were. We\u2019ve said we\u2019ll stay till they do.',
+        ],
+        or: {
+          when: () => !road.lands[8]?.flags.hands8,
+          lines: [
+            'I got as far as the sycamore. My sister was still up here. So that was that.',
+            'I said good morning to her. She said, is it?',
+            'We sit them down and tell them what they\u2019re called. Some of them argue.',
+          ],
+        },
+      },
+    ],
+    foes: [
+      { k: 'h', x: 6, z: -66 },
+      { k: 'h', x: -8, z: -60 },
+      { k: 'a', x: 14, z: -52 },
+      { k: 'o', x: -30, z: 18, route: [[-30, 18, 3], [-14, 15, 2]] },
+      { k: 'e', x: 6, z: -80 },
+      { k: 'd', x: 1.4, z: 80 },
+      { k: 'h', x: -1.2, z: 87 },
+    ],
+  },
 ];
 export const place = (n: number) => PLACES[n - 1];
 export const NAMES = PLACES.flatMap((p) => p.names);
-export const NEXT = { name: 'Harrow Furnace', sub: 'Six miles south of the river', ch: 'Chapter Eight, The Foundry', m: [91, 40] as [number, number] };
+export const NEXT = { name: 'Under the hill', sub: 'Where the roots go', ch: 'Chapter Nine, The Last Master', m: [95, 51] as [number, number] };
 void FERRY;

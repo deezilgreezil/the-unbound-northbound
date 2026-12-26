@@ -26,7 +26,8 @@ export type Stage4 = 'lane' | 'rest' | 'ledgers' | 'ready' | 'siege' | 'yoke' | 
 export type Stage5 = 'gate5' | 'smith5' | 'house5' | 'cells' | 'mirrors' | 'unlock' | 'books' | 'wharf';
 export type Stage6 = 'ridge6' | 'accord' | 'night6' | 'under' | 'chamber' | 'shepherd';
 export type Stage7 = 'bluff7' | 'barn7' | 'wharf7' | 'stand7' | 'moses7' | 'drowned';
-export type Stage = Stage1 | Stage2 | Stage3 | Stage4 | Stage5 | Stage6 | Stage7 | 'roam';
+export type Stage8 = 'ridge8' | 'bridge8' | 'quart8' | 'pay8' | 'iron8' | 'boy8';
+export type Stage = Stage1 | Stage2 | Stage3 | Stage4 | Stage5 | Stage6 | Stage7 | Stage8 | 'roam';
 export const ORDER: Stage[] = ['pro', 'open', 'fight', 'forge', 'yard', 'gate', 'field', 'forest', 'gin', 'boss', 'end'];
 export interface SaveState {
   v: 1;
@@ -1982,7 +1983,7 @@ export class Chapter {
     else if (st === 'end') t = 'freedom';
     else if (st === 'pro') t = (this.flags.pro || 0) < 2 ? 'sanctuary' : 'sorrow';
     else if (st === 'open') t = 'none';
-    else if (st === 'boss' || st === 'widow' || st === 'hunt' || st === 'yoke' || st === 'mirrors') t = G.boss?.active && G.boss.alive ? 'boss' : 'none';
+    else if (st === 'boss' || st === 'widow' || st === 'hunt' || st === 'yoke' || st === 'mirrors' || st === 'iron8') t = G.boss?.active && G.boss.alive ? 'boss' : 'none';
     else if (this.fightT > 0) {
       t = this.hotT > 0 ? 'combat_high' : 'combat';
       k = 1;

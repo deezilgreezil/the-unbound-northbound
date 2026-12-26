@@ -4,6 +4,7 @@ import { bus } from '../core/events';
 import { sound } from '../audio/audio';
 import { clamp, damp, dist2 } from '../core/math';
 import { settings } from '../core/settings';
+import { RANK, type Alert } from './pursuit';
 import type { Character } from '../actors/character';
 /** how far off he can feel them */
 export const REACH = 24;
@@ -124,6 +125,8 @@ export class Sense {
     this.echoes = [];
     this.heard.clear();
     this.rate = 1;
+    this.brkT = 0;
+    this.bossT = -99;
     this.show(0);
   }
   toggle(v = !this.on) {
@@ -150,6 +153,46 @@ export class Sense {
     G.input.clear?.();
     bus.emit('gripped', this);
   }
+  private brkT = 0;
+  /** those near enough, and held tight enough, to be shaken loose */
+  linked(): any[] {
+    if (!this.on || this.k < 0.4 || this.brkT > 0 || !G.inv.s.up.includes('disrupt')) return [];
+    const p = G.player.pos,
+      L: any[] = G.enemies.filter(
+        (e: any) => e.alive && e.dark && !e.kneeling && !e.called && !e.hiddenFoe && e.act !== 'held' && RANK[(e as any).alert as Alert] >= 4 && dist2(e.pos.x, e.pos.z, p.x, p.z) < 8 && Math.abs(e.pos.y - p.y) < 2.4,
+      );
+    const b = G.boss as any;
+    if (b?.active && b.alive && !b.kneeling && b.broken && G.time - this.bossT > 24 && dist2(b.pos.x, b.pos.z, p.x, p.z) < 9) L.push(b);
+    return L;
+  }
+  private bossT = -99;
+  /** DISRUPTION. It is not one thing holding them, it is all of them holding on to each other. He finds the link and hits it */
+  disrupt() {
+    const L = this.linked();
+    if (!L.length) return;
+    this.brkT = 5;
+    this.on = false;
+    sound.play('choir', { v: 1, r: 1.5 });
+    sound.play('anvil', { v: 0.9, r: 0.7 });
+    sound.play('heart', { v: 1 });
+    G.cam.shake(0.5);
+    G.hitstop = Math.max(G.hitstop, 0.1);
+    for (const e of L) {
+      const c = e.chest(V);
+      G.stage.fx.sparks(c.x, c.y, c.z, 34, 0, 1, 0, 1.8);
+      if (e.isBoss) {
+        this.bossT = G.time;
+        e.broken();
+        continue;
+      }
+      e.canKneel = true;
+      e.kneel(4.4);
+      e.vel.set(0, 0, 0);
+    }
+    this.root = clamp(this.root + 34, 0, 100);
+    bus.emit('sense', false);
+    bus.emit('disrupted', L);
+  }
   /** which way his legs go when they are not altogether his */
   bend(x: number, z: number, mag: number): [number, number, number] {
     if (this.grip <= 0) return [x, z, mag];
@@ -171,6 +214,7 @@ export class Sense {
   update(dt: number) {
     const H = this.has;
     this.rest -= dt;
+    this.brkT -= dt;
     if (H && G.mode === 'play' && G.input.hit.has('sense') && !G.player.fin) this.toggle();
     if (this.on && (G.mode !== 'play' || !H || !G.player.alive)) this.on = false;
     const easy = settings.difficulty === 'story' ? 0.6 : settings.difficulty === 'harrowing' ? 1.25 : 1;

@@ -109,6 +109,11 @@ export class Roam extends Chapter {
       R.hatch.set(2);
       R.under.dead(true);
     }
+    if (n === 8) {
+      // nobody has fed it
+      R.throat.set(false);
+      R.tap8.glow.on = R.tap8.eye.visible = false;
+    }
     if (n === 7) {
       R.chain7.set(false);
       R.sign7.set(false);
@@ -206,6 +211,7 @@ export class Roam extends Chapter {
     if (n === 4) this.bench('forge', G.world.ref.anvil4);
     if (n === 5) this.bench('forge', G.world.ref.bench5);
     if (n === 7) this.grave();
+    if (n === 8) this.bench('forge', G.world.ref.forge8);
     this.wild();
   }
   private bench(w: string, o: any) {
@@ -331,7 +337,7 @@ export class Roam extends Chapter {
           const F = this.flags,
             k = F[key] || 0;
           c.yaw = yawOf(G.player.pos.x - c.pos.x, G.player.pos.z - c.pos.z);
-          const L = f.moses && road.done >= 7 && !F[key + 'm'] ? (F[key + 'm'] = f.moses) : f.lines[k % f.lines.length];
+          const L = f.moses && road.done >= 7 && !F[key + 'm'] ? (F[key + 'm'] = f.moses) : ((l) => l[k % l.length])(f.or?.when() ? f.or.lines : f.lines);
           if (L !== f.moses) F[key] = k + 1;
           this.say(f.who, L, 1.8 + L.length * 0.05);
           c.talk(1.4 + L.length * 0.05);
@@ -426,14 +432,14 @@ export class Roam extends Chapter {
             : closed
               ? to === story && to <= LAST
                 ? 'Go on with the story'
-                : 'Look down the works road'
-              : `Go ${side} to ${place(to).name}`,
+                : this.p.shut?.[0] || 'Look up the road'
+              : this.p.ways?.[side] || `Go ${side} to ${place(to).name}`,
         act: () => {
           if (G.pursuit.level >= 5) return this.say('Isaiah', 'Not with them at my back.', 1.4);
           if (to < 1) return this.say('Isaiah', 'There\u2019s nothing south of here I ever want to see.', 2.6);
           if (closed) {
             if (to === story && to <= LAST) return bus.emit('travel', { back: true });
-            return this.say('Isaiah', 'Harrow Furnace. Six miles. I\u2019m coming, son.', 3);
+            return this.say('Isaiah', this.p.shut?.[1] || 'Not yet.', 3);
           }
           bus.emit('travel', { n: to, side: side === 'north' ? 'south' : 'north' });
         },
@@ -627,7 +633,7 @@ export class Roam extends Chapter {
     this.mk = b;
   }
   private across(z: number) {
-    return this.n === 2 ? z < -90 : this.n === 6 ? z < -100 : this.n === 7 ? z < -70 : false;
+    return this.n === 2 ? z < -90 : this.n === 6 ? z < -100 : this.n === 7 ? z < -70 : this.n === 8 ? z > 60 : false;
   }
   private pointT = 0;
   protected mood(): Want | null {

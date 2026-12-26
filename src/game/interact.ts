@@ -142,6 +142,17 @@ export class Interacts {
         ),
       ),
   };
+  /** what Jeremiah told him: there is a link, and it can be hit. Only while he is listening, and it takes hold of him for it */
+  private brk: Use = {
+    id: 'break',
+    x: 0,
+    y: 0,
+    z: 0,
+    r: 9,
+    prio: 9,
+    label: 'Break its hold',
+    act: () => G.sense.disrupt(),
+  };
   private mudT = 0;
   private mudOk = false;
   private muddy(dt: number) {
@@ -196,6 +207,12 @@ export class Interacts {
       best.x = p.pos.x + Math.sin(p.yaw) * 0.5;
       best.y = p.pos.y;
       best.z = p.pos.z + Math.cos(p.yaw) * 0.5;
+    }
+    if (G.mode === 'play' && p.alive && p.act !== 'grab' && G.sense?.linked().length) {
+      best = this.brk;
+      best.x = p.pos.x;
+      best.y = p.pos.y;
+      best.z = p.pos.z;
     }
     if (best !== this.cur) {
       this.cur = best;

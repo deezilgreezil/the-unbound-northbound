@@ -55,7 +55,6 @@ const PAD: [number, Act][] = [
   [12, 'up'],
   [13, 'lantern'],
   [13, 'down'],
-  [14, 'view'],
   [14, 'left'],
   [15, 'map'],
   [15, 'right'],
@@ -86,6 +85,14 @@ export class Input {
   ui = true;
   script: Partial<{ mx: number; my: number; lx: number; ly: number; down: Act[] }> | null = null;
   private padPrev = new Set<Act>();
+  /** he can hear the others, so the shoulder button listens and the hammer is struck with another */
+  listens = false;
+  /** a pad from another maker, with shapes on it */
+  private shapes = false;
+  /** how long the button that does two things has been down, and the direction held in a menu */
+  private sideT = -1;
+  private dir: Act | '' = '';
+  private dirT = 0;
   constructor(public el: HTMLElement) {
     addEventListener('keydown', (e) => {
       if (this.capture) {
@@ -149,6 +156,13 @@ export class Input {
       }
     });
     addEventListener('gamepadconnected', () => this.setDev('pad'));
+    // a pad that has gone flat must not leave him walking into a wall
+    addEventListener('gamepaddisconnected', () => {
+      if (this.device !== 'pad') return;
+      this.clear();
+      this.setDev(isTouch ? 'touch' : 'kbm');
+      bus.emit('hidden');
+    });
   }
   private map(code: string): Act[] {
     const o: Act[] = [];
@@ -202,11 +216,9 @@ export class Input {
     const prev = new Set(this.down);
     let pad: Gamepad | null = null;
     try {
-      for (const p of navigator.getGamepads?.() || [])
-        if (p && p.connected && p.mapping === 'standard') {
-          pad = p;
-          break;
-        }
+      // most say they are laid out the usual way. One that does not say, but has all the parts, is taken at its word
+      const all = Array.from(navigator.getGamepads?.() || []).filter((p) => p && p.connected) as Gamepad[];
+      pad = all.find((p) => p.mapping === 'standard') || all.find((p) => p.axes.length >= 4 && p.buttons.length >= 16) || null;
     } catch {
       /* blocked in some frames */
     }
@@ -222,10 +234,39 @@ export class Input {
       ply = dz(pad.axes[3]);
       const now = new Set<Act>();
       for (const [i, a] of PAD) if (pad.buttons[i]?.pressed || (pad.buttons[i]?.value || 0) > 0.4) now.add(a);
-      if (now.size || px || py || plx || ply) this.setDev('pad');
+      const side = !!pad.buttons[14]?.pressed;
+      if (now.size || side || px || py || plx || ply) {
+        this.shapes = /dualsense|dualshock|playstation|054c|wireless controller/i.test(pad.id || '');
+        this.setDev('pad');
+      }
+      if (this.ui) {
+        // in a menu the stick and the cross both move the mark, and go on moving it while they are held
+        const d: Act | '' = pad.buttons[12]?.pressed || py < -0.5 ? 'up' : pad.buttons[13]?.pressed || py > 0.5 ? 'down' : side || px < -0.5 ? 'left' : pad.buttons[15]?.pressed || px > 0.5 ? 'right' : '';
+        for (const a of ['up', 'down', 'left', 'right'] as Act[]) now.delete(a);
+        if (d !== this.dir) {
+          this.dir = d;
+          this.dirT = 0.36;
+          if (d) this.queue.push(d);
+        } else if (d && (this.dirT -= dt) <= 0) {
+          this.dirT = 0.11;
+          this.queue.push(d);
+        }
+        this.sideT = side ? 9 : -1;
+      } else {
+        this.dir = '';
+        // tapped it changes the view, held it speaks to whoever is with him
+        if (side) {
+          const was = this.sideT;
+          this.sideT = was < 0 ? 0 : was + dt;
+          if (was < 0.35 && this.sideT >= 0.35) this.queue.push('command');
+        } else {
+          if (this.sideT >= 0 && this.sideT < 0.35) this.queue.push('view');
+          this.sideT = -1;
+        }
+      }
       for (const a of now) if (!this.padPrev.has(a)) this.queue.push(a);
       this.padPrev = now;
-      this.src.pad = now;
+      this.src.pad = new Set(now); // a menu opening empties what is held, and must not make it look newly pressed
     } else if (this.padPrev.size) {
       this.padPrev.clear();
       this.src.pad.clear();
@@ -288,29 +329,39 @@ export class Input {
     }
   }
   label(a: Act): string {
-    if (this.device === 'pad')
-      return (
-        (
-          {
-            interact: 'A',
-            dodge: 'B',
-            reload: 'X',
-            heal: 'Y',
-            aim: 'LT',
-            fire: 'RT',
-            melee: 'RB',
-            lure: 'LB',
-            sprint: 'L3',
-            crouch: 'R3',
-            inventory: 'View',
-            pause: 'Menu',
-            next: 'D-pad up',
-            lantern: 'D-pad down',
-            view: 'D-pad left',
-            map: 'D-pad right',
-          } as any
-        )[a] || a
-      );
+    if (this.device === 'pad') {
+      if (a === 'lure') a = this.listens ? 'reload' : 'lure';
+      const X: any = {
+          interact: 'A',
+          ok: 'A',
+          dodge: 'B',
+          back: 'B',
+          reload: 'X',
+          heal: 'Y',
+          aim: 'LT',
+          fire: 'RT',
+          melee: 'RB',
+          heavy: 'LT + RT',
+          lure: 'LB',
+          sense: 'LB',
+          sprint: 'L3',
+          crouch: 'R3',
+          inventory: 'View',
+          journal: 'View',
+          pause: 'Menu',
+          next: 'D-pad up',
+          prev: 'D-pad up',
+          slot5: 'D-pad up',
+          lantern: 'D-pad down',
+          view: 'D-pad left',
+          shoulder: 'D-pad left',
+          command: 'D-pad left, held',
+          map: 'D-pad right',
+        },
+        S: any = { A: 'Cross', B: 'Circle', X: 'Square', Y: 'Triangle', LT: 'L2', RT: 'R2', RB: 'R1', LB: 'L1', 'LT + RT': 'L2 + R2', View: 'Create', Menu: 'Options' };
+      const t = X[a] || a;
+      return this.shapes ? S[t] || t : t;
+    }
     if (a === 'fire') return 'Left mouse';
     if (a === 'aim') return 'Right mouse';
     return keyName(settings.binds[a] || a);

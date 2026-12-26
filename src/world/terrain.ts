@@ -144,6 +144,10 @@ export interface Land {
   /** null leaves the planting to the first chapter's own rules */
   trees?: (o: PlantTools) => void;
   growth?: (o: PlantTools) => void;
+  /** how far above the earth there may be something to stand on */
+  deck?: number;
+  /** how much further than usual can be seen from it */
+  vista?: number;
 }
 export interface PlantTools {
   r: { range(a: number, b: number): number; next(): number; sign(): number };

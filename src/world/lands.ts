@@ -8,6 +8,7 @@ import { CHAPEL, buildChapel } from './chapel';
 import { LANDING, buildLanding } from './landing';
 import { ACCORD, buildAccord } from './accord';
 import { OHIO, buildOhio } from './ohio';
+import { HARROW, buildHarrow } from './harrow';
 const L: Record<string, [Land, (w: any) => void]> = {
   ashcroft: [ASHCROFT, buildLayout],
   bayou: [BAYOU, buildBayou],
@@ -16,11 +17,12 @@ const L: Record<string, [Land, (w: any) => void]> = {
   landing: [LANDING, buildLanding],
   accord: [ACCORD, buildAccord],
   ohio: [OHIO, buildOhio],
+  harrow: [HARROW, buildHarrow],
 };
 /** put another chapter's ground under everybody's feet; false if it is there already */
 export function standOn(id: keyof typeof L) {
   shared.weed.value.set(
-    id === 'landing' || id === 'ohio' ? 0 : id === 'piney' || id === 'chapel' || id === 'accord' ? 0.5 : 1,
+    id === 'landing' || id === 'ohio' || id === 'harrow' ? 0 : id === 'piney' || id === 'chapel' || id === 'accord' ? 0.5 : 1,
     id === 'bayou' ? -48 : -999,
     id === 'bayou' ? -113 : -999,
   );
