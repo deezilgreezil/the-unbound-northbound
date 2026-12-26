@@ -186,7 +186,7 @@ export class Player {
   constructor() {
     this.ch = new Character('isaiah', G.scene, 1);
     this.ch.ownMats();
-    for (const k in this.ch.mats) if (k !== 'eye') muddy(this.ch.mats[k]);
+    for (const k in this.ch.mats) if (k !== 'eye') muddy(this.ch.mats[k], k === 'skin' || k.startsWith('hair'));
     for (const [id, w] of Object.entries(WEAPONS)) {
       if (id === 'fists') continue;
       const a = (G.world.at as any)[w.model[0]];
@@ -1868,7 +1868,7 @@ export class Player {
   }
   private wounds(dt: number) {
     this.knit(dt);
-    mudU.mudK.value = this.act === 'use' ? mudU.mudK.value : damp(mudU.mudK.value, this.mud > 0 ? 0.35 + 0.65 * this.mud : 0, 3, dt);
+    mudU.mudK.value = this.act === 'use' ? mudU.mudK.value : damp(mudU.mudK.value, this.mud > 0 ? 0.5 + 0.5 * this.mud : 0, 3, dt);
     if (this.bleeding && this.alive && G.mode === 'play') {
       if (this.hp > 18) this.hp -= dt * 0.55 * diff().taken;
     }

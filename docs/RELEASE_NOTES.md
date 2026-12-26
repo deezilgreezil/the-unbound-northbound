@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.8.1 (26 December 2026)
+
+Better looking mud.
+
+- Mud holes have a ragged edge with spatter round it, wheel ruts, heel marks and standing water that takes the color of the sky
+- Mud on Isaiah is dark and wet, in patches, with cloth showing through. It breaks up as it dries, and his face stays his own
+
+Scripted play on the finished build: Chapter 3 reached its ending with three deaths, Chapter 4 with none, and hiding in mud works in all four chapters.
+
 ## 0.8.0 (26 December 2026)
 
 Chapter 4, *Sanctuary*, and three things that work in every chapter: cover, hiding in mud, and auto aim.

@@ -80,9 +80,13 @@ export function mudHere(x: number, z: number, y: number) {
 }
 export const mudU = { mudK: { value: 0 } };
 /** painted over his skin and his clothes, thicker low down, cracking at the edges as it dries */
-export const MUD_FRAG = `{ float n=mN(vMud.xz*9.+vMud.y*7.)*.6+mN(vMud.xy*23.+vMud.z*11.)*.4; float w=mudK*(1.25-.32*vMud.y); float m=smoothstep(1.-w-.07,1.-w+.07,n*.86+.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.052,.031,.017)*(.8+.45*n),m*step(.001,mudK)); }`;
+export const MUD_FRAG = `if(mudK>.001){ vec3 q=vMud; float a=mN(q.xz*7.+q.y*5.)*.55+mN(q.xy*15.+q.z*9.)*.30+mN(q.yz*34.+q.x*21.)*.15;
+ float run=mN(vec2(q.x*22.+q.z*17.,q.y*3.)); float k=mudK*(1.06-.20*q.y)+(run-.5)*.16; float e=a-(1.02-k*.80); float m=smoothstep(-.012,.012,e);
+ vec3 wet=vec3(.036,.0185,.0085),dry=vec3(.072,.040,.019); vec3 c=mix(wet,dry,smoothstep(.45,.62,mN(q.xy*11.+q.z*13.+4.))*.75); c*=1.-.6*(1.-smoothstep(.012,.05,e));
+ float g=mN(vec2(q.x*30.+q.z*26.,q.y*8.)+3.); c+=vec3(.20,.16,.125)*smoothstep(.80,.84,g)*smoothstep(.04,.09,e);
+ diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.,.80,mudK),c,m); }`;
 export const MUD_HEAD = `uniform float mudK; varying vec3 vMud; float mH(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float mN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mH(i),mH(i+vec2(1,0)),f.x),mix(mH(i+vec2(0,1)),mH(i+vec2(1,1)),f.x),f.y);}`;
-export function muddy(m: T.Material) {
+export function muddy(m: T.Material, face = false) {
   const was = m.onBeforeCompile,
     key = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (s, r) => {
@@ -93,9 +97,9 @@ export function muddy(m: T.Material) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMud=position;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\n' + MUD_HEAD)
-      .replace('#include <map_fragment>', '#include <map_fragment>\n' + MUD_FRAG);
+      .replace('#include <map_fragment>', '#include <map_fragment>\n' + (face ? MUD_FRAG.replace('(1.06-', '(.66-') : MUD_FRAG));
   };
-  m.customProgramCacheKey = () => 'mud' + key();
+  m.customProgramCacheKey = () => 'mud' + face + key();
   m.needsUpdate = true;
 }
 /** down flat, a handful at a time */

@@ -5,6 +5,7 @@ import { Collision, type Col } from './collision';
 import { Nav } from './nav';
 import { HeightCache, WATER, landNow, buildTerrain, surfaceAt, useLand, type Land } from './terrain';
 import { Plants } from './plants';
+import { wetMud } from './mud';
 import { Lights, type Src } from '../render/lights';
 import { Fires, type Fx, type Rain } from '../render/fx';
 import { shared, type Mats } from '../render/materials';
@@ -89,7 +90,7 @@ export class World {
     this.group.removeFromParent();
     this.fires.clear();
     this.lights.src = this.lights.src.filter((s) => s.keep);
-    for (const p of this.lights.pool) if (p.s && !p.s.keep) (p.s = null), (p.f = 0);
+    for (const p of this.lights.pool) if (p.s && !p.s.keep) ((p.s = null), (p.f = 0));
     this.rain.rooms.length = 0;
     this.doors = [];
     this.clears = [];
@@ -126,27 +127,18 @@ export class World {
   wallows: { x: number; z: number; r: number }[] = [];
   wallow(x: number, z: number, r = 1.7) {
     this.wallows.push({ x, z, r });
-    this.keep(x, z, r * 0.8, r * 0.8);
-    for (const [k, c, o, up] of [
-      [1.12, 0x2a1c12, 0.95, 0.022],
-      [0.62, 0x17100b, 0.2, 0.034],
-    ]) {
-      const g = new T.CircleGeometry(r * k, 26, 0, Math.PI * 2);
-      g.rotateX(-Math.PI / 2);
-      const P = g.attributes.position as T.BufferAttribute;
-      for (let i = 0; i < P.count; i++) {
-        let a = P.getX(i),
-          b = P.getZ(i);
-        const f = i ? 1 + 0.16 * Math.sin(Math.atan2(b, a) * 3 + x) + 0.1 * Math.sin(Math.atan2(b, a) * 5 + z) : 1;
-        (a *= f), (b *= f * 0.86);
-        P.setXYZ(i, a, this.H(x + a, z + b) - this.H(x, z) + up, b);
-      }
-      g.computeVertexNormals();
-      const m = new T.Mesh(g, inkify(new T.MeshStandardMaterial({ color: c, roughness: o, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'prop'));
-      m.position.set(x, this.H(x, z), z);
-      m.receiveShadow = true;
-      this.group.add(m);
-    }
+    this.keep(x, z, r, r);
+    // one fine patch laid on the ground; where it stops, what is churned and what holds water is drawn in the shader
+    const R = r * 1.55,
+      g = new T.PlaneGeometry(R * 2, R * 2, 28, 28);
+    g.rotateX(-Math.PI / 2);
+    const P = g.attributes.position as T.BufferAttribute;
+    for (let i = 0; i < P.count; i++) P.setY(i, this.H(x + P.getX(i), z + P.getZ(i)) - this.H(x, z) + 0.03);
+    g.computeVertexNormals();
+    const m = new T.Mesh(g, wetMud(x, z, r));
+    m.position.set(x, this.H(x, z), z);
+    m.receiveShadow = true;
+    this.group.add(m);
   }
   surf(x: number, z: number, y: number): string {
     for (const q of this.wallows) if (Math.hypot(x - q.x, z - q.z) < q.r) return 'mud';
@@ -340,8 +332,16 @@ export class World {
       return q;
     };
     const R = 0.078;
-    add(new T.CylinderGeometry(R * 0.88, R * 0.88, 0.2, 6, 1, true), new T.MeshBasicMaterial({ color: new T.Color(1.9, 0.82, 0.2) }), 0.15);
-    const fl = add(new T.SphereGeometry(0.03, 8, 6), new T.MeshBasicMaterial({ color: new T.Color(5, 3.6, 1.6), depthTest: true }), 0.14);
+    add(
+      new T.CylinderGeometry(R * 0.88, R * 0.88, 0.2, 6, 1, true),
+      new T.MeshBasicMaterial({ color: new T.Color(1.9, 0.82, 0.2) }),
+      0.15,
+    );
+    const fl = add(
+      new T.SphereGeometry(0.03, 8, 6),
+      new T.MeshBasicMaterial({ color: new T.Color(5, 3.6, 1.6), depthTest: true }),
+      0.14,
+    );
     fl.scale.set(1, 1.9, 1);
     fl.renderOrder = 1;
     for (let i = 0; i < 6; i++) {
@@ -372,13 +372,29 @@ export class World {
       c.width = c.height = 128;
       const g = c.getContext('2d')!,
         q = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-      for (const [a, v] of [[0, 1], [0.12, 0.72], [0.3, 0.34], [0.55, 0.12], [0.8, 0.03], [1, 0]]) q.addColorStop(a, `rgba(255,255,255,${v})`);
+      for (const [a, v] of [
+        [0, 1],
+        [0.12, 0.72],
+        [0.3, 0.34],
+        [0.55, 0.12],
+        [0.8, 0.03],
+        [1, 0],
+      ])
+        q.addColorStop(a, `rgba(255,255,255,${v})`);
       g.fillStyle = q;
       g.fillRect(0, 0, 128, 128);
       World.haloTex = new T.CanvasTexture(c);
     }
     const m = new T.Sprite(
-      new T.SpriteMaterial({ map: World.haloTex, color: new T.Color(1.0, 0.5, 0.16), blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: k, fog: false }),
+      new T.SpriteMaterial({
+        map: World.haloTex,
+        color: new T.Color(1.0, 0.5, 0.16),
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+        transparent: true,
+        opacity: k,
+        fog: false,
+      }),
     );
     m.position.set(x, y, z);
     m.scale.setScalar(r * 2);
@@ -444,7 +460,9 @@ export class World {
     for (const f of this.movers) f(dt);
     for (const h of this.halos) {
       h.m.visible = !h.s || h.s.on;
-      if (h.s) h.m.material.opacity = h.k * Math.min(1.3, h.s.power / h.p) * (0.93 + 0.07 * Math.sin(this.haloT * 9 + h.k * 7) * Math.sin(this.haloT * 5.3));
+      if (h.s)
+        h.m.material.opacity =
+          h.k * Math.min(1.3, h.s.power / h.p) * (0.93 + 0.07 * Math.sin(this.haloT * 9 + h.k * 7) * Math.sin(this.haloT * 5.3));
     }
     this.haloT += dt;
     this.plants.update(cam.x, cam.z, this.view);
