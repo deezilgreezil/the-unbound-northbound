@@ -586,7 +586,7 @@ function lodge(w: World) {
 function meeting(w: World) {
   w.ref.meet = { x: MEET.x, y: w.H(MEET.x, MEET.z), z: MEET.z };
   w.prop('props', 'stump', MEET.x - 0.4, MEET.z - 0.6, { s: 0.9 });
-  w.lamp(MEET.x - 0.4, w.H(MEET.x - 0.4, MEET.z - 0.6) + 0.78, MEET.z - 0.6, 9, 10);
+  w.lamp(MEET.x - 0.4, w.H(MEET.x - 0.4, MEET.z - 0.6) + 0.5, MEET.z - 0.6, 9, 10);
   w.prop('props', 'log', MEET.x + 4.4, MEET.z + 3.4, { yaw: 0.7, s: 1.25, vault: true });
   w.prop('props', 'log', MEET.x + 0.6, MEET.z + 6.2, { yaw: 1.7, s: 1.1, vault: true });
   w.keep(MEET.x + 4.4, MEET.z + 3.4, 1.6, 1.6);
