@@ -5,7 +5,8 @@ import { clamp } from '../core/math';
 import type { Act, Input } from './input';
 /** Phone controls. Every finger is tracked by its own identifier and re-checked against the browser's live touch list, so a lost "touchend" can never leave the stick or a button stuck on. */
 const ICON: Record<string, string> = {
-  fists: '<path d="M10 17c0-3 4-4 5-1 0-4 5-4 6 0 1-3 5-3 6 1 1-2 4-1 4 2v7c0 5-4 8-9 8h-3c-5 0-9-3-9-8zM15 16v5M21 16v5M27 17v4M10 24c4 2 9 1 11-2"/>',
+  fists:
+    '<path d="M10 17c0-3 4-4 5-1 0-4 5-4 6 0 1-3 5-3 6 1 1-2 4-1 4 2v7c0 5-4 8-9 8h-3c-5 0-9-3-9-8zM15 16v5M21 16v5M27 17v4M10 24c4 2 9 1 11-2"/>',
   hammer: '<path d="M12 27 23 16M18 9l13 13-4 4L14 13z" class="f"/>',
   hatchet: '<path d="M11 29 24 12M20 8c5-1 9 2 10 9-4 0-7-1-10-4z" class="f"/>',
   knife: '<path d="M9 31l6-6M14 22l4 4 13-14c1-3 1-4 0-5-7 1-13 8-17 15z" class="f"/>',
@@ -30,6 +31,8 @@ const ICON: Record<string, string> = {
   inventory: '<path d="M9 16h22v14H9zM15 16v-5h10v5M9 21h22M18 21v3h4v-3"/>',
   pause: '<path d="M15 11v18M25 11v18"/>',
   next: '<path d="M10 15h18l-4-4M30 25H12l4 4"/>',
+  sense:
+    '<path d="M20 8c-6 0-9 4-9 9 0 4 3 5 3 9 0 3 2 6 5 6s4-2 4-5c0-4 5-4 5-10 0-5-3-9-8-9z"/><path d="M16 18c0-3 1.5-5 4-5s4 2 4 4-3 3-3 5M6 12v14M34 12v14"/>',
   lure: '<path d="M20 6v7M20 27v7M6 20h7M27 20h7"/>',
 };
 /** one word on each button, so nobody has to guess at a picture */
@@ -47,6 +50,7 @@ const NAME: Record<string, string> = {
   pause: 'Menu',
   view: 'View',
   lantern: 'Lamp',
+  sense: 'Listen',
 };
 /** presses after which a button's name is no longer needed */
 const LEARN = 5;
@@ -57,11 +61,16 @@ interface B {
   look?: boolean;
 }
 /** a label that opens with one of these names what the button does; anything else is something to look at */
-const VERB = /^(Take|Read|Work|Forge|Use|Drive|Try|Close|Open|Knock|Ring|Drink|Unlock|Fit|Turn|Push|Pull|Cut|Throw|Break|Light|Give|Shape|Speak|Talk|Go|Look|Strike|Pick|Free|Climb|Wash|Call|Rest|Wait|Kneel|Help|Lift|Hang|Leave|Follow|Set|Hide|Listen|Examine|Untie|Carry|Search|Eat|Feed|Spring|Lay|Lie|Sit|Tell|Ask|Bury|Board|Nail|Stand|Pour|Mend|Split|Unfold|Have|Get|Show|Heat|Uncover)$/;
+const VERB =
+  /^(Take|Read|Work|Forge|Use|Drive|Try|Close|Open|Knock|Ring|Drink|Unlock|Fit|Turn|Push|Pull|Cut|Throw|Break|Light|Give|Shape|Speak|Talk|Go|Look|Strike|Pick|Free|Climb|Wash|Call|Rest|Wait|Kneel|Help|Lift|Hang|Leave|Follow|Set|Hide|Listen|Examine|Untie|Carry|Search|Eat|Feed|Spring|Lay|Lie|Sit|Tell|Ask|Bury|Board|Nail|Stand|Pour|Mend|Split|Unfold|Have|Get|Show|Heat|Uncover|Put|Ask)$/;
 export class TouchLayer {
   root: HTMLElement;
   stick: HTMLElement;
   knob: HTMLElement;
+  /** the button with the meter round it */
+  get sense() {
+    return this.btns.find((q) => q.a === 'sense')!.el;
+  }
   mid: number | null = null;
   ox = 0;
   oy = 0;
@@ -108,6 +117,7 @@ export class TouchLayer {
     add('interact', 'b-use', 'Use');
     add('next', 'b-next', 'Next weapon');
     add('heal', 'b-heal', 'Treat wounds');
+    add('sense', 'b-sense', 'Listen for the others');
     add('lure', 'b-lure', 'Strike iron to lure');
     add('lantern', 'b-lantern', 'Lantern');
     add('view', 'b-view', 'First or third person');
@@ -144,7 +154,11 @@ export class TouchLayer {
       },
       o,
     );
-    window.addEventListener('touchmove', (e) => stray(e) && (this.mid !== null || this.lid !== null) && this.move(e as TouchEvent), o);
+    window.addEventListener(
+      'touchmove',
+      (e) => stray(e) && (this.mid !== null || this.lid !== null) && this.move(e as TouchEvent),
+      o,
+    );
     bus.on('inputclear', () => this.reset());
     for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, (e) => e.preventDefault(), o);
     this.show(false);
@@ -267,7 +281,7 @@ export class TouchLayer {
     st.className = 'stick';
     g.append(st);
     for (const b of this.btns) {
-      if (['lure', 'heal', 'reload'].includes(b.a)) continue;
+      if (['lure', 'heal', 'reload'].includes(b.a) || (b.a === 'sense' && !G.sense.has)) continue;
       const e = b.el.cloneNode(true) as HTMLElement;
       e.classList.remove('hide', 'on', 'held');
       e.removeAttribute('role');

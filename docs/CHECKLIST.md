@@ -12,6 +12,7 @@ Chapters 1 to 5. Ticked means built and tested by script; see TESTING.md for wha
 - [x] **Chapter 3:** foraging, star, landmark and water roads, lodge, following Caleb and the choice about him, traps, pens, Gideon Crowe as man and Huntsman, the last hill; hand-over from Chapter 2
 - [x] **Chapter 4:** the lane, a day of rest, the cellar, getting ready, the siege, the Yoke, the wound and the Awakening, the ford; hand-over from Chapter 3
 - [x] **Chapter 5:** the pass and the watched street, the lock and the second key, the house, the long room and Sarah, Madame Beaumont and the glasses, the locks, the office and the books, the fire, the wharf; hand-over from Chapter 4
+- [x] **Chapter 6:** the ridge, a day in Good Accord, the sermon, hearing the others, the green at night, the hatch, the cellar and the vault, Abigail and the choice, the Shepherd and his flock, the oak and the letter; hand-over from Chapter 5
 - [x] **Everywhere:** cover, hiding in mud, auto aim
 - [ ] **7 Polish:** play on real phones and desktops, tune by hand, measure frame rate, recorded voices
 - [ ] **8 Deployment:** private playable page is up; a public host is the owner's decision

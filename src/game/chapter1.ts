@@ -23,7 +23,8 @@ export type Stage2 = 'trail' | 'walk' | 'docks' | 'wagon' | 'mend' | 'heads' | '
 export type Stage3 = 'hungry' | 'stars' | 'lodge' | 'night' | 'camp' | 'hunt' | 'dawn';
 export type Stage4 = 'lane' | 'rest' | 'ledgers' | 'ready' | 'siege' | 'yoke' | 'wake';
 export type Stage5 = 'gate5' | 'smith5' | 'house5' | 'cells' | 'mirrors' | 'unlock' | 'books' | 'wharf';
-export type Stage = Stage1 | Stage2 | Stage3 | Stage4 | Stage5;
+export type Stage6 = 'ridge6' | 'accord' | 'night6' | 'under' | 'chamber' | 'shepherd';
+export type Stage = Stage1 | Stage2 | Stage3 | Stage4 | Stage5 | Stage6;
 export const ORDER: Stage[] = ['pro', 'open', 'fight', 'forge', 'yard', 'gate', 'field', 'forest', 'gin', 'boss', 'end'];
 export interface SaveState {
   v: 1;
@@ -326,6 +327,7 @@ export class Chapter {
     G.stage.sky.u.glow.value.w = 0;
     G.player.disarm = false;
     G.player.freeze = false;
+    G.sense?.reset();
     this.cue = null;
     this.fightT = this.hotT = 0;
     sound.score?.hush();

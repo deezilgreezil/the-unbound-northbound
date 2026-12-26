@@ -6,10 +6,11 @@ import { BAYOU, buildBayou } from './bayou';
 import { PINEY, buildPiney } from './piney';
 import { CHAPEL, buildChapel } from './chapel';
 import { LANDING, buildLanding } from './landing';
-const L: Record<string, [Land, (w: any) => void]> = { ashcroft: [ASHCROFT, buildLayout], bayou: [BAYOU, buildBayou], piney: [PINEY, buildPiney], chapel: [CHAPEL, buildChapel], landing: [LANDING, buildLanding] };
+import { ACCORD, buildAccord } from './accord';
+const L: Record<string, [Land, (w: any) => void]> = { ashcroft: [ASHCROFT, buildLayout], bayou: [BAYOU, buildBayou], piney: [PINEY, buildPiney], chapel: [CHAPEL, buildChapel], landing: [LANDING, buildLanding], accord: [ACCORD, buildAccord] };
 /** put another chapter's ground under everybody's feet; false if it is there already */
 export function standOn(id: keyof typeof L) {
-  shared.weed.value.set(id === 'landing' ? 0 : id === 'piney' || id === 'chapel' ? 0.5 : 1, id === 'bayou' ? -48 : -999, id === 'bayou' ? -113 : -999);
+  shared.weed.value.set(id === 'landing' ? 0 : id === 'piney' || id === 'chapel' || id === 'accord' ? 0.5 : 1, id === 'bayou' ? -48 : -999, id === 'bayou' ? -113 : -999);
   if (landNow().id === id) return false;
   const W = G.world;
   W.reload(L[id][0]);

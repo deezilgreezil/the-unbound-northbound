@@ -180,9 +180,9 @@ export function buildLanding(w: World) {
   ])
     w.wallow(x, z, r);
 }
-type Op = { a: number; b: number; y0: number; y1: number };
+export type Op = { a: number; b: number; y0: number; y1: number };
 /** a wall laid in solid courses, with holes left for doors and windows */
-function lay(
+export function lay(
   b: Builder,
   mat: string,
   a0: number,
@@ -215,11 +215,11 @@ function lay(
   }
 }
 /** colour for the next pieces: how dark, how far toward red */
-const dye = (b: Builder, tint = 1, warm = 0) => {
+export const dye = (b: Builder, tint = 1, warm = 0) => {
   b.tint = tint;
   b.warm = warm;
 };
-function loose(w: World, f: (b: Builder) => void, x = 0, y = 0, z = 0, yaw = 0) {
+export function loose(w: World, f: (b: Builder) => void, x = 0, y = 0, z = 0, yaw = 0) {
   const b = new Builder(new Collision());
   b.at(0, 0, 0);
   f(b);
@@ -684,7 +684,7 @@ function curtain(b: Builder, x: number, z: number, ax: 'x' | 'z') {
 }
 const signs = new Map<string, T.Material>();
 /** painted boards. Anybody who can read could have read them */
-function sign(w: World, x: number, y: number, z: number, yaw: number, t: string[], W: number, H: number, dark = false) {
+export function sign(w: World, x: number, y: number, z: number, yaw: number, t: string[], W: number, H: number, dark = false) {
   const k = t.join('|');
   let m = signs.get(k);
   if (!m) {

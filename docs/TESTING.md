@@ -25,6 +25,13 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 | Being stopped in the street four times | caught, and the checkpoint comes back clean |
 | Chapter 5, save and load at every stage | all correct |
 | Chapter 4 gear and choices into Chapter 5 | carried over |
+| Chapter 6, start to ending, staying with Moses (finished build, Survival) | reached the ending; no deaths in one run, one in another |
+| Chapter 6, start to ending, the other choice, two wrong doors opened first | reached the ending |
+| The Shepherd, Story / Survival / Harrowing | beaten with no deaths / none or one / five |
+| Walking on the green while the singing has stopped | caught, and the checkpoint comes back clean |
+| Chapter 6, save and load at nine points | all correct |
+| Chapter 5 gear and choices into Chapter 6 | carried over |
+| Chapter 6 triangles drawn, High | 318,000 to 646,000 in the places measured |
 | Chapter 4, start to ending, telling Ruth (finished build, Survival) | reached the ending, no deaths; other runs died once in the siege |
 | Chapter 4, start to ending, keeping it from her, four other jobs (finished build, Story) | reached the ending, no deaths |
 | The Yoke, Harrowing | beaten after one death |
@@ -50,7 +57,7 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 
 ## Not tested yet
 
-- Chapters 2, 3 and 4 have not been played by hand, and nothing has been measured on a real phone or a real graphics card.
+- Chapters 2 to 6 have not been played by hand, and nothing has been measured on a real phone or a real graphics card.
 - **No frame rate is claimed.** The container draws in software, so its speed says nothing about a phone. The game lowers its own resolution to protect frame rate, and F3 shows the real number.
 - A physical gamepad.
 

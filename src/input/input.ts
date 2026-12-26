@@ -12,6 +12,7 @@ export type Act =
   | 'heal'
   | 'lantern'
   | 'lure'
+  | 'sense'
   | 'shoulder'
   | 'view'
   | 'inventory'
@@ -42,6 +43,7 @@ const PAD: [number, Act][] = [
   [2, 'reload'],
   [3, 'heal'],
   [4, 'lure'],
+  [4, 'sense'],
   [5, 'melee'],
   [6, 'aim'],
   [7, 'fire'],

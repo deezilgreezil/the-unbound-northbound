@@ -1,5 +1,22 @@
 # Release notes
 
+## 0.10.0 (26 December 2026)
+
+Chapter 6, *The Congregation*. Moses finds his daughter.
+
+- Good Accord, a settlement in the Tennessee hills: seven houses built the same, one long table, and people who work, eat and turn their heads together. The settlement is invented
+- They are not held there. They asked to come. The Reverend Voss will tell you so himself
+- Awareness: Isaiah can listen for the infected, through walls. It shows where they are and gives up pieces of what they remember. It costs him while he does it, and it brings them closer
+- The green at night. They sing in their sleep. Move while they sing, and stand still when they stop
+- The rooms under the church, three cell doors, and Abigail Carter
+- The Shepherd. The people standing round him keep him whole. Listen for the one he is speaking through, and break that thread. They can be let go without being killed
+- Five new people drawn for the chapter, seven papers, and four entries in the record: a sermon that emptied a meeting, the 1832 law against Black preachers, Frederick Douglass on two Christianities, and the Nashoba settlement
+
+**Changes elsewhere**
+- On a phone, things picked up are listed clear of the action buttons
+
+Scripted play on the finished build: all six chapters reached their endings. Not tested: play by hand, a real phone, frame rate.
+
 ## 0.9.0 (26 December 2026)
 
 Chapter 5, *The Auction*. Isaiah finds Sarah.

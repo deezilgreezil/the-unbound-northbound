@@ -431,6 +431,7 @@ export class Player {
       dx /= l;
       dz /= l;
     }
+    if (live && G.sense.grip > 0) [dx, dz, mag] = G.sense.bend(dx, dz, mag);
     if (live) this.hide(dt, dx, dz, mag);
     if (this.cv) {
       // along the wall and nowhere else
@@ -606,7 +607,7 @@ export class Player {
     if (H.has('slot5')) this.equip('fists');
     if (H.has('heal')) this.startHeal();
     if (H.has('reload')) this.startReload();
-    if (H.has('lure') && free) this.lure();
+    if (H.has('lure') && free && !(G.input.device === 'pad' && G.sense.has)) this.lure();
     // the haft comes up: a fresh press turns a blow aside, a held one only softens it
     const g =
       !this.gun &&

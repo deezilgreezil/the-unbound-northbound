@@ -47,6 +47,7 @@ export const defaultBinds: Record<string, string> = {
   heal: 'KeyH',
   lantern: 'KeyL',
   lure: 'KeyG',
+  sense: 'KeyZ',
   shoulder: 'KeyQ',
   view: 'KeyX',
   inventory: 'Tab',

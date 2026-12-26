@@ -3,12 +3,17 @@ import { EDGE, INK, hullSize } from './ink';
 /** Small bespoke post chain: HDR target (MSAA) -> half/quarter bloom -> filmic grade, vignette, grain, state effects. */
 const VS = `varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 /** the drawn picture: ink first, then a little glow, then a plain filmic shoulder so paint stays paint */
-const INKGRADE = `varying vec2 v; uniform sampler2D t,b0,b1; uniform float time,exposure,bloom,hurt,hunted,fade,desat,contrast,aim,warm; uniform vec2 res; uniform vec3 fadeCol;
+const INKGRADE = `varying vec2 v; uniform sampler2D t,b0,b1; uniform float time,exposure,bloom,hurt,hunted,fade,desat,contrast,aim,warm,sense,root; uniform vec2 res; uniform vec3 fadeCol;
  ${EDGE}
+ float hs(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+ float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+1.),f.x),f.y); }
  void main(){ vec2 q=v-.5; float r2=dot(q,q); vec4 c4=texture2D(t,v); vec3 c=c4.rgb*exposure*.62; c=mix(c,vec3(.010,.008,.014),edge()*.93*smoothstep(.72,.9,c4.a));
  c+=(texture2D(b0,v).rgb*.5+texture2D(b1,v).rgb*1.1)*bloom*exposure*.6;
  c=c*(1.+c*.12)/(1.+c*.42); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.14*(1.-hurt*.6));
  c*=mix(.5,1.,smoothstep(.62,.16,r2*(1.15+.3*aim+.4*hunted))); c=mix(c,vec3(l*.6+.06,.0,.01),hurt*smoothstep(.12,.42,r2)*.9);
+ if(sense>.01){ float lo=dot(c,vec3(.3,.59,.11)),hot=smoothstep(.06,.34,c.r-max(c.g*1.15,c.b)); vec3 s=vec3(.16,.25,.40)*(lo*1.5+.03); c=mix(c,mix(s,c*1.25,hot),sense*.86); c*=1.-sense*.35*smoothstep(.05,.35,r2); }
+ // what it has of him comes in from the corners
+ if(root>.02){ vec2 w=q*vec2(9.,6.); float a=atan(q.y,q.x),n=abs(vn(w*1.3+time*.06)-.5)+.5*abs(vn(w*3.1-time*.05)-.5); float g=smoothstep(.62-.40*root,.9,length(q)*1.42+(vn(vec2(a*5.,time*.1))-.5)*.16); float v1=smoothstep(.075,.0,n)*g; c=mix(c,vec3(.02,.004,.008),v1*.95*smoothstep(.02,.3,root)); c=mix(c,vec3(.30,.03,.01),smoothstep(.13,.05,n)*g*.55*root); c*=1.-g*.35*root; }
  c=pow(clamp(c,0.,1.),vec3(1./2.2)); c=mix(fadeCol,c,fade); gl_FragColor=vec4(c,1.); }`;
 export class Post {
   scene = new T.Scene();
@@ -60,6 +65,8 @@ export class Post {
         contrast: { value: 1.04 },
         aim: { value: 0 },
         warm: { value: 1 },
+        sense: { value: 0 },
+        root: { value: 0 },
         res: { value: new T.Vector2() },
         fadeCol: { value: new T.Color(0, 0, 0) },
         dT: { value: null },

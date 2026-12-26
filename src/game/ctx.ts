@@ -13,6 +13,7 @@ import type { CineRunner } from './cinematic';
 import type { Interacts } from './interact';
 import type { CameraRig } from '../actors/camera';
 import type { Warden } from '../actors/warden';
+import type { Sense } from './sense';
 import type { Npc } from '../actors/npc';
 /** One shared context. Systems talk through this and the event bus rather than importing each other. */
 export interface Ctx {
@@ -31,6 +32,7 @@ export interface Ctx {
   ch: Chapter;
   cine: CineRunner;
   use: Interacts;
+  sense: Sense;
   scene: T.Scene;
   mode: 'boot' | 'title' | 'play' | 'cine' | 'pause' | 'dead' | 'end';
   time: number;

@@ -202,6 +202,48 @@ export const DOCS: Record<string, { t: string; by: string; b: string; ch?: numbe
     by: 'Cut out of the books at Mercy Landing',
     b: 'The clerk kept two books. One was numbers, for the buyers. This was the other, for himself, so that nobody could cheat him.\n\nIn it every number has a name again. Where they came from. Who they were taken from. Where they were sent.\n\nTEMPE and ANN, sisters. From Natchez. Mother PATIENCE, sold to Mobile.\nHENRY. From Holly Springs. Wife LOU. Three children, not listed.\n\nIt goes on for eleven pages. Ruth sat down on a cotton bale and read it from the beginning, with her finger under the line.',
   },
+  waybill6: {
+    ch: 6,
+    t: 'A waybill',
+    by: 'River & Inland, in the freight shed',
+    b: 'To GOOD ACCORD, Tennessee. For the Rev. M. Voss.\n\nNov. 27. Long cases, 6. Keep dry. Keep level. Do not open for noise.\nReturned empty, 6.\n\nDec. 4. Long cases, 5. From Mercy Landing. The same.\nReturned empty, 5.\n\nThe same day, one passenger, on to Nashville and beyond by the doctor\u2019s own carriage. A boy, abt. 9. Rested here two nights.\n\nUnder this, small, in another hand:\n\nHe counts things. He counted us. He said there was only one.',
+  },
+  loaves: {
+    ch: 6,
+    t: 'The kitchen slate',
+    by: 'On the long table',
+    b: 'Bread for sixty-one.\n\nWe need not ring for dinner now. We are hungry at the same time.\n\nTwenty-six at the table. It is enough if twenty-six of us eat.\n\nThirty-five below. Broth, by the tube. They were restless at noon and so we all put down our spoons.',
+  },
+  covenant: {
+    ch: 6,
+    t: 'The covenant of Good Accord',
+    by: 'Signed at the front of the church book',
+    b: 'We whose names are written here do give up freely all that is separate in us, that there be no more mine nor thine, nor death.\n\nThere are twenty-six names. The first is written with a flourish. The second is a man\u2019s, and he could hardly spell it. By the ninth they have all begun to slope the same way.\n\nThe last ten are in one hand, and it is a beautiful hand, and it is the first one.\n\nNobody from below has signed.',
+  },
+  sermon6: {
+    ch: 6,
+    t: 'Notes for a sermon',
+    by: 'Rev. M. Voss, under the pulpit cloth',
+    b: 'BEHOLD, HOW GOOD AND HOW PLEASANT IT IS. (Ps. 133)\n\n1. Three of mine in one week, Ellen, Thomas and the baby, and I said the words over them and there was nobody at the other end of the words.\n\n2. There is somebody at the other end now.\n\n3. Not to say: that it came up out of the ground. Not to say: those below did not ask.\n\nIn the margin, very faint:\n\nWhen I pray and it answers, which of us is speaking? Ask E. W.\n\nAnd then, in ink:\n\nDo not ask E. W.',
+  },
+  keeper6: {
+    ch: 6,
+    t: 'The keeper\u2019s book',
+    by: 'The vault',
+    b: 'A.C. Female. The first of them, and the oldest. Brought in the fall of \u201951 out of Mississippi, nineteen then, taken up on the road by night with a bundle and waiting on somebody.\n\nShe is not to be moved. She cannot now be moved. The growth has gone into the wall behind her, and through it into the rest.\n\nIt was found by accident that the others are quiet when she sings. She does not know she does it. We have all learnt the tune.\n\nThe physician writes that when she is quite gone the tune will stay. He thinks by the New Year.\n\nShe asks what day it is. We are to say Tuesday. It settles her.',
+  },
+  future6: {
+    ch: 6,
+    t: 'A letter for Isaiah Freeman',
+    by: 'Dr. Elias Whitmore, in Voss\u2019s coat',
+    b: 'Mr. Freeman,\n\nMr. Voss was to give you this if you were kind enough to let him live. I have never thought him a careful man, and so I suppose you have found it for yourself.\n\nI know that you are coming. I should be sorry if you were not. I have been sent your heart by the wire, these three weeks: how it answers, and how it will not. You are the most important thing that has ever happened to me.\n\nDo not waste yourself upon the roads. Your son has gone to our principal house, where I am myself. He is well. He is warm. He has asked for iron and been given it, and is making me a key.\n\nYou believe I have taken him from you. I beg that you will consider it differently.\n\nYour son is not our prisoner, Mr. Freeman. He is our future.\n\nE. W.',
+  },
+  board6: {
+    ch: 6,
+    t: 'A board under an oak',
+    by: 'On the ridge above Good Accord',
+    b: 'ABIGAIL CARTER\n\nShe is not numbered. Isaiah cut the letters and Moses told him how it was spelled. The board faces north, so that anybody coming up from below, by night, would see it the right way round.',
+  },
 };
 export const HISTORY: Record<string, { t: string; b: string }> = {
   about: {
@@ -299,6 +341,22 @@ export const HISTORY: Record<string, { t: string; b: string }> = {
   assurance: {
     t: 'Insured lives',
     b: 'Companies sold policies on the lives of enslaved people, and paid the owner. The firm that became New York Life did so from 1846 to 1848. Its own records show 520 people insured and claims paid on 15 of them. In 2000 California passed a law that made insurers open such records. River & Inland is invented.',
+  },
+  onesimus: {
+    t: 'The sermon they would not hear',
+    b: 'In Liberty County, Georgia, in the 1830s, the Presbyterian minister and slaveholder Charles Colcock Jones preached to an enslaved congregation from the letter to Philemon, to teach them that running away was a sin. By his own account some of them got up and left. One told him it was not the Gospel. Others said they would not come to hear him again.',
+  },
+  preaching: {
+    t: 'A law against preaching',
+    b: 'After Nat Turner\u2019s rebellion, Virginia made it a crime in 1832 for any Black person, enslaved or free, to preach or to hold a religious meeting, by day or night, whether ordained or not. The punishment was up to thirty-nine lashes. Enslaved people needed written leave to hear even a white minister after dark.',
+  },
+  widest: {
+    t: '\u201cThe widest possible difference\u201d',
+    b: 'Frederick Douglass closed his 1845 Narrative with an appendix on religion, so that nobody could mistake him. Between the Christianity of this land and the Christianity of Christ, he wrote, \u201cI recognize the widest possible difference.\u201d He hated the one, he said, because he loved the other.',
+  },
+  nashoba: {
+    t: 'A settlement with a plan',
+    b: 'Good Accord is invented, but the 1800s were full of settlements that meant to begin the world again. At Nashoba, near Memphis, Frances Wright bought enslaved people in the 1820s on the promise that their work would earn their freedom. The plan failed. In 1830 the thirty or so who were left sailed to Haiti, and were free there.',
   },
   lastseen: {
     t: 'Information wanted',

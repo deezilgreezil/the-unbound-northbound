@@ -151,6 +151,11 @@ window.bot = (() => {
       if (menus()) continue;
       if (bot.reloaded) return false;
       const p = G.player;
+      if (o.hold?.()) {
+        send({});
+        last = [p.pos.x, p.pos.z, t];
+        continue;
+      }
       const d = Math.hypot(x - p.pos.x, z - p.pos.z);
       if (d < (o.r ?? 0.7)) return true;
       if (!o.blind && fight()) {
@@ -1289,6 +1294,196 @@ window.play = {
     bot.go(L.x, L.z - L.hz - 2.4, { r: 1 });
     bot.until(() => g.ch.stage === 'end', 120);
     return g.ch.stage === 'end';
+  },
+  ridge6() {
+    const g = G();
+    bot.until(() => g.mode === 'play', 120);
+    bot.go(0, 23.5);
+    bot.until(() => g.ch.stage === 'accord' && g.mode === 'play', 90);
+    return g.ch.stage !== 'ridge6';
+  },
+  accord(o) {
+    const g = G(),
+      F = g.ch.flags;
+    bot.until(() => g.mode === 'play', 20);
+    if (!o.quick) for (const id of ['lk6_slate', 'lk6_graves', 'loot:6g_cloth']) bot.use(id, { opt: true });
+    if (!F.l_waybill) bot.use('lk6_waybill');
+    bot.use('lk6_boxes', { opt: true });
+    if (!F.heard6) bot.use('bulk');
+    bot.until(() => F.heard6 && g.mode === 'play', 90);
+    const press = () => bot.send({ down: ['sense'] });
+    if (!g.sense.on) press();
+    bot.until(
+      () => g.sense.root > 30,
+      12,
+      () => bot.send({}),
+    );
+    bot.say('sense root ' + Math.round(g.sense.root) + ' on ' + g.sense.on);
+    if (g.sense.on) press();
+    bot.until(() => g.ch.stage === 'night6' && g.mode === 'play', 260);
+    return g.ch.stage !== 'accord';
+  },
+  night6() {
+    const g = G(),
+      hold = () => g.ch.hymn && (!g.ch.hymn.on || g.ch.hymn.left < 0.9);
+    bot.until(() => g.mode === 'play', 20);
+    if (!bot.dash && !bot.go(0, -13.4, { run: false, hold, limit: 200 })) return false;
+    bot.say('crossed the green, sus ' + g.ch.sus.toFixed(2));
+    const F = g.ch.flags;
+    if (!F.moved6) bot.use('pulpit', { run: false, hold });
+    bot.until(() => g.ch.flags.moved6, 6);
+    for (const id of ['lk6_sermon', 'lk6_coven']) bot.use(id, { opt: true, run: false, hold });
+    for (let i = 0; i < 6 && g.ch.stage === 'night6' && !bot.reloaded; i++) {
+      bot.until(
+        () => g.ch.hymn && g.ch.hymn.on && g.ch.hymn.left > 3 && g.ch.hymn.len - g.ch.hymn.left > 0.4,
+        30,
+        () => bot.send({}),
+      );
+      const n = g.world.ref.hatch.out.length;
+      bot.use('pin', { run: false });
+      bot.until(
+        () => g.world.ref.hatch.out.length > n || g.ch.stage !== 'night6',
+        4,
+        () => bot.send({}),
+      );
+    }
+    bot.until(() => g.ch.stage === 'under' && g.mode === 'play', 60);
+    return g.ch.stage !== 'night6';
+  },
+  under(o) {
+    const g = G(),
+      F = g.ch.flags,
+      C = g.world.ref.under.cells;
+    bot.los = true;
+    bot.until(() => g.mode === 'play', 20);
+    if (!o.quick) {
+      bot.use('loot:6u_salve', { opt: true });
+      bot.go(0.4, -125.6, { limit: 60 });
+      if (g.player.pos.z > -128 && !bot.fight()) {
+        bot.send({ down: ['sense'] });
+        bot.until(
+          () => (g.ch.flags.echo6 || []).length > 0,
+          5,
+          () => bot.send({}),
+        );
+        if (g.sense.on) bot.send({ down: ['sense'] });
+        bot.say('echoes ' + JSON.stringify(g.ch.flags.echo6 || []));
+      }
+    }
+    bot.go(0, -134, { limit: 60 });
+    bot.until(() => !g.enemies.some((e) => e.alive && ['engaged', 'hunting'].includes(e.alert)), 40);
+    bot.use('loot:6u_ball', { opt: true });
+    if (!o.quick) bot.use('lk6_keeper', { opt: true });
+    if (!F.key6) {
+      // the odd one out, unless he is asked to blunder
+      const L = o.wrong ? [...C].sort((a, b) => (a.i === F.deacon) - (b.i === F.deacon)) : C.filter((c) => c.i === F.deacon);
+      for (const c of L) {
+        if (bot.reloaded) return false;
+        if (!F['vd' + c.i]) bot.use('vd' + c.i);
+        bot.until(() => g.ch.flags['vd' + c.i], 4);
+        bot.wait(2);
+        bot.until(() => !g.enemies.some((e) => e.alive && ['engaged', 'hunting'].includes(e.alert)), 40);
+      }
+      bot.until(() => g.ch.flags.key6, 6);
+    }
+    bot.use('bar6');
+    bot.until(() => g.ch.stage === 'chamber', 8);
+    return g.ch.stage !== 'under';
+  },
+  chamber() {
+    const g = G();
+    bot.los = false;
+    bot.until(() => g.mode === 'play', 10);
+    bot.go(0, -153.4, { limit: 20 });
+    bot.until(() => g.ch.stage === 'shepherd' && g.mode === 'play', 300);
+    return g.ch.stage !== 'chamber';
+  },
+  shepherd() {
+    const g = G(),
+      J = { snap: 0, grip: 0 };
+    let last = '',
+      side = 1,
+      hold = 0,
+      sl = 0;
+    bot.until(
+      () => g.ch.stage !== 'shepherd',
+      bot.cap || 420,
+      () => {
+        const b = g.boss,
+          p = g.player,
+          s = g.sense;
+        if (!b?.active || g.mode !== 'play') return bot.send({});
+        const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z),
+          look = bot.lookAt(b.pos.x, 1.5, b.pos.z, 0.4);
+        if (b.act !== last) {
+          if (bot.trace)
+            bot.say(`${b.act} ph${b.phase} d${d.toFixed(1)} hp${Math.round(p.hp)} ${Math.round(b.hp)} root${Math.round(s.root)}`);
+          if (b.act === 'open') J.snap++;
+          if (b.act === 'change' || b.act === 'spent')
+            bot.say(`${b.act} ph${b.phase} hp ${Math.round(p.hp)} snaps ${J.snap} held ${b.held().length} grips ${J.grip}`);
+          last = b.act;
+          side = Math.random() < 0.5 ? 1 : -1;
+        }
+        if (s.grip > 0 && !sl) J.grip++;
+        sl = s.grip > 0;
+        const to = (x, z, run, L = look) => {
+          const y = Math.atan2(x - p.pos.x, z - p.pos.z) - g.cam.yaw;
+          return { ...L, mx: -Math.sin(y), my: Math.cos(y), down: run ? ['sprint'] : [] };
+        };
+        if (hold > 0) {
+          hold--;
+          return bot.send({ ...look, down: ['aim'] });
+        }
+        if (b.tellT > 0 && b.tellT < 0.2 && p.act === 'none' && d < 7 && Math.random() < (bot.skill ?? 0.6) * 0.5) {
+          if (!b.tellRed && d < 3 && Math.random() < 0.5) {
+            hold = 7;
+            return bot.send({ ...look, down: ['aim'] });
+          }
+          if (p.stam > 20) return bot.send({ ...look, mx: side, down: ['dodge'] });
+        }
+        const w = b.waveT * 7.2;
+        if (
+          b.waveT < 1.1 &&
+          Math.abs(w - d) < 1.1 &&
+          w < d &&
+          p.act === 'none' &&
+          p.stam > 20 &&
+          Math.random() < (bot.skill ?? 0.6)
+        )
+          return bot.send({ ...look, mx: side, down: ['dodge'] });
+        if (p.hp < 50 && !p.over && d > 3.6 && (g.inv.has('salve') || g.inv.has('cloth')))
+          return bot.send({ down: bot.alt() ? ['heal'] : [] });
+        // anybody sent to fetch him comes first when they are close
+        const k = b.flock.filter((q) => !q.ring && !q.freed && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 2.2)[0];
+        if (k && !b.kneeling) {
+          bot.fight();
+          return;
+        }
+        if (b.kneeling || (b.phase === 3 && !b.shielded))
+          return bot.send(
+            d > 1.5
+              ? to(b.pos.x, b.pos.z, d > 3)
+              : { ...look, down: bot.alt() ? [Math.floor(bot.time()) % 3 ? 'melee' : 'heavy'] : [] },
+          );
+        const v = b.voice;
+        if (v && !bot.novoice) {
+          // he has to listen before he knows which
+          if (J.known !== v) {
+            if (!s.on && s.can) return bot.send({ ...look, down: bot.alt() ? ['sense'] : [] });
+            if (s.on && s.k > 0.6) J.known = v;
+            return bot.send(look);
+          }
+          if (s.on) return bot.send({ ...look, down: bot.alt() ? ['sense'] : [] });
+          const e = Math.hypot(v.pos.x - p.pos.x, v.pos.z - p.pos.z),
+            L = bot.lookAt(v.pos.x, 1.3, v.pos.z, 0.5);
+          if (e > 1.5) return bot.send(to(v.pos.x, v.pos.z, p.stam > 30, L));
+          return bot.send({ ...L, down: bot.alt() ? ['melee'] : [] });
+        }
+        if (d < 2.2) return bot.send({ ...look, down: bot.alt() ? ['melee'] : [] });
+        return bot.send(to(b.pos.x, b.pos.z));
+      },
+    );
+    return g.ch.stage !== 'shepherd';
   },
 };
 function G() {

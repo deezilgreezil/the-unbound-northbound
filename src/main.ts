@@ -17,9 +17,10 @@ import { TouchLayer } from './input/touch';
 import { sound } from './audio/audio';
 import { Inventory } from './game/inventory';
 import { Pursuit } from './game/pursuit';
+import { Sense } from './game/sense';
 import { Interacts } from './game/interact';
 import { CineRunner } from './game/cinematic';
-import { chapterFive, chapterFour, chapterThree, chapterTwo, load, makeChapters, newGame, toOne } from './game/chapters';
+import { chapterFive, chapterFour, chapterSix, chapterThree, chapterTwo, load, makeChapters, newGame, toOne } from './game/chapters';
 import { Ui } from './ui/ui';
 import { Icons } from './ui/icons';
 import { titleSet, titleTick } from './game/scenes';
@@ -102,6 +103,7 @@ async function start() {
   G.cam = new CameraRig();
   G.player = new Player();
   G.use = new Interacts();
+  G.sense = new Sense();
   G.cine = new CineRunner();
   makeChapters();
   G.ui.icons = new Icons();
@@ -203,6 +205,7 @@ export function step(dt: number) {
     for (const n of G.npcs) n.update(s);
     G.pursuit.update(s);
     G.ch.update(s);
+    G.sense.update(s);
     G.stats.time += G.mode === 'play' ? dt : 0;
     G.touch.show(I.device === 'touch' && G.mode === 'play' && !G.ui.open);
     I.ui = G.mode !== 'play';
@@ -292,7 +295,7 @@ if (/[?&]debug/.test(location.search)) {
   G.debug = true;
   setTimeout(() => (G.ui.el.dbg.style.display = 'block'), 500);
 }
-(window as any).game = { chapterFive, chapterFour, chapterThree, chapterTwo, load, newGame, standOn, Widow, loadWidow, loadCastThree, Character, Npc, G, step, draw, settings, sound, T };
+(window as any).game = { chapterFive, chapterFour, chapterSix, chapterThree, chapterTwo, load, newGame, standOn, Widow, loadWidow, loadCastThree, Character, Npc, G, step, draw, settings, sound, T };
 start().catch((e) => {
   console.error(e);
   msg.textContent =
