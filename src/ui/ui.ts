@@ -23,9 +23,17 @@ import {
   endOne,
   endThree,
   endTwo,
+  begin,
+  closed,
   load,
   newGame,
+  resume,
+  roaming,
+  travel,
 } from '../game/chapters';
+import { doneIn, LAST, latest, road, unpack } from '../game/road';
+import { NAMES, NEXT, PLACES } from '../game/places';
+import { drawRoad } from './roadmap';
 import * as save from '../core/save';
 import { sound } from '../audio/audio';
 import { keyName, type Act } from '../input/input';
@@ -58,11 +66,12 @@ const chip = (t: string, f: () => void, cls = '') => {
   return b;
 };
 /** a line of a list with a few quieter words after it */
-const line = (t: string, note: string, f: () => void) => {
+const row = (t: string, note: string, f: () => void) => {
   const b = btn(t, f);
   b.append(h('small', '', note));
   return b;
 };
+const CH = ['The Breaking', 'Blood in the Bayou', 'Follow the North Star', 'Sanctuary', 'The Auction', 'The Congregation', 'The Crossing'];
 const STAGE: Record<string, string> = {
   pro: 'October',
   open: 'The forge',
@@ -248,8 +257,21 @@ export class Ui {
         G.ch.reading = false;
       });
     });
+    on('page', ({ t, by, b }: any) => {
+      G.ch.reading = true;
+      later0(() => {
+        this.reader(t, by, b);
+        G.ch.reading = false;
+      });
+    });
+    on('travel', (o: any) => this.go(o));
     on('learned', (id: string) => this.toast('Journal: ' + HISTORY[id].t));
     on('tip', (t: string) => this.tip(t));
+    on('reset', () => {
+      this.tips = [];
+      this.nextTip();
+      this.tipT = 0;
+    });
     on('fade', ({ to, d }: any) => {
       E.fade.style.transition = `opacity ${d}s linear`;
       E.fade.style.opacity = String(1 - to);
@@ -716,10 +738,9 @@ export class Ui {
   async title() {
     G.mode = 'title';
     if (DEMO) return this.sceneTitle();
-    const s = await save.list();
+    const last = await latest();
     if ((G.mode as string) !== 'title') return;
-    const has = Object.values(s).filter(Boolean) as SaveState[];
-    const last = has.sort((a, b) => b.when - a.when)[0];
+    const been = doneIn(last);
     const el = h('div', 'titlep', [
       h('div', '', [
         h('h1', '', ['The', h('br'), 'Unbound']),
@@ -728,6 +749,7 @@ export class Ui {
       ]),
       h('div', 'list', [
         last ? btn('Continue', () => this.start(() => load(last))) : null,
+        been ? btn('The whole road', () => this.fromTitle(last!)) : null,
         btn('New game', () => this.difficulty()),
         last ? btn('Load', () => this.saves('load')) : null,
         G.input.device === 'touch' ? btn('How to play', () => this.howto()) : null,
@@ -800,7 +822,7 @@ export class Ui {
     this.asks(
       'How hard a road?',
       D.map(([t, k, d]) =>
-        line(t, d, () => {
+        row(t, d, () => {
           settings.difficulty = k;
           saveSettings();
           this.where();
@@ -809,7 +831,17 @@ export class Ui {
     );
   }
   private where() {
-    const go = (f: () => any) => (G.input.device === 'touch' ? this.howto(() => this.start(f)) : this.start(f));
+    let n = 0;
+    const go = (f: () => any) => {
+      const k = n;
+      const run = () => this.start(() => begin(k).then(f));
+      G.input.device === 'touch' ? this.howto(run) : run();
+    };
+    const line = (a: string, b: string, f: () => void) => {
+      const k = Math.max(1, i++);
+      return row(a, b, () => ((n = k), f()));
+    };
+    let i = 0;
     Promise.all([
       save.get('ch1end'),
       save.get('ch2end'),
@@ -873,6 +905,7 @@ export class Ui {
           btn('Satchel', () => this.satchel()),
           btn('Journal', () => this.journal()),
           btn('Map', () => this.map()),
+          road.done ? btn('The whole road', () => this.road()) : null,
           btn('Save', () => this.saves('save')),
           btn('Load', () => this.saves('load')),
           btn('Settings', () => this.settings()),
@@ -958,7 +991,7 @@ export class Ui {
               'span',
               '',
               v
-                ? `${STAGE[v.stage]}. ${Math.round(v.p.hp)} health. ${new Date(v.when).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+                ? `${v.place ? 'Back at ' + v.place : v.over ? 'The end of ' + CH[(v.ch || 1) - 1] : STAGE[v.stage]}. ${Math.round(v.p.hp)} health. ${new Date(v.when).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
                 : 'Empty',
             ),
           ],
@@ -1428,7 +1461,7 @@ export class Ui {
   }
   private show(n: string, el: HTMLElement) {
     this.spinC = null;
-    if (['satchel', 'journal', 'map', 'forge', 'barter'].includes(this.open)) this.swap(n, el, this.fin);
+    if (['satchel', 'journal', 'map', 'road', 'forge', 'barter'].includes(this.open)) this.swap(n, el, this.fin);
     else this.push(n, el, this.fin);
   }
   journal(tab = 0) {
@@ -1436,7 +1469,9 @@ export class Ui {
       const docs = G.inv.s.docs;
       const now: Kid[] = [
         h('p', 'now', G.ch.objective || 'Survive.'),
-        G.ch.n === 5
+        roaming()
+          ? h('p', '', 'I have come back down the road. There are people on it nobody wrote down.')
+          : G.ch.n === 5
           ? h(
               'p',
               '',
@@ -1492,7 +1527,13 @@ export class Ui {
         h(
           'p',
           '',
-          G.ch.n === 7
+          roaming()
+            ? road.story && !road.story.over
+              ? 'The story is where I left it. I can go on with it whenever I like.'
+              : (road.story?.ch || 7) >= LAST
+                ? 'Harrow Furnace is next, six miles south. The whole road is open to me until then.'
+                : 'The next stretch of the road north is waiting for me. I can go on whenever I like.'
+            : G.ch.n === 7
             ? G.ch.idx() >= G.ch.idx('moses7' as any)
               ? 'Sarah is over. Samuel is six miles south, at a furnace.'
               : G.ch.flags.box7
@@ -1537,7 +1578,14 @@ export class Ui {
         'journal',
         this.page(
           'Journal',
-          [h('div', 'cols', [h('div', '', [h('div', 'jr', now)]), h('div', '', [h('h5', '', 'Papers'), ...papers])]), record],
+          [h('div', 'cols', [h('div', '', [h('div', 'jr', now)]), h('div', '', [
+              road.done ? h('h5', '', `Names set down, ${road.names.length} of ${NAMES.length}`) : null,
+              ...NAMES.filter((q) => road.names.includes(q.id)).map((q) =>
+                h('button', 'opt', [h('b', '', q.name), h('span', '', q.by)], { onclick: () => this.reader(q.name, q.by, q.b) }),
+              ),
+              h('h5', '', 'Papers'),
+              ...papers,
+            ])]), record],
           '',
           this.tabs('Journal'),
         ),
@@ -1556,6 +1604,7 @@ export class Ui {
           [
             h('div', 'seg', [
               ...names.map((n, i) => chip(n, () => this.map(i), i === k ? 'on' : '')),
+              road.done ? chip('The whole road', () => this.road(), 'gold') : null,
               h('span', 'dimt near', nearText()),
             ]),
             c,
@@ -1565,6 +1614,111 @@ export class Ui {
         ),
       );
       requestAnimationFrame(() => drawMap(c, k));
+    });
+  }
+  // ---- the whole road
+  /** from the title: whatever was kept last is the story he leaves standing */
+  private fromTitle(s: SaveState) {
+    unpack(s).then(() => this.road(s.roam ? null : s, s));
+  }
+  /** why he cannot leave just now, or nothing */
+  private held(from: SaveState | null) {
+    if (from || G.mode === 'title') return '';
+    if (G.pursuit.level >= 3) return 'Not while they are looking for you.';
+    if (G.boss?.active || (!roaming() && BUSY.has(G.ch.stage))) return 'This has to be seen through first.';
+    return '';
+  }
+  /** every place, the way between them, and which of them are open */
+  road(from: SaveState | null = null, title: SaveState | null = null, sel = 0) {
+    const open = () => {
+      const back = title?.roam ? title : null,
+        here = title ? (back ? back.ch! : 0) : from || !roaming() ? 0 : G.ch.n,
+        st = title ? (back ? road.story : title) : from || (roaming() ? road.story : null),
+        at = st ? (st.over ? (st.ch || 1) + 1 : st.ch || 1) : title || roaming() ? 0 : G.ch.n,
+        k = sel || here || Math.min(at || road.done, road.done) || 1,
+        why = this.held(from || title),
+        c = h('canvas', 'roadc') as HTMLCanvasElement;
+      const pick = (n: number) => this.road(from, title, n);
+      const pin = (n: number, q: { m: [number, number]; name: string }, shut: boolean) => {
+        const b = h(
+          'button',
+          'pin' + (shut ? ' shut' : '') + (n === k ? ' on' : '') + (n === here ? ' here' : '') + (n === at ? ' story' : '') + (q.m[0] > 74 ? ' left' : ''),
+          [h('i'), h('span', '', shut ? (n === at ? 'Your story' : 'Locked') : q.name)],
+          { onclick: () => pick(n), style: `left:${q.m[0]}%;top:${q.m[1]}%` },
+        );
+        return b;
+      };
+      const n = Math.min(k, LAST + 1),
+        q = n > LAST ? null : PLACES[n - 1],
+        shut = n > road.done,
+        docs = q ? Object.keys(DOCS).filter((d) => (DOCS[d].ch ?? 1) === n) : [],
+        inv = title ? title.inv : G.inv.s;
+      const names = q ? q.names.filter((x) => road.names.includes(x.id)).length : 0;
+      const folk = q ? q.folk.filter((f) => road.done >= f.from).map((f) => f.who) : [];
+      const goes = (t: string, f: () => void, cls = '') => h('button', 'btn set ' + cls, t, { ...(why ? { disabled: '' } : {}), onclick: () => (sound.play('paper', { v: 0.5 }), f()) });
+      const side = h('div', 'roadp', [
+        h('h4', '', shut ? (n === at ? 'Where the story is' : 'Not reached yet') : q!.name),
+        h('p', 'dimt', shut ? (n > LAST ? 'Chapter Eight is not made yet.' : n === at ? q!.ch : `Opens when you finish ${CH[n - 2]}.`) : `${q!.sub}. ${q!.ch}`),
+        shut ? null : h('p', '', q!.now),
+        shut
+          ? null
+          : h('dl', 'keys', [
+              h('dt', '', 'Names set down'),
+              h('dd', '', `${names} of ${q!.names.length}`),
+              h('dt', '', 'Papers found'),
+              h('dd', '', `${docs.filter((d) => inv.docs.includes(d)).length} of ${docs.length}`),
+              ...(folk.length ? [h('dt', '', 'Who is there'), h('dd', '', folk.map((w) => w.split(',')[0]).join(', '))] : []),
+            ]),
+        why ? h('p', 'warn', why) : null,
+        n === here && !title ? h('p', 'gold', 'You are here.') : null,
+        h('div', 'gos', [
+          !shut && (n !== here || title) ? goes('Go there', () => this.go({ n, from, title })) : null,
+          st && !(st.over && (st.ch || 1) >= LAST) && !from ? goes('Back to the story', () => this.go({ back: true, title })) : null,
+        ]),
+      ]);
+      const el = this.page(
+        'The whole road',
+        [
+          h('div', 'roadw', [
+            h('div', 'roadm', [c, ...PLACES.map((p) => pin(p.n, p, p.n > road.done)), pin(LAST + 1, NEXT, true)]),
+            side,
+          ]),
+        ],
+        'mapp wide',
+        from || title ? undefined : this.tabs('Map'),
+        from || title ? 'Back' : 'Close',
+      );
+      const back2 = from || title ? () => this.pop() : this.fin;
+      if (this.open === 'road' || (!from && !title && ['satchel', 'journal', 'map', 'forge'].includes(this.open))) this.swap('road', el, back2);
+      else this.push('road', el, back2);
+      requestAnimationFrame(() => {
+        drawRoad(c, here || at, k);
+        (el.querySelector('.pin.on') as HTMLElement)?.focus({ preventScroll: true });
+      });
+    };
+    if (from || title) open();
+    else this.paused(open);
+  }
+  /** set out: the screen goes dark, the ground changes, and he is there */
+  private go(o: { n?: number; side?: 'south' | 'north'; back?: boolean; from?: SaveState | null; title?: SaveState | null }) {
+    const p = o.n ? PLACES[o.n - 1] : null,
+      from = o.from || (o.title && !o.title.roam ? o.title : null);
+    this.start(async () => {
+      bus.emit('lines', [p ? `The road to ${p.name}` : 'Back to where he left off']);
+      await new Promise((r) => setTimeout(r, 90));
+      try {
+        // a walk that was kept from the title page picks up its satchel first
+        if (o.title?.roam) (G.inv.load(o.title.inv), (G.player.hp = Math.max(45, o.title.p.hp)));
+        if (o.back) {
+          if (o.title && !o.title.roam) await load(o.title);
+          else {
+            if (o.title && road.story) road.story.inv = structuredClone(o.title.inv);
+            await resume();
+          }
+        } else await travel(o.n!, o.side, from || (o.title ? road.story : null));
+      } finally {
+        bus.emit('lines', null);
+      }
     });
   }
   forge() {
@@ -1712,7 +1866,7 @@ export class Ui {
   }
   ending() {
     const n = G.ch.n;
-    [endOne, endTwo, endThree, endFour, endFive, endSix, endSeven][n - 1]();
+    const over = closed(n, [endOne, endTwo, endThree, endFour, endFive, endSix, endSeven][n - 1]());
     const s = G.stats,
       F = G.ch.flags,
       m = Math.floor(s.time / 60);
@@ -1807,10 +1961,11 @@ export class Ui {
             ),
           ]),
           h('div', '', [
-            h('p', 'dimt', C.next),
+            h('p', 'dimt', C.next + (n === LAST ? ' Until it is, every place on the road is open to you.' : '')),
             h('p', 'dimt', C.true),
             C.go ? btn(C.go[0], () => this.start(C.go![1]), 'big') : null,
-            btn('Return to the title', () => bus.emit('quit'), C.go ? '' : 'big'),
+            btn(C.go ? 'Go back down the road' : 'Walk the whole road', () => this.road(over), C.go ? '' : 'big'),
+            btn('Return to the title', () => bus.emit('quit')),
             btn('Journal', () => this.journal(2)),
           ]),
         ]),
@@ -1879,5 +2034,12 @@ export class Ui {
     best?.scrollIntoView({ block: 'nearest' });
   }
 }
+/** stretches of the story he cannot walk out of */
+const BUSY = new Set<string>([
+  'pro', 'open', 'fight', 'forge', 'gate', 'gin', 'boss', 'end',
+  'cross', 'widow', 'night', 'hunt', 'siege', 'yoke',
+  'house5', 'cells', 'mirrors', 'unlock', 'books', 'wharf',
+  'night6', 'under', 'chamber', 'shepherd', 'stand7', 'moses7', 'drowned',
+]);
 const later0 = (f: () => void) => setTimeout(f, 30);
 declare const __VER__: string;

@@ -18,6 +18,7 @@ import { WATER } from '../world/terrain';
 import type { Scene } from './cinematic';
 import * as scenes from './scenes';
 import { Prologue } from './prologue';
+import { pack, type RoadState } from './road';
 export type Stage1 = 'pro' | 'open' | 'fight' | 'forge' | 'yard' | 'gate' | 'field' | 'forest' | 'gin' | 'boss' | 'end';
 export type Stage2 = 'trail' | 'walk' | 'docks' | 'wagon' | 'mend' | 'heads' | 'cross' | 'widow' | 'far';
 export type Stage3 = 'hungry' | 'stars' | 'lodge' | 'night' | 'camp' | 'hunt' | 'dawn';
@@ -25,7 +26,7 @@ export type Stage4 = 'lane' | 'rest' | 'ledgers' | 'ready' | 'siege' | 'yoke' | 
 export type Stage5 = 'gate5' | 'smith5' | 'house5' | 'cells' | 'mirrors' | 'unlock' | 'books' | 'wharf';
 export type Stage6 = 'ridge6' | 'accord' | 'night6' | 'under' | 'chamber' | 'shepherd';
 export type Stage7 = 'bluff7' | 'barn7' | 'wharf7' | 'stand7' | 'moses7' | 'drowned';
-export type Stage = Stage1 | Stage2 | Stage3 | Stage4 | Stage5 | Stage6 | Stage7;
+export type Stage = Stage1 | Stage2 | Stage3 | Stage4 | Stage5 | Stage6 | Stage7 | 'roam';
 export const ORDER: Stage[] = ['pro', 'open', 'fight', 'forge', 'yard', 'gate', 'field', 'forest', 'gin', 'boss', 'end'];
 export interface SaveState {
   v: 1;
@@ -40,6 +41,12 @@ export interface SaveState {
   stats: any;
   when: number;
   diff: string;
+  /** the chapter was finished when this was kept */
+  over?: number;
+  /** kept while walking back through a place already finished */
+  roam?: number;
+  place?: string;
+  road?: RoadState;
 }
 const OBJ: Partial<Record<Stage, string>> = {
   pro: '',
@@ -374,6 +381,7 @@ export class Chapter {
       stats: { ...G.stats },
       when: Date.now(),
       diff: settings.difficulty,
+      ...(pack() ? { road: pack() } : {}),
     };
   }
   async checkpoint(slot = 'auto') {

@@ -1,5 +1,20 @@
 # Release notes
 
+## 0.12.0 (26 December 2026)
+
+The whole road. Every place Isaiah has come through stays open to him.
+
+- One drawn map of the road north, from Ashcroft Plantation to the Ohio, on the title page, in the pause menu, on the map page and at the end of each chapter. Places not reached yet are locked, and open in story order
+- Go back to any finished place from the map, or walk there: each place's road ends lead to the next one south and north. The story stays where it was left, choices and all, and what he finds on the way comes back with him
+- The places have changed since. The bell is quiet, the pens are open, the big house is to let, the congregation eats at different times
+- 21 lost names, three to a place. Some are written down and hidden. Some can only be heard, once he has learned to listen. Some are held by a growth of the Root that has to be broken, and the stronger ones call to him until he can stand fast
+- Seven names give the satchel two more pockets, fourteen make the hammer hit harder, and all 21 halve what listening costs. They are kept in the journal
+- Ten people to talk to, some with something to give
+- Papers and supplies missed the first time are still where they were, and a little more has turned up. Enemies roam, a different few each visit
+- Saves from earlier versions load, and their finished chapters are open on the map
+
+Scripted checks: all 21 names found and their rewards given, every crossing and road end used, saves from every chapter left and come back to in the same spot with the same choices, death, quitting and loading while away from the story, and saves made without this version. All seven chapters reached their endings on the finished build. One Chapter 2 run stopped in the water by the docks with the script unable to finish; the spot can be walked out of by hand input, and it did not happen again in eleven more runs. Not tested: play by hand, a real phone, frame rate.
+
 ## 0.11.0 (26 December 2026)
 
 Chapter 7, *The Crossing*. The Ohio River, one ferry, and forty-one people to put across it.

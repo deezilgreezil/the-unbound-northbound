@@ -175,7 +175,7 @@ export class Sense {
     if (this.on && (G.mode !== 'play' || !H || !G.player.alive)) this.on = false;
     const easy = settings.difficulty === 'story' ? 0.6 : settings.difficulty === 'harrowing' ? 1.25 : 1;
     if (G.mode === 'play') {
-      if (this.on) this.root += dt * 8.5 * this.rate * easy;
+      if (this.on) this.root += dt * 8.5 * this.rate * easy * (G.inv.up('n21') ? 0.5 : 1);
       else if (this.grip <= 0) this.root -= dt * 5.5;
       this.root = clamp(this.root, 0, 100);
       if (this.root >= 100 && this.grip <= 0) {

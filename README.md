@@ -4,7 +4,7 @@
 
 A survival horror game, in first or third person, for desktop and phone browsers, set in Louisiana, Mississippi and Tennessee in 1857. Isaiah Freeman, 32, an enslaved blacksmith, breaks out of Ashcroft Plantation on the night something under it wakes. By Deezil Greezil Entertainment.
 
-This repository holds Chapter 1, *The Breaking*, from the forge to the fence line, with a playable prologue, Chapter 2, *Blood in the Bayou*, from the wet wood to the far bank, Chapter 3, *Follow the North Star*, from a hungry road in Mississippi to the last hill before Tennessee, Chapter 4, *Sanctuary*, a day and a night at Ruth Bell's church, Chapter 5, *The Auction*, one night in the river town of Mercy Landing, Chapter 6, *The Congregation*, a day and a night in a Tennessee settlement where nobody dies, and Chapter 7, *The Crossing*, one night at a landing on the Ohio River. Current version: **0.11.0**.
+This repository holds Chapter 1, *The Breaking*, from the forge to the fence line, with a playable prologue, Chapter 2, *Blood in the Bayou*, from the wet wood to the far bank, Chapter 3, *Follow the North Star*, from a hungry road in Mississippi to the last hill before Tennessee, Chapter 4, *Sanctuary*, a day and a night at Ruth Bell's church, Chapter 5, *The Auction*, one night in the river town of Mercy Landing, Chapter 6, *The Congregation*, a day and a night in a Tennessee settlement where nobody dies, and Chapter 7, *The Crossing*, one night at a landing on the Ohio River. Every finished place stays open afterwards, from one map of the whole road. Current version: **0.12.0**.
 
 The game is for mature players. It shows slavery, violence and body horror. The monsters are invented; slavery was not, and the game never offers the monsters as its reason.
 

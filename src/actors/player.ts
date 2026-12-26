@@ -1114,6 +1114,7 @@ export class Player {
     const dur = G.inv.s.dur[w.id] ?? 100;
     if (w.wear && dur < 25) dmg *= 0.7;
     if (w.id === 'hammer' && G.inv.up('reinforce')) dmg *= 1.25;
+    if (w.id === 'hammer' && G.inv.up('n14')) dmg *= 1.15;
     let any = false;
     const L: any[] = [...G.enemies];
     if (G.boss?.active) L.push(G.boss);

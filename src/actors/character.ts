@@ -74,6 +74,8 @@ export const loadCastThree = () => fetchCast(THREE.filter((n) => !proto.has(n)))
 export const loadCastFive = () => fetchCast(FIVE.filter((n) => !proto.has(n)));
 export const loadCastSix = () => fetchCast(SIX.filter((n) => !proto.has(n)));
 export const loadCastSeven = () => fetchCast(SEVEN.filter((n) => !proto.has(n)));
+/** just these, for somebody passing through */
+export const loadNames = (l: string[]) => fetchCast(l.filter((n) => !proto.has(n)));
 export const loadCastFour = () => fetchCast(FOUR.filter((n) => !proto.has(n)));
 /** let the graphics memory of people who are not in this chapter go; it comes back by itself if they do */
 export function restCast(keep: string[]) {
