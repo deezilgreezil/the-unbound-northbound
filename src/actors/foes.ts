@@ -375,8 +375,8 @@ export class Overseer extends Enemy {
   private n = 0;
   private circ = rnd.sign();
   private hits = 0;
-  constructor(o: EnemyOpt & { club?: boolean }) {
-    super('overseer', o, 1);
+  constructor(o: EnemyOpt & { club?: boolean; cast?: 'overseer' | 'steward' }) {
+    super(o.cast || 'overseer', o, 1);
     this.club = !!o.club;
     this.edge = 1;
     this.maxHp = this.hp = 100;

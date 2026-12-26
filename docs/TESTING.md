@@ -19,6 +19,12 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 | Chapter 3, save and load at eleven points, both halves of the fight included | all correct |
 | Chapter 2 ending, continue to Chapter 3 | gear and choice carried over |
 | Chapter 3 triangles drawn, medium quality | 290,000 to 655,000 |
+| Chapter 5, start to ending (finished build, Survival) | reached the ending; the script died twice on the way |
+| Chapter 5, start to ending, the other choice about the names | reached the ending, no deaths |
+| Madame Beaumont, Story / Survival / Harrowing | beaten with no deaths / none / one |
+| Being stopped in the street four times | caught, and the checkpoint comes back clean |
+| Chapter 5, save and load at every stage | all correct |
+| Chapter 4 gear and choices into Chapter 5 | carried over |
 | Chapter 4, start to ending, telling Ruth (finished build, Survival) | reached the ending, no deaths; other runs died once in the siege |
 | Chapter 4, start to ending, keeping it from her, four other jobs (finished build, Story) | reached the ending, no deaths |
 | The Yoke, Harrowing | beaten after one death |

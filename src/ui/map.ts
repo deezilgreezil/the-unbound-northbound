@@ -3,6 +3,7 @@ import { PATHS, CREEK, DITCH } from '../world/terrain';
 import { BAYOU_PATHS } from '../world/bayou';
 import { BRANCH, PINEY_PATHS } from '../world/piney';
 import { BRANCH4, CELLAR, CHAPEL_PATHS, HOUSE, SHED, WELL, YARD } from '../world/chapel';
+import { HALL, LANDING_PATHS, LONG, PEN, SMITHY } from '../world/landing';
 import { Rng } from '../core/math';
 import { settings } from '../core/settings';
 const ONE = [
@@ -25,11 +26,26 @@ const FOUR = [
   { n: 'Ruth Bell\u2019s meeting house', z0: 34, z1: -36 },
   { n: 'The creek', z0: -22, z1: -64 },
 ];
-const sheets = () => (G.ch.n === 4 ? FOUR : G.ch.n === 3 ? THREE : G.ch.n === 2 ? TWO : ONE);
-export const sheetNames = () => (G.ch.n === 4 ? ['The lane', 'The church', 'The creek'] : G.ch.n === 3 ? ['The hungry road', 'The sunken roads', 'Crowe\u2019s ground'] : G.ch.n === 2 ? ['The wet wood', 'The settlement', 'The channel'] : ['The plantation', 'Cotton and wood', 'Barn and water']);
+const FIVE = [
+  { n: 'The road down', z0: 92, z1: 26 },
+  { n: 'Mercy Landing', z0: 44, z1: -24 },
+  { n: 'The long room and the water', z0: -6, z1: -68 },
+];
+const sheets = () => (G.ch.n === 5 ? FIVE : G.ch.n === 4 ? FOUR : G.ch.n === 3 ? THREE : G.ch.n === 2 ? TWO : ONE);
+export const sheetNames = () =>
+  G.ch.n === 5
+    ? ['The road down', 'The street', 'The water']
+    : G.ch.n === 4
+      ? ['The lane', 'The church', 'The creek']
+      : G.ch.n === 3
+        ? ['The hungry road', 'The sunken roads', 'Crowe\u2019s ground']
+        : G.ch.n === 2
+          ? ['The wet wood', 'The settlement', 'The channel']
+          : ['The plantation', 'Cotton and wood', 'Barn and water'];
 /** Isaiah's own map: drawn from memory and corrected as he finds things. It never shows a dot unless simplified navigation is on. */
 export function sheetNow() {
   const z = G.player.pos.z;
+  if (G.ch.n === 5) return z > 34 ? 0 : z > -20 ? 1 : 2;
   if (G.ch.n === 4) return z > 27 ? 0 : z > -30 ? 1 : 2;
   if (G.ch.n === 3) return z > 62 ? 0 : z > -42 ? 1 : 2;
   if (G.ch.n === 2) return z > 28 ? 0 : z > -52 ? 1 : 2;
@@ -165,7 +181,9 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   };
   const bayou = () => {
     const F = G.ch.flags;
-    for (const id in BAYOU_PATHS) if (id !== 'slip' || F.t_smoke2) line(BAYOU_PATHS[id], id === 'walk' ? 2.6 : 1.5, id === 'walk' ? [2, 3] : id === 'slip' ? [1, 5] : [6, 5], 0.7);
+    for (const id in BAYOU_PATHS)
+      if (id !== 'slip' || F.t_smoke2)
+        line(BAYOU_PATHS[id], id === 'walk' ? 2.6 : 1.5, id === 'walk' ? [2, 3] : id === 'slip' ? [1, 5] : [6, 5], 0.7);
     for (let i = 0; i < 110; i++) {
       const x = r.range(-46, 46),
         z = r.range(s.z1, s.z0);
@@ -219,7 +237,12 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
     const F = G.ch.flags;
     for (const id in CHAPEL_PATHS) line(CHAPEL_PATHS[id], id === 'lane' ? 2.2 : 1.4, [6, 5], 0.7);
     line(BRANCH4, 1.6);
-    line(BRANCH4.map(([x, z]) => [x, z - 2.4]), 1, [], 0.6);
+    line(
+      BRANCH4.map(([x, z]) => [x, z - 2.4]),
+      1,
+      [],
+      0.6,
+    );
     for (let i = 0; i < 22; i++)
       line(
         [
@@ -247,6 +270,44 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
     if (G.ch.idx() >= G.ch.idx('ready' as any)) text('the ford', -33, -40);
     for (let i = 0; i < 40; i++) tree(r.sign() * r.range(4, 46), r.range(-70, -56));
   };
+  const landing = () => {
+    for (const id in LANDING_PATHS) line(LANDING_PATHS[id], id === 'road' ? 2.2 : 1.4, [6, 5], 0.7);
+    for (const z of [-54, -57, -61])
+      line(
+        [
+          [-44, z],
+          [-20, z - 1],
+          [0, z],
+          [22, z + 1],
+          [44, z],
+        ],
+        z === -54 ? 1.6 : 0.9,
+        [],
+        0.7,
+      );
+    box(HALL.x, HALL.z, HALL.hx, HALL.hz);
+    text('the big house', HALL.x, HALL.z + 1);
+    box(SMITHY.x, SMITHY.z, 3.2, 3);
+    text('smithy', SMITHY.x, SMITHY.z + 6);
+    box(PEN.x, PEN.z, 6.2, 5.4);
+    text('traders\u2019 yard', PEN.x, PEN.z - 8, 0.8, true);
+    for (const [x, z, a] of [
+      [-14.2, 37.5, 'clothing'],
+      [14.2, 36.5, 'assurance'],
+      [14.4, 23.5, 'rooms'],
+    ] as [number, number, string][]) {
+      box(x, z, 3.2, 3.6);
+      text(a, x, z + 6, 0.7, true);
+    }
+    if (G.ch.flags.pike) text('side door', -17, -18, 0.8, true);
+    if (G.ch.idx() >= G.ch.idx('house5' as any)) {
+      box(LONG.x, LONG.z, LONG.hx, LONG.hz);
+      text('the long room', LONG.x, LONG.z);
+    }
+    text('wharf', 2, -51, 0.8, true);
+    text('the river. It runs north', 8, -64, 0.9, true);
+    for (let i = 0; i < 40; i++) tree(r.sign() * r.range(28, 46), r.range(-46, 90));
+  };
   g.save();
   g.beginPath();
   g.rect(0, 0, W, H);
@@ -254,106 +315,107 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   const F = G.ch.flags,
     R = G.world.ref,
     st = G.ch.idx();
-  if (G.ch.n === 4) chapel();
+  if (G.ch.n === 5) landing();
+  else if (G.ch.n === 4) chapel();
   else if (G.ch.n === 3) pines();
   else if (G.ch.n === 2) bayou();
   else {
-  for (const id in PATHS)
-    if (id !== 'bog' || F.t_bog) line(PATHS[id], id === 'walk' ? 2.4 : 1.6, id === 'walk' ? [2, 3] : [6, 5], 0.7);
-  line(CREEK, 1.4);
-  line(
-    CREEK.map(([x, z]) => [x, z + 2.2]),
-    1.0,
-    [],
-    0.6,
-  );
-  line(DITCH, 1, [3, 3]);
-  line(
-    [
-      [-46, 28],
-      [-3, 28],
-    ],
-    2.2,
-  );
-  line(
-    [
-      [3, 28],
-      [46, 28],
-    ],
-    2.2,
-  );
-  if (k === 0) {
-    box(-14, 112, 4, 4.5);
-    text('forge', -14, 121);
-    for (const [x, z] of [
-      [-17, 86],
-      [-17, 70],
-      [15, 88],
-      [15, 72],
-    ])
-      box(x, z, 2.4, 3);
-    text('quarters', 0, 91, 0.8, true);
-    box(22, 42, 6.6, 5.6);
-    text('the house', 23, 34.5);
-    box(-34, 50, 2, 2);
-    text(F.heard && !F.smoke ? 'smokehouse: people inside' : 'smokehouse', -33, 57);
-    box(-31, 90, 2, 3);
-    text(F.crib || F.t_gate_see ? 'corn crib: the wheel?' : 'crib', -31, 98);
-    text('gate', 0, 26);
-    text('well', 8, 98, 0.7, true);
-    text('bell', 5, 77, 0.7, true);
-    if (F.post) text('the post', -4, 63, 0.7, true);
-  }
-  if (k === 1) {
-    for (let i = 0; i < 26; i++)
-      line(
-        [
-          [-42 + i * 3.3, 24],
-          [-42 + i * 3.3, -16],
-        ],
-        0.5,
-        [1, 4],
-        0.45,
-      );
-    text('cotton', -22, 10, 0.9, true);
-    for (let i = 0; i < 90; i++) {
-      const x = r.range(-46, 46),
-        z = r.range(-108, -26);
-      tree(x, z);
+    for (const id in PATHS)
+      if (id !== 'bog' || F.t_bog) line(PATHS[id], id === 'walk' ? 2.4 : 1.6, id === 'walk' ? [2, 3] : [6, 5], 0.7);
+    line(CREEK, 1.4);
+    line(
+      CREEK.map(([x, z]) => [x, z + 2.2]),
+      1.0,
+      [],
+      0.6,
+    );
+    line(DITCH, 1, [3, 3]);
+    line(
+      [
+        [-46, 28],
+        [-3, 28],
+      ],
+      2.2,
+    );
+    line(
+      [
+        [3, 28],
+        [46, 28],
+      ],
+      2.2,
+    );
+    if (k === 0) {
+      box(-14, 112, 4, 4.5);
+      text('forge', -14, 121);
+      for (const [x, z] of [
+        [-17, 86],
+        [-17, 70],
+        [15, 88],
+        [15, 72],
+      ])
+        box(x, z, 2.4, 3);
+      text('quarters', 0, 91, 0.8, true);
+      box(22, 42, 6.6, 5.6);
+      text('the house', 23, 34.5);
+      box(-34, 50, 2, 2);
+      text(F.heard && !F.smoke ? 'smokehouse: people inside' : 'smokehouse', -33, 57);
+      box(-31, 90, 2, 3);
+      text(F.crib || F.t_gate_see ? 'corn crib: the wheel?' : 'crib', -31, 98);
+      text('gate', 0, 26);
+      text('well', 8, 98, 0.7, true);
+      text('bell', 5, 77, 0.7, true);
+      if (F.post) text('the post', -4, 63, 0.7, true);
     }
-    if (st >= G.ch.idx('forest')) {
-      if (F.t_harbor) text('hush harbor', -22, -94);
-      else text('they pray west of the creek?', -20, -94, 0.6, true);
-      text('creek', 26, -62, 0.7, true);
-      if (F.t_bog) text('drowning ground', 34, -92);
-      if (F.fork) text('broken post', 14, -55, 0.8, true);
+    if (k === 1) {
+      for (let i = 0; i < 26; i++)
+        line(
+          [
+            [-42 + i * 3.3, 24],
+            [-42 + i * 3.3, -16],
+          ],
+          0.5,
+          [1, 4],
+          0.45,
+        );
+      text('cotton', -22, 10, 0.9, true);
+      for (let i = 0; i < 90; i++) {
+        const x = r.range(-46, 46),
+          z = r.range(-108, -26);
+        tree(x, z);
+      }
+      if (st >= G.ch.idx('forest')) {
+        if (F.t_harbor) text('hush harbor', -22, -94);
+        else text('they pray west of the creek?', -20, -94, 0.6, true);
+        text('creek', 26, -62, 0.7, true);
+        if (F.t_bog) text('drowning ground', 34, -92);
+        if (F.fork) text('broken post', 14, -55, 0.8, true);
+      }
     }
-  }
-  if (k === 2) {
-    for (let i = 0; i < 30; i++) tree(r.sign() * r.range(20, 46), r.range(-204, -110));
-    if (st >= G.ch.idx('gin') || F.pot) {
-      box(4, -134, 11, 8);
-      text(st > G.ch.idx('boss') ? 'gin house, burning' : 'the long barn', 4, -121);
-      text('landing', 12, -148, 0.8, true);
+    if (k === 2) {
+      for (let i = 0; i < 30; i++) tree(r.sign() * r.range(20, 46), r.range(-204, -110));
+      if (st >= G.ch.idx('gin') || F.pot) {
+        box(4, -134, 11, 8);
+        text(st > G.ch.idx('boss') ? 'gin house, burning' : 'the long barn', 4, -121);
+        text('landing', 12, -148, 0.8, true);
+      }
+      if (st >= G.ch.idx('boss') || F.pot) {
+        box(-10, -188, 3.3, 3.3);
+        text('her lamp', -10, -196);
+      }
+      for (let i = 0; i < 26; i++) {
+        const x = r.range(-44, 44),
+          z = r.range(-204, -158);
+        line(
+          [
+            [x, z],
+            [x + 3, z],
+          ],
+          0.7,
+          [],
+          0.35,
+        );
+      }
     }
-    if (st >= G.ch.idx('boss') || F.pot) {
-      box(-10, -188, 3.3, 3.3);
-      text('her lamp', -10, -196);
-    }
-    for (let i = 0; i < 26; i++) {
-      const x = r.range(-44, 44),
-        z = r.range(-204, -158);
-      line(
-        [
-          [x, z],
-          [x + 3, z],
-        ],
-        0.7,
-        [],
-        0.35,
-      );
-    }
-  }
   }
   // the arrow is only honest once he has seen the star
   const nx = W - 34,
@@ -406,67 +468,91 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
 export function nearText() {
   const p = G.player.pos,
     R = G.world.ref;
-  const L: [string, number, number][] = G.ch.n === 4 ? [
-    ['the start of the lane', 4, 78],
-    ['the cut corn', -2, 50],
-    ['the gateposts', 0, 23],
-    ['the front of the church', 0, 10],
-    ['the meeting house', 0, 0],
-    ['the forge', -17, 6],
-    ['the well', 8, 12],
-    ['Ruth\u2019s house', 17, -11],
-    ['the garden', 20, 2],
-    ['the boards under the oak', -17, -17],
-    ['the cellar', -1, -38],
-    ['the creek path', 6, -45],
-    ['the ford', -33, -45],
-  ] : G.ch.n === 3 ? [
-    ['where we lay up', 0, 112],
-    ['the persimmon', -17, 97],
-    ['somebody\u2019s snares', 19, 92],
-    ['the bend', 0, 86],
-    ['the three roads', 4, 60],
-    ['the opened pine', 6, 36],
-    ['the branch', 8, 12],
-    ['Hester\u2019s lodge', 0, -30],
-    ['the stump', -20, -57],
-    ['Crowe\u2019s camp', 14, -86],
-    ['the hill road', 6, -104],
-    ['the hunting ground', 0, -124],
-    ['the last hill', 0, -154],
-  ] : G.ch.n === 2 ? [
-    ['the start of the trail', 2, 114],
-    ['the catchers\u2019 camp', -22, 66],
-    ['the head of the plank walk', 3, 48],
-    ['the broken length of the walk', 6.5, 35],
-    ['the long dock', 1.5, 4],
-    ['the boat shed', 14.6, 11],
-    ['the net house', -12.6, 6.6],
-    ['the last house', -10.6, -21],
-    ['the east road', 33, -14],
-    ['the ferry landing', 0, -45],
-    ['the middle of the channel', 0, -78],
-    ['the far bank', 2, -124],
-  ] : [
-    ['the forge', -14, 112],
-    ['the quarters', -8, 80],
-    ['the bell', 5, 79],
-    ['the main house', 22, 42],
-    ['the smokehouse', -34, 50],
-    ['the corn crib', -31, 90],
-    ['the north gate', 0, 30],
-    ['the cotton', 0, 8],
-    ['the ditch', 0, 1],
-    ['the edge of the wood', 0, -26],
-    ['the broken post', 8, -58],
-    ['the creek', 0, -75],
-    ['the drowning ground', 34, -86],
-    ['the hush harbor', -20, -88],
-    ['the gin house', 4, -130],
-    ['the landing', 4, -150],
-    ['the causeway', -5, -166],
-    ['the bayou', -10, -188],
-  ];
+  const L: [string, number, number][] =
+    G.ch.n === 5
+      ? [
+          ['the road above the town', 3, 80],
+          ['the top of the street', 0, 50],
+          ['the notice board', -4.6, 44],
+          ['the smithy', -17, 22],
+          ['the middle of the street', 0, 22],
+          ['the traders\u2019 yard', 17, 8],
+          ['the steps of the big house', 0, 2],
+          ['the west lane', -16, -4],
+          ['the gallery', 0, -8],
+          ['the side door', -12, -18],
+          ['the office', 6, -18],
+          ['the covered yard', -5, -23],
+          ['the long room', -5, -36],
+          ['the wharf', -5, -55],
+        ]
+      : G.ch.n === 4
+        ? [
+            ['the start of the lane', 4, 78],
+            ['the cut corn', -2, 50],
+            ['the gateposts', 0, 23],
+            ['the front of the church', 0, 10],
+            ['the meeting house', 0, 0],
+            ['the forge', -17, 6],
+            ['the well', 8, 12],
+            ['Ruth\u2019s house', 17, -11],
+            ['the garden', 20, 2],
+            ['the boards under the oak', -17, -17],
+            ['the cellar', -1, -38],
+            ['the creek path', 6, -45],
+            ['the ford', -33, -45],
+          ]
+        : G.ch.n === 3
+          ? [
+              ['where we lay up', 0, 112],
+              ['the persimmon', -17, 97],
+              ['somebody\u2019s snares', 19, 92],
+              ['the bend', 0, 86],
+              ['the three roads', 4, 60],
+              ['the opened pine', 6, 36],
+              ['the branch', 8, 12],
+              ['Hester\u2019s lodge', 0, -30],
+              ['the stump', -20, -57],
+              ['Crowe\u2019s camp', 14, -86],
+              ['the hill road', 6, -104],
+              ['the hunting ground', 0, -124],
+              ['the last hill', 0, -154],
+            ]
+          : G.ch.n === 2
+            ? [
+                ['the start of the trail', 2, 114],
+                ['the catchers\u2019 camp', -22, 66],
+                ['the head of the plank walk', 3, 48],
+                ['the broken length of the walk', 6.5, 35],
+                ['the long dock', 1.5, 4],
+                ['the boat shed', 14.6, 11],
+                ['the net house', -12.6, 6.6],
+                ['the last house', -10.6, -21],
+                ['the east road', 33, -14],
+                ['the ferry landing', 0, -45],
+                ['the middle of the channel', 0, -78],
+                ['the far bank', 2, -124],
+              ]
+            : [
+                ['the forge', -14, 112],
+                ['the quarters', -8, 80],
+                ['the bell', 5, 79],
+                ['the main house', 22, 42],
+                ['the smokehouse', -34, 50],
+                ['the corn crib', -31, 90],
+                ['the north gate', 0, 30],
+                ['the cotton', 0, 8],
+                ['the ditch', 0, 1],
+                ['the edge of the wood', 0, -26],
+                ['the broken post', 8, -58],
+                ['the creek', 0, -75],
+                ['the drowning ground', 34, -86],
+                ['the hush harbor', -20, -88],
+                ['the gin house', 4, -130],
+                ['the landing', 4, -150],
+                ['the causeway', -5, -166],
+                ['the bayou', -10, -188],
+              ];
   void R;
   let b = L[0],
     d = 1e9;

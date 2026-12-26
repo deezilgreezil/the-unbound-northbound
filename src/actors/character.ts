@@ -30,12 +30,30 @@ export const CAST = [
   'huntsman',
   'ruth',
   'june',
+  'beaumont',
+  'collector',
+  'gent',
+  'lady',
+  'steward',
+  'ida',
+  'solomon',
 ] as const;
 /** people met only in Chapter Three, fetched when it starts */
 const THREE: string[] = ['caleb', 'lettie', 'hester', 'ruby', 'gabriel', 'ned', 'crowe', 'huntsman'];
 /** and those met first in Chapter Four, with the ones who walked there */
 const FOUR: string[] = ['ruth', 'june', 'caleb', 'lettie', 'hester', 'ruby', 'gabriel', 'ned'];
-const LATER = [...THREE, ...FOUR];
+/** Mercy Landing: who is sold there, who does the selling, and who has come upriver to buy */
+const FIVE: string[] = [
+  ...FOUR,
+  'beaumont',
+  'collector',
+  'gent',
+  'lady',
+  'steward',
+  'ida',
+  'solomon',
+];
+const LATER = [...THREE, ...FIVE];
 /** the forge scene on its own needs only these */
 const FORGE: string[] = ['isaiah', 'jeremiah', 'overseer'];
 const only = new URLSearchParams(location.search).get('only');
@@ -51,6 +69,7 @@ export async function loadCast() {
   await fetchCast(CAST.filter((n) => (only ? only.includes(n) : !LATER.includes(n) && (!DEMO || FORGE.includes(n)))));
 }
 export const loadCastThree = () => fetchCast(THREE.filter((n) => !proto.has(n)));
+export const loadCastFive = () => fetchCast(FIVE.filter((n) => !proto.has(n)));
 export const loadCastFour = () => fetchCast(FOUR.filter((n) => !proto.has(n)));
 /** let the graphics memory of people who are not in this chapter go; it comes back by itself if they do */
 export function restCast(keep: string[]) {

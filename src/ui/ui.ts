@@ -9,7 +9,19 @@ import { settings, saveSettings, resetSettings, defaultBinds } from '../core/set
 import { ITEMS, RECIPES, WEAPONS } from '../game/items';
 import { titleGone } from '../game/scenes';
 import { DOCS, HISTORY } from '../game/story';
-import { chapterFour, chapterThree, chapterTwo, endFour, endOne, endThree, endTwo, load, newGame } from '../game/chapters';
+import {
+  chapterFive,
+  chapterFour,
+  chapterThree,
+  chapterTwo,
+  endFive,
+  endFour,
+  endOne,
+  endThree,
+  endTwo,
+  load,
+  newGame,
+} from '../game/chapters';
 import * as save from '../core/save';
 import { sound } from '../audio/audio';
 import { keyName, type Act } from '../input/input';
@@ -82,6 +94,14 @@ const STAGE: Record<string, string> = {
   siege: 'The meeting house',
   yoke: 'The churchyard',
   wake: 'The creek',
+  gate5: 'Mercy Landing',
+  smith5: 'The smithy',
+  house5: 'Behind the sale house',
+  cells: 'The long room',
+  mirrors: 'The gallery',
+  unlock: 'The long room',
+  books: 'Her office',
+  wharf: 'The water',
 };
 const svg = (d: string, box: string) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -119,7 +139,10 @@ export class Ui {
     this.hud = h('div', 'hud', [
       mk('vit', 'vit', [h('div', 'bar hp', [h('i'), h('b')]), h('div', 'bar st', [h('i')]), h('span', 'cond')]),
       mk('obj', 'obj'),
-      mk('eye', 'eye', [svg('<path d="M3 17C13 3 53 3 63 17 53 31 13 31 3 17z"/><circle cx="33" cy="17" r="9"/>', '0 0 66 34'), h('span')]),
+      mk('eye', 'eye', [
+        svg('<path d="M3 17C13 3 53 3 63 17 53 31 13 31 3 17z"/><circle cx="33" cy="17" r="9"/>', '0 0 66 34'),
+        h('span'),
+      ]),
       mk('wpn', 'wpn', [h('span', 'wn'), h('div', 'am', [h('b'), h('small')]), h('div', 'wear', [h('i')])]),
       mk('ret', 'ret', [h('i'), h('i'), h('i'), h('i'), h('em')]),
       mk('hit', 'hitm'),
@@ -147,10 +170,15 @@ export class Ui {
       mk('fade', 'fade'),
       (this.menu = h('div', 'menu')),
       mk('bars', 'bars', [h('i'), h('i')]),
-      (E.skip = h('button', 'skip', [h('span', '', 'Skip'), h('small'), svg('<path d="M0 0l9 6-9 6zM10 0l9 6-9 6z"/>', '0 0 20 12')], {
-        type: 'button',
-        onclick: () => G.cine.skip(),
-      })),
+      (E.skip = h(
+        'button',
+        'skip',
+        [h('span', '', 'Skip'), h('small'), svg('<path d="M0 0l9 6-9 6zM10 0l9 6-9 6z"/>', '0 0 20 12')],
+        {
+          type: 'button',
+          onclick: () => G.cine.skip(),
+        },
+      )),
       mk('dbg', 'dbg'),
     );
     this.wire();
@@ -401,12 +429,12 @@ export class Ui {
                 : p.lying
                   ? 'Hidden in the mud'
                   : p.cv && !p.aiming
-                  ? 'In cover'
-                  : p.crouching
-                  ? G.pursuit.exposure < 0.22
-                    ? 'Hidden'
-                    : 'Low'
-                  : '';
+                    ? 'In cover'
+                    : p.crouching
+                      ? G.pursuit.exposure < 0.22
+                        ? 'Hidden'
+                        : 'Low'
+                      : '';
     let aw = 0;
     let near: any = null;
     for (const e of G.enemies)
@@ -439,7 +467,10 @@ export class Ui {
     const thumb = G.input.device === 'touch';
     if (thumb) {
       const on = !!c && !p.busy && !G.ch.beat;
-      G.touch.use(p.act === 'grab' ? 'Break free' : G.ch.beat ? 'Strike' : on ? G.use.label() : '', c?.hold && on ? Math.min(1, G.use.holdT / c.hold) : 0);
+      G.touch.use(
+        p.act === 'grab' ? 'Break free' : G.ch.beat ? 'Strike' : on ? G.use.label() : '',
+        c?.hold && on ? Math.min(1, G.use.holdT / c.hold) : 0,
+      );
       this.spot(on ? c : null);
     } else E.spot.classList.remove('on');
     if (G.ch.beat) {
@@ -464,7 +495,8 @@ export class Ui {
     if (c) {
       const v = new T3.Vector3(c.x, c.y + 0.12, c.z).project(G.stage.cam);
       c = v.z < 1 && Math.abs(v.x) < 0.96 && Math.abs(v.y) < 0.92 ? c : null;
-      if (c) e.style.transform = `translate(${(((v.x + 1) / 2) * innerWidth - 4.5).toFixed(1)}px,${(((1 - v.y) / 2) * innerHeight - 4.5).toFixed(1)}px)`;
+      if (c)
+        e.style.transform = `translate(${(((v.x + 1) / 2) * innerWidth - 4.5).toFixed(1)}px,${(((1 - v.y) / 2) * innerHeight - 4.5).toFixed(1)}px)`;
     }
     e.classList.toggle('on', !!c);
   }
@@ -511,7 +543,9 @@ export class Ui {
       melee = p.weapon.kind === 'melee';
     let q: any = null;
     const L: any[] = G.boss?.active ? [...G.enemies, G.boss] : G.enemies;
-    for (const e of L) if (e.alive && e.tellT > 0 && e.tellT < 0.75 && (!q || e.tellT < q.tellT) && dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < 6) q = e;
+    for (const e of L)
+      if (e.alive && e.tellT > 0 && e.tellT < 0.75 && (!q || e.tellT < q.tellT) && dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < 6)
+        q = e;
     const now = q && q.tellT < PARRY[settings.difficulty] ? ' now' : '';
     const fin = !p.fin ? p.finishable() : null;
     t.mark('crouch', p.cv ? 'leave' : p.near4 ? 'cover' : 'crouch', '', '');
@@ -536,7 +570,9 @@ export class Ui {
       v.y += 0.42;
       v.project(G.stage.cam);
       E.style.transform = `translate(${(((v.x + 1) / 2) * innerWidth).toFixed(0)}px,${(((1 - v.y) / 2) * innerHeight).toFixed(0)}px) translate(-50%,-100%)`;
-      const w = (G.input.device === 'touch' ? '' : (G.input.device === 'pad' ? 'RB' : G.input.label('heavy')) + '  ') + (fin.dark ? 'Release' : 'Finish');
+      const w =
+        (G.input.device === 'touch' ? '' : (G.input.device === 'pad' ? 'RB' : G.input.label('heavy')) + '  ') +
+        (fin.dark ? 'Release' : 'Finish');
       if (E.textContent !== w) E.textContent = w;
     }
   }
@@ -655,14 +691,22 @@ export class Ui {
         btn('Settings', () => this.settings()),
         btn('Credits and history', () => this.credits()),
       ]),
-      h('p', 'ver', `Chapters One to Four, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`),
+      h(
+        'p',
+        'ver',
+        `Chapters One to Five, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`,
+      ),
     ]);
     this.stack = [];
     this.push('title', el, () => {});
   }
   /** a question asked on the title page itself */
   private asks(q: string, l: HTMLElement[]) {
-    this.push('title asking', h('div', 'titlep', [h('h2', 'ask', q), h('div', 'list one', [...l, btn('Back', () => this.pop())])]), () => this.pop());
+    this.push(
+      'title asking',
+      h('div', 'titlep', [h('h2', 'ask', q), h('div', 'list one', [...l, btn('Back', () => this.pop())])]),
+      () => this.pop(),
+    );
   }
   private start(f: () => any) {
     sound.unlock();
@@ -675,19 +719,21 @@ export class Ui {
     G.mode = 'boot';
     titleGone();
     setTimeout(() => {
-      Promise.resolve(f()).then(() => {
-        G.input.ui = G.mode !== 'play';
-        if (G.mode === 'play') {
-          bus.emit('fade', { to: 1, d: 1.2 });
-          G.input.lock();
-          G.touch.show(G.input.device === 'touch');
-        }
-      }).catch(() => {
-        // a file that would not come down the line: say so, and leave him somewhere he can try again
-        bus.emit('fade', { to: 1, d: 0.6 });
-        bus.emit('quit');
-        bus.emit('toast', 'Something did not load. Check the connection and try again.');
-      });
+      Promise.resolve(f())
+        .then(() => {
+          G.input.ui = G.mode !== 'play';
+          if (G.mode === 'play') {
+            bus.emit('fade', { to: 1, d: 1.2 });
+            G.input.lock();
+            G.touch.show(G.input.device === 'touch');
+          }
+        })
+        .catch(() => {
+          // a file that would not come down the line: say so, and leave him somewhere he can try again
+          bus.emit('fade', { to: 1, d: 0.6 });
+          bus.emit('quit');
+          bus.emit('toast', 'Something did not load. Check the connection and try again.');
+        });
     }, 60);
   }
   goFull() {
@@ -721,13 +767,34 @@ export class Ui {
   }
   private where() {
     const go = (f: () => any) => (G.input.device === 'touch' ? this.howto(() => this.start(f)) : this.start(f));
-    Promise.all([save.get('ch1end'), save.get('ch2end'), save.get('ch3end')]).then(([s, s2, s3]) =>
+    Promise.all([save.get('ch1end'), save.get('ch2end'), save.get('ch3end'), save.get('ch4end')]).then(([s, s2, s3, s4]) =>
       this.asks('Where does it begin?', [
         line('The prologue', 'One day in October, before all of it', () => go(() => newGame())),
         line('The Breaking', 'Chapter One. The night it begins, in the forge', () => go(() => newGame(true))),
-        line('Blood in the Bayou', s ? 'Chapter Two. With what you carried out of Chapter One' : 'Chapter Two. With a hammer, two guns and a little medicine', () => go(() => chapterTwo())),
-        line('Follow the North Star', s2 ? 'Chapter Three. With what you carried across the water' : 'Chapter Three. Hungry, and nearly out of powder', () => go(() => chapterThree())),
-        line('Sanctuary', s3 ? 'Chapter Four. With what you carried over the hill' : 'Chapter Four. A church, a cellar, and one day of rest', () => go(() => chapterFour())),
+        line(
+          'Blood in the Bayou',
+          s
+            ? 'Chapter Two. With what you carried out of Chapter One'
+            : 'Chapter Two. With a hammer, two guns and a little medicine',
+          () => go(() => chapterTwo()),
+        ),
+        line(
+          'Follow the North Star',
+          s2 ? 'Chapter Three. With what you carried across the water' : 'Chapter Three. Hungry, and nearly out of powder',
+          () => go(() => chapterThree()),
+        ),
+        line(
+          'Sanctuary',
+          s3 ? 'Chapter Four. With what you carried over the hill' : 'Chapter Four. A church, a cellar, and one day of rest',
+          () => go(() => chapterFour()),
+        ),
+        line(
+          'The Auction',
+          s4
+            ? 'Chapter Five. With what you carried out of the churchyard'
+            : 'Chapter Five. A forged pass, a toolbox, and a town that sells people',
+          () => go(() => chapterFive()),
+        ),
       ]),
     );
   }
@@ -861,10 +928,22 @@ export class Ui {
         h('h3', '', 'How to play'),
         h('p', '', 'Left thumb walks. Push past the ring to run.'),
         h('p', '', 'Drag anywhere on the right to look around.'),
-        h('p', '', 'Tap Fire or Strike and he turns to whoever is nearest. Flick the right side to change who. Auto aim can be switched off in Settings.'),
-        h('p', '', 'Close to a wall, Crouch becomes Cover: aim to lean out, walk away to leave. On wet ground with somebody near, the gold button says Hide: lie still in the mud and they can pass you.'),
+        h(
+          'p',
+          '',
+          'Tap Fire or Strike and he turns to whoever is nearest. Flick the right side to change who. Auto aim can be switched off in Settings.',
+        ),
+        h(
+          'p',
+          '',
+          'Close to a wall, Crouch becomes Cover: aim to lean out, walk away to leave. On wet ground with somebody near, the gold button says Hide: lie still in the mud and they can pass you.',
+        ),
         h('p', '', 'Swap goes round what he carries. The last stop is his bare hands: punch, knee, throw, cover up.'),
-        h('p', 'dimt', 'The gold button is for whatever is in front of you. Load and Treat come up when they are needed. Names fade once you know the buttons.'),
+        h(
+          'p',
+          'dimt',
+          'The gold button is for whatever is in front of you. Load and Treat come up when they are needed. Names fade once you know the buttons.',
+        ),
         then ? btn('Begin', then, 'big') : btn('Back', () => this.pop(), 'big'),
       ]),
     ]);
@@ -901,7 +980,9 @@ export class Ui {
           [L('interact'), 'Use, pick up, break free. On wet ground with somebody near: hide in the mud'],
           [L('lure'), 'Strike iron to lure'],
           [L('lantern'), 'Lantern'],
-          G.input.device === 'pad' ? [L('view'), 'Change view: right shoulder, left shoulder, first person'] : [L('shoulder'), 'Swap shoulder'],
+          G.input.device === 'pad'
+            ? [L('view'), 'Change view: right shoulder, left shoulder, first person']
+            : [L('shoulder'), 'Swap shoulder'],
           ...(G.input.device === 'pad' ? [] : [[L('view'), 'First or third person'] as [string, string]]),
           [L('command'), 'Moses: wait or follow'],
           [L('inventory'), 'Satchel'],
@@ -992,7 +1073,11 @@ export class Ui {
           row('Touch look speed', rng('touchSens', 0.3, 2.5, 0.05)),
           row('Invert up and down', sw('invertY')),
           row('Aim help', rng('aimAssist', 0, 1, 0.05)),
-          row('Auto aim', sw('autoAim'), 'Raises the gun, turns to the nearest of them and stays on him. Blows find him too. Drag to change who.'),
+          row(
+            'Auto aim',
+            sw('autoAim'),
+            'Raises the gun, turns to the nearest of them and stays on him. Blows find him too. Drag to change who.',
+          ),
           row('Hold to aim', sw('holdAim')),
           row('Vibration', sw('vibration')),
           row('Touch button size', rng('touchScale', 0.7, 1.4, 0.05)),
@@ -1036,11 +1121,15 @@ export class Ui {
           row('High contrast', sw('contrast')),
           row('Direction arrow', sw('arrow'), 'Points to where to go next.'),
           row('Simplified navigation', sw('simpleNav'), 'Shows where you are on the map.'),
-          row('Button names', chip('Show them again', () => {
-            S.known = {};
-            saveSettings();
-            G.touch.names();
-          }), 'On the phone, a name fades after a few presses.'),
+          row(
+            'Button names',
+            chip('Show them again', () => {
+              S.known = {};
+              saveSettings();
+              G.touch.names();
+            }),
+            'On the phone, a name fades after a few presses.',
+          ),
           btn('Put everything back', () => {
             resetSettings();
             this.settings(tab);
@@ -1096,7 +1185,11 @@ export class Ui {
         h('p', '', 'The Unbound: Northbound. Created by Deezil Greezil. A Deezil Greezil Entertainment production.'),
         h('h5', '', HISTORY.about.t),
         ...HISTORY.about.b.split('\n\n').map((t) => h('p', '', t)),
-        h('p', '', 'This is a horror game for adults. It shows violence, blood and the machinery of slavery. It does not use slurs. Blood can be turned off in Settings.'),
+        h(
+          'p',
+          '',
+          'This is a horror game for adults. It shows violence, blood and the machinery of slavery. It does not use slurs. Blood can be turned off in Settings.',
+        ),
         h('h5', '', 'Made with'),
         h(
           'p',
@@ -1278,18 +1371,78 @@ export class Ui {
       const docs = G.inv.s.docs;
       const now: Kid[] = [
         h('p', 'now', G.ch.objective || 'Survive.'),
-        G.ch.n === 4
-          ? h('p', '', G.inv.s.up.includes('awake') ? 'I was dead or near it, and I got up. Ruth wrote it down.' : G.ch.flags.below !== undefined ? 'They go down the ladder a family at a time. Nobody gets past me.' : G.inv.s.docs.includes('gathering') ? 'Sarah was writing to Ruth since April. She never told me. She said why.' : 'Ruth Bell says rest first. She says it like it\u2019s arithmetic.')
-          : G.ch.n === 3
-          ? h('p', '', G.ch.flags.pen_girl ? 'Lettie is out. Caleb has not let go of her hand.' : G.ch.flags.caleb ? 'Caleb sold us to Gideon Crowe for his sister. We are going to get her.' : G.ch.flags.knocked ? 'Hester\u2019s house. Eleven people, one ham bone, and nobody raises their voice.' : 'One: the star\u2019s road. Two: the opened pine. Three: the branch on my left till it quits.')
-          : G.ch.n === 2
-          ? h('p', '', G.ch.flags.esther ? 'Esther has seen Sarah. Alive.' : G.ch.flags.voice ? (G.ch.flags.told ? 'I heard Samuel on the water. I told Moses.' : 'I heard Samuel on the water. I have not said so.') : 'Moses knows a man with a boat.')
-          : G.ch.flags.moses === 'with'
-            ? h('p', '', 'Moses is with me. Dinah has the others at the hush harbor.')
-            : G.ch.flags.moses === 'ahead' && !G.ch.flags.regroup
-              ? h('p', '', 'Moses took the others ahead. They will be at the hush harbor.')
-              : null,
-        h('p', '', G.ch.n === 4 ? (G.inv.s.docs.includes('forisaiah') ? 'Samuel needs his father. Not another man consumed by hatred.' : 'Samuel, by rail, to Nashville. Sarah, held at Grand Junction.') : G.ch.n === 3 || G.ch.flags.esther ? 'Samuel is upstairs. She counts his steps.' : G.ch.n === 2 || G.ch.flags.ledger ? 'Sarah. Samuel. Not sold. Providence.' : G.ch.stage === 'pro' ? 'Sarah. Samuel.' : 'Sarah. Samuel. Three weeks gone.'),
+        G.ch.n === 5
+          ? h(
+              'p',
+              '',
+              G.ch.idx() >= G.ch.idx('unlock' as any)
+                ? 'She had all their names. Thirty-one. She would not walk past a shut door.'
+                : G.ch.flags.w1 || G.ch.idx() >= G.ch.idx('cells' as any)
+                  ? 'Number Six is Sarah.'
+                  : (G.ch.flags.lock5 || 0) >= 4
+                    ? 'He asked for one key. I made two.'
+                    : 'I am Tully\u2019s hired smith. I walk slow and I look at the ground.',
+            )
+          : G.ch.n === 4
+            ? h(
+                'p',
+                '',
+                G.inv.s.up.includes('awake')
+                  ? 'I was dead or near it, and I got up. Ruth wrote it down.'
+                  : G.ch.flags.below !== undefined
+                    ? 'They go down the ladder a family at a time. Nobody gets past me.'
+                    : G.inv.s.docs.includes('gathering')
+                      ? 'Sarah was writing to Ruth since April. She never told me. She said why.'
+                      : 'Ruth Bell says rest first. She says it like it\u2019s arithmetic.',
+              )
+            : G.ch.n === 3
+              ? h(
+                  'p',
+                  '',
+                  G.ch.flags.pen_girl
+                    ? 'Lettie is out. Caleb has not let go of her hand.'
+                    : G.ch.flags.caleb
+                      ? 'Caleb sold us to Gideon Crowe for his sister. We are going to get her.'
+                      : G.ch.flags.knocked
+                        ? 'Hester\u2019s house. Eleven people, one ham bone, and nobody raises their voice.'
+                        : 'One: the star\u2019s road. Two: the opened pine. Three: the branch on my left till it quits.',
+                )
+              : G.ch.n === 2
+                ? h(
+                    'p',
+                    '',
+                    G.ch.flags.esther
+                      ? 'Esther has seen Sarah. Alive.'
+                      : G.ch.flags.voice
+                        ? G.ch.flags.told
+                          ? 'I heard Samuel on the water. I told Moses.'
+                          : 'I heard Samuel on the water. I have not said so.'
+                        : 'Moses knows a man with a boat.',
+                  )
+                : G.ch.flags.moses === 'with'
+                  ? h('p', '', 'Moses is with me. Dinah has the others at the hush harbor.')
+                  : G.ch.flags.moses === 'ahead' && !G.ch.flags.regroup
+                    ? h('p', '', 'Moses took the others ahead. They will be at the hush harbor.')
+                    : null,
+        h(
+          'p',
+          '',
+          G.ch.n === 5
+            ? G.ch.idx() >= G.ch.idx('mirrors' as any)
+              ? 'Samuel, north on the cars. Forty-one steps to the wagon.'
+              : 'Sarah. Samuel. Everything stops here first.'
+            : G.ch.n === 4
+              ? G.inv.s.docs.includes('forisaiah')
+                ? 'Samuel needs his father. Not another man consumed by hatred.'
+                : 'Samuel, by rail, to Nashville. Sarah, held at Grand Junction.'
+              : G.ch.n === 3 || G.ch.flags.esther
+                ? 'Samuel is upstairs. She counts his steps.'
+                : G.ch.n === 2 || G.ch.flags.ledger
+                  ? 'Sarah. Samuel. Not sold. Providence.'
+                  : G.ch.stage === 'pro'
+                    ? 'Sarah. Samuel.'
+                    : 'Sarah. Samuel. Three weeks gone.',
+        ),
       ];
       const l = docs.filter((d) => !d.startsWith('h:') && DOCS[d]);
       const papers = l.length
@@ -1307,7 +1460,12 @@ export class Ui {
       ]);
       this.show(
         'journal',
-        this.page('Journal', [h('div', 'cols', [h('div', '', [h('div', 'jr', now)]), h('div', '', [h('h5', '', 'Papers'), ...papers])]), record], '', this.tabs('Journal')),
+        this.page(
+          'Journal',
+          [h('div', 'cols', [h('div', '', [h('div', 'jr', now)]), h('div', '', [h('h5', '', 'Papers'), ...papers])]), record],
+          '',
+          this.tabs('Journal'),
+        ),
       );
       if (tab === 2) record.scrollIntoView();
     });
@@ -1376,7 +1534,15 @@ export class Ui {
         c.cue = null;
         if (told) {
           c.say('Isaiah', 'My boy\u2019s out there. On the water. He\u2019s talking to me.', 3.6);
-          later(() => c.say('Moses', 'Samuel\u2019s in Providence. Whatever that is, it ain\u2019t him, and it wants you off these boards.', 5), 3900);
+          later(
+            () =>
+              c.say(
+                'Moses',
+                'Samuel\u2019s in Providence. Whatever that is, it ain\u2019t him, and it wants you off these boards.',
+                5,
+              ),
+            3900,
+          );
           later(() => c.say('Moses', 'You hear it again, you say so. Out loud.', 2.8), 9200);
         } else {
           c.say('Isaiah', 'Nothing. Thought I dropped something.', 2.6);
@@ -1385,10 +1551,13 @@ export class Ui {
         c.goal('Cross the plank walk to the fishing settlement.', { x: 1, z: 15 });
         later(() => c.checkpoint(), 600);
       };
-    this.choice('Samuel is standing out on the water, forty feet from the walk. Moses is looking right at the place, and does not see anything.', [
-      ['\u201cMy boy is out there.\u201d', 'Tell Moses about the voice. He will listen for it with you.', () => say(1)],
-      ['\u201cIt\u2019s nothing.\u201d', 'Keep it to yourself. You will still hear it, and only you.', () => say(0)],
-    ]);
+    this.choice(
+      'Samuel is standing out on the water, forty feet from the walk. Moses is looking right at the place, and does not see anything.',
+      [
+        ['\u201cMy boy is out there.\u201d', 'Tell Moses about the voice. He will listen for it with you.', () => say(1)],
+        ['\u201cIt\u2019s nothing.\u201d', 'Keep it to yourself. You will still hear it, and only you.', () => say(0)],
+      ],
+    );
   }
   private setMoses(k: string) {
     const c = G.ch,
@@ -1403,7 +1572,9 @@ export class Ui {
       c.say('Moses', 'Lead on. I\u2019ll be the one breathing hard.');
       bus.emit(
         'tip',
-        G.input.device === 'touch' ? 'Moses keeps low when you do.' : `Moses keeps low when you do. [${G.input.label('command')}] asks him to wait or follow.`,
+        G.input.device === 'touch'
+          ? 'Moses keeps low when you do.'
+          : `Moses keeps low when you do. [${G.input.label('command')}] asks him to wait or follow.`,
       );
     } else {
       c.say('Moses', 'Make it loud. We\u2019ll be at the hush harbor, west side of the wood.');
@@ -1466,7 +1637,7 @@ export class Ui {
   }
   ending() {
     const n = G.ch.n;
-    [endOne, endTwo, endThree, endFour][n - 1]();
+    [endOne, endTwo, endThree, endFour, endFive][n - 1]();
     const s = G.stats,
       F = G.ch.flags,
       m = Math.floor(s.time / 60);
@@ -1475,7 +1646,10 @@ export class Ui {
       {
         n: 'One',
         t: 'The Breaking',
-        did: F.moses === 'ahead' ? 'You raised the gate alone, and nobody looked toward the crib.' : 'Moses turned the crank. Dinah got the others through.',
+        did:
+          F.moses === 'ahead'
+            ? 'You raised the gate alone, and nobody looked toward the crib.'
+            : 'Moses turned the crank. Dinah got the others through.',
         next: 'Isaiah\u2019s story goes on in Chapter Two: Blood in the Bayou. He keeps what he is carrying.',
         true: 'Sarah, Samuel and Providence are invented. Families sold apart were not. The record is in the journal.',
         go: ['Continue to Chapter Two', () => chapterTwo()] as [string, () => any],
@@ -1483,7 +1657,9 @@ export class Ui {
       {
         n: 'Two',
         t: 'Blood in the Bayou',
-        did: F.told ? 'You told Moses about the voice. He told you about Abigail.' : 'You kept the voice to yourself, and Moses knew it anyway.',
+        did: F.told
+          ? 'You told Moses about the voice. He told you about Abigail.'
+          : 'You kept the voice to yourself, and Moses knew it anyway.',
         next: 'The road goes on into Mississippi in Chapter Three: Follow the North Star. He keeps what he is carrying.',
         true: 'Esther, Nathaniel and Providence are invented. The people of the swamps, and what was done in the name of medicine, were not. The record is in the journal.',
         go: ['Continue to Chapter Three', () => chapterThree()] as [string, () => any],
@@ -1491,7 +1667,10 @@ export class Ui {
       {
         n: 'Three',
         t: 'Follow the North Star',
-        did: F.caleb === 'beside' ? 'Caleb walked beside you, and the dogs never opened their mouths.' : 'Caleb walked in front, and nobody put a foot in his iron.',
+        did:
+          F.caleb === 'beside'
+            ? 'Caleb walked beside you, and the dogs never opened their mouths.'
+            : 'Caleb walked in front, and nobody put a foot in his iron.',
         next: 'Nineteen people came over the hill. The road goes on to Ruth Bell\u2019s church in Chapter Four: Sanctuary. He keeps what he is carrying.',
         true: 'Hester, Caleb, Lettie and Gideon Crowe are invented. Men who hired out dogs, and the market at Natchez, were not. The record is in the journal.',
         go: ['Continue to Chapter Four', () => chapterFour()] as [string, () => any],
@@ -1499,34 +1678,47 @@ export class Ui {
       {
         n: 'Four',
         t: 'Sanctuary',
-        did: F.told4 ? 'You told Ruth what calls you. She wrote it down, and in the morning she knew what she was looking at.' : 'You kept it from Ruth, and she sat up all night not knowing what she was looking at.',
-        next: 'Everybody got out. The road goes on to the river in Chapter Five: The Auction. It is not made yet.',
+        did: F.told4
+          ? 'You told Ruth what calls you. She wrote it down, and in the morning she knew what she was looking at.'
+          : 'You kept it from Ruth, and she sat up all night not knowing what she was looking at.',
+        next: 'Everybody got out. The road goes on to the river in Chapter Five: The Auction. He keeps what he is carrying.',
         true: 'Ruth Bell, the Tanner brothers and the freight company are invented. People who kept the count of the missing, and graves that were found empty, were not. The record is in the journal.',
+        go: ['Continue to Chapter Five', () => chapterFive()] as [string, () => any],
+      },
+      {
+        n: 'Five',
+        t: 'The Auction',
+        did: F.names5
+          ? 'You stopped in a burning house to cut out eleven pages of names, and Ruth read every one of them.'
+          : 'You burned all of it, names and numbers both, and nobody will ever hunt them with it.',
+        next: 'Twenty-nine people went down the river, and Sarah with them. Samuel is still north. The road goes on into Tennessee in Chapter Six: The Congregation. It is not made yet.',
+        true: 'Mercy Landing, Madame Beaumont and the Society are invented. The dealers\u2019 yards, the new suits, the insurance on people\u2019s lives and the notices families placed for each other afterward were not. The record is in the journal.',
       },
     ][n - 1];
     const el = h('div', 'page endp', [
       h('header', '', [h('h3', '', C.t), h('p', 'dimt', `Chapter ${C.n} is done`)]),
       h('section', '', [
-        h(
-          'p',
-          'now',
-          C.did,
-        ),
-        h('div', 'cols', [h('dl', 'keys', [
-          ...row('Time', `${m} min`),
-          ...row('Put down', String(s.kills)),
-          ...row('Times hunted', String(s.alerts)),
-          ...row('Shots that told', s.shots ? Math.round((s.hits / s.shots) * 100) + '%' : 'none fired'),
-          ...row('Deaths', String(s.deaths)),
-          ...row('Papers found', `${G.inv.s.docs.filter((d) => !d.startsWith('h:') && (DOCS[d]?.ch ?? 1) === G.ch.n).length} of ${Object.values(DOCS).filter((d) => (d.ch ?? 1) === G.ch.n).length}`),
+        h('p', 'now', C.did),
+        h('div', 'cols', [
+          h('dl', 'keys', [
+            ...row('Time', `${m} min`),
+            ...row('Put down', String(s.kills)),
+            ...row('Times hunted', String(s.alerts)),
+            ...row('Shots that told', s.shots ? Math.round((s.hits / s.shots) * 100) + '%' : 'none fired'),
+            ...row('Deaths', String(s.deaths)),
+            ...row(
+              'Papers found',
+              `${G.inv.s.docs.filter((d) => !d.startsWith('h:') && (DOCS[d]?.ch ?? 1) === G.ch.n).length} of ${Object.values(DOCS).filter((d) => (d.ch ?? 1) === G.ch.n).length}`,
+            ),
+          ]),
+          h('div', '', [
+            h('p', 'dimt', C.next),
+            h('p', 'dimt', C.true),
+            C.go ? btn(C.go[0], () => this.start(C.go![1]), 'big') : null,
+            btn('Return to the title', () => bus.emit('quit'), C.go ? '' : 'big'),
+            btn('Journal', () => this.journal(2)),
+          ]),
         ]),
-        h('div', '', [
-        h('p', 'dimt', C.next),
-        h('p', 'dimt', C.true),
-        C.go ? btn(C.go[0], () => this.start(C.go![1]), 'big') : null,
-        btn('Return to the title', () => bus.emit('quit'), C.go ? '' : 'big'),
-        btn('Journal', () => this.journal(2)),
-        ])]),
       ]),
     ]);
     this.stack = [];

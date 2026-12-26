@@ -57,6 +57,12 @@ export async function loadMaterials(normals = true): Promise<Mats> {
   M.white = std('white', { color: new T.Color(1.5, 1.42, 1.3) });
   M.tin = std('iron', { metalness: 0.3, roughness: 0.6, color: 0x8a8580 });
   M.cloth = std('burlap', { side: T.DoubleSide, color: 0xb0a48c });
+  // the sale house at Mercy Landing: red curtains, dust sheets, green walls, and blue suits by the dozen
+  M.velvet = std('burlap', { side: T.DoubleSide, color: new T.Color(1.25, 0.16, 0.2) });
+  M.linen = std('burlap', { side: T.DoubleSide, color: new T.Color(2.1, 2.0, 1.8) });
+  M.blue = std('burlap', { side: T.DoubleSide, color: new T.Color(0.3, 0.48, 1.0) });
+  M.green = std('white', { color: new T.Color(0.34, 0.62, 0.5) });
+  M.gilt = std('beam', { color: new T.Color(3.0, 1.9, 0.75) });
   M.glass = new T.MeshStandardMaterial({ color: 0x0c1013, roughness: 0.12, metalness: 0.2 });
   M.glow = new T.MeshBasicMaterial({ color: new T.Color(2.6, 1.35, 0.45) });
   M.pane = new T.MeshBasicMaterial({ color: new T.Color(1.9, 1.15, 0.42) });

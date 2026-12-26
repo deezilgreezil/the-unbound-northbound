@@ -41,7 +41,7 @@ const aim = (o: T.Object3D, p: T.Vector3, d: T.Vector3, s: number, sz = s) => {
   o.scale.set(s, s, sz);
 };
 /** a long part laid out along -z at rest, bent down a curve by a row of bones */
-class Spine {
+export class Spine {
   m: T.SkinnedMesh;
   bones: T.Bone[] = [];
   private q = new T.Vector3();

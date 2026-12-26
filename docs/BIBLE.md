@@ -41,7 +41,7 @@ Hollow (erratic, some rise again, some crusted), Overseers (armed, shout and fla
 Ashcroft Plantation, Louisiana, is invented, and so are the swamp settlement, Nathaniel's ferry, the hunting lodge, Crowe's camp and Ruth Bell's church. Later: the river crossing, a foundry.
 
 ## The campaign
-Ten chapters. Chapter 1 is *The Breaking*, Chapter 2 is *Blood in the Bayou*, Chapter 3 is *Follow the North Star*, Chapter 4 is *Sanctuary*. The rest is kept out of this repository so that players can find it for themselves.
+Ten chapters. Chapter 1 is *The Breaking*, Chapter 2 is *Blood in the Bayou*, Chapter 3 is *Follow the North Star*, Chapter 4 is *Sanctuary*, Chapter 5 is *The Auction*. The rest is kept out of this repository so that players can find it for themselves.
 
 ## Look
 Drawn: ink lines, flat shadow, halftone only at the edge of a light. Lantern orange against moon blue. Wet wood, rust, paper. Nights are blue, with stars. IM Fell small caps over Old Standard. Menus are one plain dark sheet with ember marks. The Root glows only where it is wounded.

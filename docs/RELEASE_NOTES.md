@@ -1,5 +1,22 @@
 # Release notes
 
+## 0.9.0 (26 December 2026)
+
+Chapter 5, *The Auction*. Isaiah finds Sarah.
+
+- Mercy Landing: a street, a smithy, a white house with pillars and a long brick shed on the water. The town is invented; the trade it hides behind is not
+- He walks in unarmed, on a pass Ruth wrote. Stewards watch the street. Running, crouching, swinging or crowding one of them gets him stopped, and the pass only works so many times
+- He is there to make a lock. He makes two keys
+- Six covered glasses and a hostess who cannot look away from herself. Uncover one when she is close, and that is the opening
+- Four doors to break while men come for the noise. Sarah will not walk past a shut one
+- The office: what to save from the books, and what to burn
+- Seven new people drawn for the chapter, nine papers, and three entries in the record: what the market was, life insurance written on enslaved people, and the notices families placed for each other afterward
+
+**Changes elsewhere**
+- When Isaiah has no weapon on him the buttons show his fists, not the hammer
+
+Scripted play on the finished build: all five chapters reached their endings. Not tested: play by hand, a real phone, frame rate.
+
 ## 0.8.1 (26 December 2026)
 
 Better looking mud.

@@ -33,9 +33,31 @@ type Act =
   | 'cine';
 /** what each hammer posture becomes with empty hands */
 const FOOD = ['bread', 'persimmon', 'rabbit'];
-const BARE: Record<string, string> = { guard: 'f_stance', brace: 'f_guard', blocked: 'f_block', parry: 'f_slip', step_l: 'fs_l', step_r: 'fs_r', step_b: 'fs_b', step_f: 'fs_f' };
+const BARE: Record<string, string> = {
+  guard: 'f_stance',
+  brace: 'f_guard',
+  blocked: 'f_block',
+  parry: 'f_slip',
+  step_l: 'fs_l',
+  step_r: 'fs_r',
+  step_b: 'fs_b',
+  step_f: 'fs_f',
+};
 /** how far along a chain each blow leaves him */
-const CHAIN: Record<string, number> = { one: 1, rush: 1, answer: 1, two: 2, rise: 1, jab: 1, drive_in: 1, back: 1, cross: 2, body: 3, upper: 2, knee: 1 };
+const CHAIN: Record<string, number> = {
+  one: 1,
+  rush: 1,
+  answer: 1,
+  two: 2,
+  rise: 1,
+  jab: 1,
+  drive_in: 1,
+  back: 1,
+  cross: 2,
+  body: 3,
+  upper: 2,
+  knee: 1,
+};
 /** a held breath: the world slows and the view with it */
 export const slowTime = (t: number, k: number) => {
   G.slowT = Math.max(G.slowT, t);
@@ -48,7 +70,13 @@ const v1 = new T.Vector3(),
 function drawnHammer() {
   const part = (pts: [number, number][], d: number, bevel: number) => {
     const s = new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y)));
-    const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1 });
+    const g = new T.ExtrudeGeometry(s, {
+      depth: d,
+      bevelEnabled: true,
+      bevelSize: bevel,
+      bevelThickness: bevel,
+      bevelSegments: 1,
+    });
     g.translate(0, 0, -d / 2);
     return g;
   };
@@ -145,7 +173,15 @@ export class Player {
   glints: Glints;
   chain: ChainLine;
   private finLight: any;
-  fin: { f: Fin; e: Enemy; a: Anchor; from: { x: number; z: number; yaw: number }; vf: { x: number; z: number; yaw: number }; i: number; killed: boolean } | null = null;
+  fin: {
+    f: Fin;
+    e: Enemy;
+    a: Anchor;
+    from: { x: number; z: number; yaw: number };
+    vf: { x: number; z: number; yaw: number };
+    i: number;
+    killed: boolean;
+  } | null = null;
   cool = 0;
   over: '' | 'reload' | 'heal' | 'swap' = '';
   overT = 0;
@@ -243,7 +279,7 @@ export class Player {
     this.ch.an.set('both', 'idle', { fade: 99 });
   }
   get weapon(): Weapon {
-    return WEAPONS[G.inv.s.equip] || WEAPONS.hammer;
+    return this.disarm ? WEAPONS.fists : WEAPONS[G.inv.s.equip] || WEAPONS.hammer;
   }
   /** nothing in his hands but his hands */
   get bare() {
@@ -329,7 +365,7 @@ export class Player {
     return true;
   }
   equip(id: string) {
-    if (!id || (id !== 'fists' && !G.inv.has(id)) || G.inv.s.equip === id) return;
+    if (!id || this.disarm || (id !== 'fists' && !G.inv.has(id)) || G.inv.s.equip === id) return;
     G.inv.s.equip = id;
     this.over = 'swap';
     this.overT = 0;
@@ -417,7 +453,8 @@ export class Player {
     const canMove = this.act === 'none' || (this.act === 'hurt' && this.actT > 0.35);
     let tgt = 0;
     if (canMove && mag > 0.05) {
-      sprint = live && I.down.has('sprint') && !this.cv && !this.aiming && !this.guard && !this.over && this.stam > 1 && mag > 0.7;
+      sprint =
+        live && I.down.has('sprint') && !this.cv && !this.aiming && !this.guard && !this.over && this.stam > 1 && mag > 0.7;
       if (sprint && this.crouching) this.crouching = false;
       const an = I.device === 'kbm' ? 1 : mag;
       tgt = this.crouching
@@ -449,7 +486,10 @@ export class Player {
       this.pos.z += this.vel.z * dt;
       const against = W.col.resolve(this.pos, 0.3, this.crouching ? 1.05 : 1.7);
       // chest deep and pushing at the edge of a dock: up he goes
-      this.climbT = against?.tag === 'deck' && this.act === 'none' && G.mode === 'play' && Math.hypot(G.input.mx, G.input.my) > 0.4 ? this.climbT + dt : 0;
+      this.climbT =
+        against?.tag === 'deck' && this.act === 'none' && G.mode === 'play' && Math.hypot(G.input.mx, G.input.my) > 0.4
+          ? this.climbT + dt
+          : 0;
       if (this.climbT > 0.22) {
         this.climbT = 0;
         this.haul();
@@ -495,8 +535,7 @@ export class Player {
       else if (this.guard) {
         const f = this.foe;
         this.yaw = dampAngle(this.yaw, f ? yawOf(f.pos.x - this.pos.x, f.pos.z - this.pos.z) : cy, 14, dt);
-      }
-      else if (tgt > 0.1) {
+      } else if (tgt > 0.1) {
         // he turns the way a heavy man does: into it, round, and out of it
         const om = this.crouching ? 13 : 17,
           d = -wrap(yawOf(this.vel.x, this.vel.z) - this.yaw),
@@ -534,7 +573,11 @@ export class Player {
     const was = this.aiming;
     this.autoT = Math.max(0, this.autoT - dt);
     this.aiming =
-      (I.down.has('aim') || this.autoT > 0) && this.gun && (free || this.act === 'hurt') && this.over !== 'reload' && this.over !== 'heal';
+      (I.down.has('aim') || this.autoT > 0) &&
+      this.gun &&
+      (free || this.act === 'hurt') &&
+      this.over !== 'reload' &&
+      this.over !== 'heal';
     if (this.aiming && !was) {
       sound.play('cloth', { v: 0.35 });
       this.snapAim();
@@ -565,7 +608,12 @@ export class Player {
     if (H.has('reload')) this.startReload();
     if (H.has('lure') && free) this.lure();
     // the haft comes up: a fresh press turns a blow aside, a held one only softens it
-    const g = !this.gun && I.down.has('aim') && this.over !== 'heal' && this.over !== 'swap' && (free || (this.act === 'swing' && this.canLeave(true)));
+    const g =
+      !this.gun &&
+      I.down.has('aim') &&
+      this.over !== 'heal' &&
+      this.over !== 'swap' &&
+      (free || (this.act === 'swing' && this.canLeave(true)));
     if (g && !this.guard) {
       this.guardGap = this.guardAge;
       this.guardAge = 0;
@@ -575,7 +623,14 @@ export class Player {
     }
     this.guard = g;
     if (H.has('dodge')) {
-      if (free || (this.act === 'swing' && this.canLeave(false)) || (this.act === 'step' && this.actT > 0.14) || (this.act === 'dodge' && this.actT > this.actDur * 0.62) || (this.act === 'parry' && this.actT > 0.1) || (this.act === 'hurt' && this.actT > 0.26))
+      if (
+        free ||
+        (this.act === 'swing' && this.canLeave(false)) ||
+        (this.act === 'step' && this.actT > 0.14) ||
+        (this.act === 'dodge' && this.actT > this.actDur * 0.62) ||
+        (this.act === 'parry' && this.actT > 0.1) ||
+        (this.act === 'hurt' && this.actT > 0.26)
+      )
         this.tryDodge();
     }
     const melee = !this.gun || H.has('melee') || H.has('heavy');
@@ -772,18 +827,34 @@ export class Player {
   /** cover is from somebody. With nobody about, a wall is a wall */
   private foesNear() {
     const p = this.pos;
-    return (G.boss?.active && G.boss.alive) || G.pursuit.level > 4 || G.enemies.some((e) => e.alive && !(e as any).hiddenFoe && dist2(e.pos.x, e.pos.z, p.x, p.z) < 34);
+    return (
+      (G.boss?.active && G.boss.alive) ||
+      G.pursuit.level > 4 ||
+      G.enemies.some((e) => e.alive && !(e as any).hiddenFoe && dist2(e.pos.x, e.pos.z, p.x, p.z) < 34)
+    );
   }
   private hide(dt: number, dx: number, dz: number, mag: number) {
     const p = this.pos;
     this.nearT -= dt;
     if (this.nearT < 0 && !this.cv) {
       this.nearT = 0.14;
-      this.near4 = this.act === 'none' && !this.disarm && !this.walkTo && p.y > WATER - 0.4 && this.foesNear() ? findCover() : null;
+      this.near4 =
+        this.act === 'none' && !this.disarm && !this.walkTo && p.y > WATER - 0.4 && this.foesNear() ? findCover() : null;
     }
     const s = this.cv;
     if (s) {
-      if (this.act === 'dodge' || this.act === 'step' || this.act === 'vault' || this.act === 'grab' || this.act === 'hurt' || this.act === 'swing' || this.guard || this.fin || !this.alive) this.leaveCover(this.act !== 'hurt');
+      if (
+        this.act === 'dodge' ||
+        this.act === 'step' ||
+        this.act === 'vault' ||
+        this.act === 'grab' ||
+        this.act === 'hurt' ||
+        this.act === 'swing' ||
+        this.guard ||
+        this.fin ||
+        !this.alive
+      )
+        this.leaveCover(this.act !== 'hurt');
       else if (this.aiming) {
         // over the top of it, or round the end of it, and back when the gun comes down
         this.cvHome ??= { x: s.x, z: s.z };
@@ -830,7 +901,15 @@ export class Player {
       this.mud = Math.max(0, this.mud - dt * (wet ? 0.45 : 1 / 150 + (this.wet > 0.5 ? 0.006 * G.pursuit.rainK() : 0)));
       if (!this.mud) bus.emit('mudgone');
     }
-    const still = this.mud > 0.1 && this.crouching && !this.cv && this.speed < 0.25 && this.act === 'none' && !this.aiming && !this.lantern && mudHere(p.x, p.z, p.y);
+    const still =
+      this.mud > 0.1 &&
+      this.crouching &&
+      !this.cv &&
+      this.speed < 0.25 &&
+      this.act === 'none' &&
+      !this.aiming &&
+      !this.lantern &&
+      mudHere(p.x, p.z, p.y);
     this.stillT = still ? this.stillT + dt : 0;
     const was = this.lying;
     this.lying = this.stillT > 0.7;
@@ -854,7 +933,10 @@ export class Player {
       mvy = G.input.my;
     const dir =
       Math.hypot(mvx, mvy) > 0.3
-        ? yawOf(Math.sin(G.cam.yaw + G.cam.turn) * mvy - Math.cos(G.cam.yaw + G.cam.turn) * mvx, Math.cos(G.cam.yaw + G.cam.turn) * mvy + Math.sin(G.cam.yaw + G.cam.turn) * mvx)
+        ? yawOf(
+            Math.sin(G.cam.yaw + G.cam.turn) * mvy - Math.cos(G.cam.yaw + G.cam.turn) * mvx,
+            Math.cos(G.cam.yaw + G.cam.turn) * mvy + Math.sin(G.cam.yaw + G.cam.turn) * mvx,
+          )
         : G.cam.yaw;
     const L: any[] = [...G.enemies];
     if (G.boss?.active) L.push(G.boss);
@@ -894,7 +976,15 @@ export class Player {
     this.foe = best;
     this.fightK = damp(this.fightK, best && !this.gun ? 1 : 0, best ? 3 : 1.6, dt);
     // with a thumb on the stick and one on the blows there is no third to turn the view
-    if (best && G.mode === 'play' && this.alive && !this.aiming && !this.fin && G.input.device !== 'kbm' && G.time - this.lastLook > 0.7) {
+    if (
+      best &&
+      G.mode === 'play' &&
+      this.alive &&
+      !this.aiming &&
+      !this.fin &&
+      G.input.device !== 'kbm' &&
+      G.time - this.lastLook > 0.7
+    ) {
       const w = wrap(yawOf(best.pos.x - this.pos.x, best.pos.z - this.pos.z) - G.cam.yaw),
         o = Math.max(0, Math.abs(w) - 0.32) * Math.sign(w);
       G.cam.yaw = wrap(G.cam.yaw + clamp(o * 2.6, -2.6, 2.6) * dt);
@@ -1035,7 +1125,11 @@ export class Player {
       if (d - (e.radius - 0.35) > reach || Math.abs(e.pos.y - this.pos.y) > 2) continue;
       if (Math.abs(wrap(yawOf(dx, dz) - this.yaw)) > m.arc) continue;
       if (!G.world.col.clear(this.pos.x, this.pos.y + 1.1, this.pos.z, e.pos.x, e.pos.y + 1, e.pos.z, 'solid')) continue;
-      const part = e.meleePart ? e.meleePart(!!m.heavy) : m.react === 'head' || m.react === 'down' || m.react === 'up' ? 'head' : 'body';
+      const part = e.meleePart
+        ? e.meleePart(!!m.heavy)
+        : m.react === 'head' || m.react === 'down' || m.react === 'up'
+          ? 'head'
+          : 'body';
       const hy = m.react === 'gut' ? 1.05 : m.react === 'down' ? 1.55 : 1.35;
       this.struck.add(e);
       e.hit({
@@ -1108,7 +1202,21 @@ export class Player {
       if (d > R || Math.abs(e.pos.y - this.pos.y) > 1) continue;
       this.struck.add(e);
       const l = d || 1;
-      e.hit({ dmg: 12 * (1 + this.charge), part: 'legs', x: e.pos.x, y: e.pos.y + 0.5, z: e.pos.z, dx: (e.pos.x - x) / l, dz: (e.pos.z - z) / l, stagger: 30, kind: 'melee', heavy: false, weapon: 'hammer', react: 'gut', move: 'quake' });
+      e.hit({
+        dmg: 12 * (1 + this.charge),
+        part: 'legs',
+        x: e.pos.x,
+        y: e.pos.y + 0.5,
+        z: e.pos.z,
+        dx: (e.pos.x - x) / l,
+        dz: (e.pos.z - z) / l,
+        stagger: 30,
+        kind: 'melee',
+        heavy: false,
+        weapon: 'hammer',
+        react: 'gut',
+        move: 'quake',
+      });
     }
   }
   private finisher(e: Enemy, set?: { f: Fin; a: Anchor }) {
@@ -1117,7 +1225,15 @@ export class Player {
     const { f, a } = set || choose(e);
     this.target = e;
     const q = partner(f, a);
-    this.fin = { f, e, a, from: { x: this.pos.x, z: this.pos.z, yaw: this.yaw }, vf: { x: e.pos.x, z: e.pos.z, yaw: e.yaw }, i: 0, killed: false };
+    this.fin = {
+      f,
+      e,
+      a,
+      from: { x: this.pos.x, z: this.pos.z, yaw: this.yaw },
+      vf: { x: e.pos.x, z: e.pos.z, yaw: e.yaw },
+      i: 0,
+      killed: false,
+    };
     this.mv = null;
     this.guard = this.aiming = false;
     this.begin('finisher', f.a, { fade: 16 });
@@ -1143,7 +1259,7 @@ export class Player {
           if (h) r = Math.min(r, h.t);
         }
         const v = Math.min(r, dist + 0.3) * 2 - Math.abs(k - 1) * 0.6 - Math.abs(wrap(w - G.cam.yaw)) * 0.35;
-        if (v > best) (best = v), (hy = w);
+        if (v > best) ((best = v), (hy = w));
       }
     G.cam.hold = { yaw: hy, pitch: p, dist, x: mx, z: mz, low: f.slow || f.id === 'mercy' ? 0.42 : 0 };
     sound.play('isa_effort', { v: 0.5 });
@@ -1203,16 +1319,23 @@ export class Player {
       else e.finish(this, f.id);
       if (f.hammer) G.inv.wear('hammer', 1);
       // the last one standing: let it land
-      if (!f.quiet && !f.spare && !e.dark && !G.enemies.some((o) => o !== e && o.alive && o.alert === 'engaged')) slowTime(0.4, 0.35);
+      if (!f.quiet && !f.spare && !e.dark && !G.enemies.some((o) => o !== e && o.alive && o.alert === 'engaged'))
+        slowTime(0.4, 0.35);
     }
     if (f.chain) {
       const L = this.ch.bonePos('hand_L', new T.Vector3()),
         R = this.ch.bonePos('hand_R', new T.Vector3());
-      const nk = t > 0.36 && t < 1.95 ? e.ch.bonePos('neck', new T.Vector3()).add(new T.Vector3(Math.sin(a.yaw) * 0.1, 0.04, Math.cos(a.yaw) * 0.1)) : null;
+      const nk =
+        t > 0.36 && t < 1.95
+          ? e.ch.bonePos('neck', new T.Vector3()).add(new T.Vector3(Math.sin(a.yaw) * 0.1, 0.04, Math.cos(a.yaw) * 0.1))
+          : null;
       this.chain.set(L, R, nk);
     }
     if (t > f.dur - 0.45 && G.cam.hold) G.cam.hold = null;
-    if (t > this.actDur * 0.97 || (t > f.kill + (f.path ? 1.1 : 0.6) && f.id !== 'mercy' && !f.slow && !f.quiet && Math.hypot(G.input.mx, G.input.my) > 0.5)) {
+    if (
+      t > this.actDur * 0.97 ||
+      (t > f.kill + (f.path ? 1.1 : 0.6) && f.id !== 'mercy' && !f.slow && !f.quiet && Math.hypot(G.input.mx, G.input.my) > 0.5)
+    ) {
       G.cam.hold = null;
       this.chain.hide();
       L.on = false;
@@ -1391,7 +1514,11 @@ export class Player {
   startHeal(id?: string) {
     if (this.over || this.act !== 'none' || !this.alive) return;
     const need = 100 - this.hp;
-    const o = id ? [id] : this.bleeding || need > 35 ? ['salve', 'cloth', 'bread', 'rabbit', 'persimmon'] : ['persimmon', 'cloth', 'bread', 'rabbit', 'salve'];
+    const o = id
+      ? [id]
+      : this.bleeding || need > 35
+        ? ['salve', 'cloth', 'bread', 'rabbit', 'persimmon']
+        : ['persimmon', 'cloth', 'bread', 'rabbit', 'salve'];
     const it = o.find((q) => G.inv.has(q));
     if (!it || (need < 2 && !this.bleeding)) {
       bus.emit('toast', need < 2 && !this.bleeding ? 'He is not hurt.' : 'Nothing left to treat the wound with.');
@@ -1428,7 +1555,8 @@ export class Player {
   private haul() {
     let v = this.findVault();
     // at a corner, or with a wall in the way: whichever way does go up
-    if (!v && this.pos.y < WATER + 0.3) for (const a of [0.6, -0.6, 1.2, -1.2]) if ((v = this.findVault(this.yaw + a)) && v.by > this.pos.y + 0.3) break;
+    if (!v && this.pos.y < WATER + 0.3)
+      for (const a of [0.6, -0.6, 1.2, -1.2]) if ((v = this.findVault(this.yaw + a)) && v.by > this.pos.y + 0.3) break;
     if (!v) return false;
     this.vault = v;
     this.begin('vault', 'vault');
@@ -1473,7 +1601,8 @@ export class Player {
       cy = G.cam.yaw + G.cam.turn;
     const to = yawOf(f.pos.x - this.pos.x, f.pos.z - this.pos.z);
     let dir = to + Math.PI;
-    if (Math.hypot(I.mx, I.my) > 0.25) dir = yawOf(Math.sin(cy) * I.my - Math.cos(cy) * I.mx, Math.cos(cy) * I.my + Math.sin(cy) * I.mx);
+    if (Math.hypot(I.mx, I.my) > 0.25)
+      dir = yawOf(Math.sin(cy) * I.my - Math.cos(cy) * I.mx, Math.cos(cy) * I.my + Math.sin(cy) * I.mx);
     this.stam -= 9;
     this.noRegen = 0.6;
     this.yaw = to;
@@ -1522,9 +1651,14 @@ export class Player {
         T0 = this.actT * m.rate;
       const d = q?.alive ? dist2(q.pos.x, q.pos.z, this.pos.x, this.pos.z) - (q.radius - 0.35) : 9;
       if (T0 < m.hit) {
-        if (q?.alive) this.yaw = dampAngle(this.yaw, yawOf(q.pos.x - this.pos.x, q.pos.z - this.pos.z), T0 < m.hit - 0.1 ? 14 : 3, dt);
+        if (q?.alive)
+          this.yaw = dampAngle(this.yaw, yawOf(q.pos.x - this.pos.x, q.pos.z - this.pos.z), T0 < m.hit - 0.1 ? 14 : 3, dt);
         dir = this.yaw;
-        s = q?.alive ? clamp((d - (m.near ?? 1.02) - (this.bare ? 0.2 * G.cam.fp : 0)) * 9, this.bare ? -2.6 : 0, m.step) : m.id === 'rush' ? 6 : 1.7;
+        s = q?.alive
+          ? clamp((d - (m.near ?? 1.02) - (this.bare ? 0.2 * G.cam.fp : 0)) * 9, this.bare ? -2.6 : 0, m.step)
+          : m.id === 'rush'
+            ? 6
+            : 1.7;
         // time waits while he is still on the way in
         if (m.id === 'rush' && q?.alive && d > 1.35 && T0 > m.hit - 0.09 && this.charge < 0.4) {
           this.charge += dt;
@@ -1738,11 +1872,21 @@ export class Player {
     bus.emit('parry', e);
     return true;
   }
-  hit(dmg: number, x: number, z: number, o: { heavy?: boolean; bleed?: number; kind?: string; through?: boolean; red?: boolean; by?: any } = {}) {
+  hit(
+    dmg: number,
+    x: number,
+    z: number,
+    o: { heavy?: boolean; bleed?: number; kind?: string; through?: boolean; red?: boolean; by?: any } = {},
+  ) {
     if (!this.alive || G.mode !== 'play') return false;
     if (this.inv > 0 && !o.through) {
       // it passed through where he was a moment ago
-      if ((this.act === 'step' || this.act === 'dodge') && this.actT < SLIP + (G.input.device === 'touch' ? 0.05 : 0) && G.time - this.slipAt > 0.6 && o.by) {
+      if (
+        (this.act === 'step' || this.act === 'dodge') &&
+        this.actT < SLIP + (G.input.device === 'touch' ? 0.05 : 0) &&
+        G.time - this.slipAt > 0.6 &&
+        o.by
+      ) {
         this.slipAt = G.time;
         slowTime(0.36, 0.32);
         this.inv = Math.max(this.inv, 0.45);
@@ -1868,7 +2012,8 @@ export class Player {
   }
   private wounds(dt: number) {
     this.knit(dt);
-    mudU.mudK.value = this.act === 'use' ? mudU.mudK.value : damp(mudU.mudK.value, this.mud > 0 ? 0.5 + 0.5 * this.mud : 0, 3, dt);
+    mudU.mudK.value =
+      this.act === 'use' ? mudU.mudK.value : damp(mudU.mudK.value, this.mud > 0 ? 0.5 + 0.5 * this.mud : 0, 3, dt);
     if (this.bleeding && this.alive && G.mode === 'play') {
       if (this.hp > 18) this.hp -= dt * 0.55 * diff().taken;
     }
@@ -1968,26 +2113,26 @@ export class Player {
         an.set('both', this.cv.low ? 'cv_low' : 'cv_tall', { fade: 9 });
         lyaw = 0;
       } else {
-      if (idle) an.set('lo', this.crouching ? 'crouch' : 'idle', { fade: 9 });
-      else an.gait('lo', mix);
-      if (this.over !== 'reload' && this.over !== 'heal' && this.recoil <= 0) {
-        if (this.guard) {
-          if (this.blockT <= 0) an.set('hi', this.bare && eyes ? 'f_fpb' : this.way('brace'), { fade: 24 });
-          if (idle && this.blockT <= 0) an.set('lo', this.way('brace'), { fade: 14 });
-        } else if (eyes && w.kind === 'melee' && s < 4.2 && (!this.bare || this.fightK > 0.15)) {
-          // carried where his eyes can see it
-          an.set('hi', this.bare ? 'f_fp' : 'guard', { fade: 8 });
-        } else if (eyes && this.gun && !this.aiming && s < 4.2) {
-          // the gun is held low and ready, where he can see it
-          an.set('hi', w.id === 'shotgun' ? 'long_aim' : 'pistol', { fade: 8 });
-        } else if (idle && this.fightK > 0.4 && w.kind === 'melee') {
-          an.set('both', this.way('guard'), { fade: 9 });
-        } else if (this.aiming) {
-          an.set('hi', w.id === 'shotgun' ? 'long_aim' : 'pistol', { fade: 16 });
-        } else if (w.id === 'shotgun' && s < 4.2) an.set('hi', 'long_idle', { fade: 9 });
-        else if (idle) an.set('hi', this.crouching ? 'crouch' : 'idle', { fade: 9 });
-        else an.gait('hi', mix);
-      }
+        if (idle) an.set('lo', this.crouching ? 'crouch' : 'idle', { fade: 9 });
+        else an.gait('lo', mix);
+        if (this.over !== 'reload' && this.over !== 'heal' && this.recoil <= 0) {
+          if (this.guard) {
+            if (this.blockT <= 0) an.set('hi', this.bare && eyes ? 'f_fpb' : this.way('brace'), { fade: 24 });
+            if (idle && this.blockT <= 0) an.set('lo', this.way('brace'), { fade: 14 });
+          } else if (eyes && w.kind === 'melee' && s < 4.2 && (!this.bare || this.fightK > 0.15)) {
+            // carried where his eyes can see it
+            an.set('hi', this.bare ? 'f_fp' : 'guard', { fade: 8 });
+          } else if (eyes && this.gun && !this.aiming && s < 4.2) {
+            // the gun is held low and ready, where he can see it
+            an.set('hi', w.id === 'shotgun' ? 'long_aim' : 'pistol', { fade: 8 });
+          } else if (idle && this.fightK > 0.4 && w.kind === 'melee') {
+            an.set('both', this.way('guard'), { fade: 9 });
+          } else if (this.aiming) {
+            an.set('hi', w.id === 'shotgun' ? 'long_aim' : 'pistol', { fade: 16 });
+          } else if (w.id === 'shotgun' && s < 4.2) an.set('hi', 'long_idle', { fade: 9 });
+          else if (idle) an.set('hi', this.crouching ? 'crouch' : 'idle', { fade: 9 });
+          else an.gait('hi', mix);
+        }
       }
     }
     this.legYaw = damp(this.legYaw, lyaw, 10, dt);
@@ -2003,7 +2148,9 @@ export class Player {
     this.ch.g.rotation.set(0, this.yaw + this.legYaw + turn, 0);
     this.ch.morph(
       'strain',
-      (this.act === 'swing' && this.mv?.heavy) || (this.act === 'finisher' && this.fin?.f.id !== 'mercy' && !this.fin?.f.slow) || this.act === 'grab'
+      (this.act === 'swing' && this.mv?.heavy) ||
+        (this.act === 'finisher' && this.fin?.f.id !== 'mercy' && !this.fin?.f.slow) ||
+        this.act === 'grab'
         ? 1
         : this.act === 'swing' || this.act === 'parry' || this.guard
           ? 0.6
@@ -2011,7 +2158,16 @@ export class Player {
             ? 0.3
             : 0,
     );
-    this.ch.morph('mouth', this.act === 'hurt' || this.act === 'grab' || !this.alive ? 0.6 : this.act === 'swing' && this.mv?.heavy ? 0.7 : this.stam < 25 ? 0.25 : 0);
+    this.ch.morph(
+      'mouth',
+      this.act === 'hurt' || this.act === 'grab' || !this.alive
+        ? 0.6
+        : this.act === 'swing' && this.mv?.heavy
+          ? 0.7
+          : this.stam < 25
+            ? 0.25
+            : 0,
+    );
     this.ch.update(dt);
     this.live(dt, s);
     const c = this.corr[w.id];
@@ -2021,26 +2177,33 @@ export class Player {
     else {
       // in first person the hammer rides up into the bottom of the picture
       const see = G.cam.first && this.act === 'none' && !this.disarm && !this.over && s < 4.2;
-      const up = (this.carry = damp(this.carry, !see ? 0 : this.gun ? clamp(G.cam.pitch, -0.8, 0.8) * 0.9 - 0.13 : (this.bare ? 0 : 0.34) + clamp(G.cam.pitch, -0.6, 0.6) * 0.7, 9, dt));
+      const up = (this.carry = damp(
+        this.carry,
+        !see
+          ? 0
+          : this.gun
+            ? clamp(G.cam.pitch, -0.8, 0.8) * 0.9 - 0.13
+            : (this.bare ? 0 : 0.34) + clamp(G.cam.pitch, -0.6, 0.6) * 0.7,
+        9,
+        dt,
+      ));
       if (Math.abs(this.legYaw) > 0.01 || Math.abs(up) > 0.01) spineTwist(an, -this.legYaw, up, this.yaw);
     }
     const eq =
       this.fin && !this.fin.f.hammer
         ? this.fin.f.tool || ''
-        : this.act === 'swing' ||
-      this.act === 'finisher' ||
-      (this.act === 'use' && this.useAnim?.clip === 'hammer1')
-        ? w.kind === 'melee' && this.act !== 'finisher'
-          ? w.id
-          : 'hammer'
-        : this.over === 'heal' ||
-            this.act === 'dodge' ||
-            this.act === 'vault' ||
-            (this.act === 'use' && this.useAnim?.clip !== 'forge')
-          ? ''
-          : this.act === 'use'
-            ? 'hammer'
-            : w.id;
+        : this.act === 'swing' || this.act === 'finisher' || (this.act === 'use' && this.useAnim?.clip === 'hammer1')
+          ? w.kind === 'melee' && this.act !== 'finisher'
+            ? w.id
+            : 'hammer'
+          : this.over === 'heal' ||
+              this.act === 'dodge' ||
+              this.act === 'vault' ||
+              (this.act === 'use' && this.useAnim?.clip !== 'forge')
+            ? ''
+            : this.act === 'use'
+              ? 'hammer'
+              : w.id;
     if (this.disarm) this.setModels('');
     else this.setModels(eq);
     if (this.lantern) {
@@ -2083,7 +2246,12 @@ export class Player {
       twist(an, 'neck', f, S.roll * 0.7);
     }
     // standing easy, his feet come in under him; a fight sets them wide again
-    S.easy = damp(S.easy, free && !this.guard && !this.crouching ? (1 - clamp(s / 0.7)) * (1 - this.fightK) * (1 - this.aimW) : 0, 6, dt);
+    S.easy = damp(
+      S.easy,
+      free && !this.guard && !this.crouching ? (1 - clamp(s / 0.7)) * (1 - this.fightK) * (1 - this.aimW) : 0,
+      6,
+      dt,
+    );
     if (S.easy > 0.01) {
       twist(an, 'thigh_L', f, -0.08 * S.easy);
       twist(an, 'thigh_R', f, 0.08 * S.easy);

@@ -1119,6 +1119,177 @@ window.play = {
     bot.until(() => g.ch.stage === 'end', 120);
     return g.ch.stage === 'end';
   },
+  // ---- chapter five
+  gate5(o) {
+    const g = G(),
+      R = g.world.ref;
+    bot.until(() => g.mode === 'play', 90);
+    const w = { run: !!o.hurry };
+    bot.go(2.4, 52, w);
+    if (!g.ch.flags.passed) bot.use('pass', w);
+    bot.until(() => !g.ch.bg && g.mode === 'play', 30);
+    for (const id of o.quick ? [] : ['lk5_board', 'lk5_assure', 'lk5_shoes', 'lk5_suits', 'lk5_block']) {
+      bot.use(id, { opt: true, ...w });
+      if (g.ch.stopBy) bot.use('pass', w);
+      bot.until(() => g.mode === 'play', 5);
+    }
+    for (let i = 0; i < 4 && g.ch.stage === 'gate5'; i++) {
+      if (g.ch.stopBy) bot.use('pass', w);
+      bot.go(R.anvil5.x + 1.4, R.anvil5.z + 0.8, w);
+      bot.until(() => g.ch.stage === 'smith5' && g.mode === 'play', 60);
+    }
+    return g.ch.stage !== 'gate5';
+  },
+  smith5() {
+    const g = G(),
+      F = g.ch.flags,
+      w = { run: false };
+    bot.until(() => g.mode === 'play', 30);
+    for (let i = 0; i < 6 && (F.lock5 || 0) < 4; i++) {
+      const k = F.lock5 || 0;
+      bot.use('lock5', w);
+      bot.until(() => (F.lock5 || 0) > k, 12);
+    }
+    for (let i = 0; i < 4 && g.ch.stage === 'smith5'; i++) {
+      if (g.ch.stopBy) bot.use('pass', w);
+      bot.use('sidedoor', w);
+      bot.until(() => g.ch.stage === 'house5' && g.mode === 'play', 80);
+    }
+    return g.ch.stage !== 'smith5';
+  },
+  house5() {
+    const g = G(),
+      F = g.ch.flags;
+    bot.los = true;
+    bot.until(() => g.mode === 'play', 20);
+    bot.use('lk5_card', { opt: true });
+    if (!F.armed) bot.use('stash');
+    bot.until(() => F.armed, 10);
+    bot.use('loot:5h_ball', { opt: true });
+    bot.use('longdoor');
+    bot.until(() => g.ch.stage === 'cells', 8);
+    return g.ch.stage !== 'house5';
+  },
+  cells() {
+    const g = G();
+    bot.until(() => g.mode === 'play', 20);
+    for (const id of ['lk5_lots', 'wick3', 'wick8']) bot.use(id, { opt: true });
+    bot.use('six');
+    bot.until(() => g.ch.stage === 'mirrors' && g.mode === 'play', 260);
+    return g.ch.stage !== 'cells';
+  },
+  mirrors() {
+    bot.los = false;
+    const g = G(),
+      M = g.world.ref.hall.mirrors,
+      J = { look: 0 };
+    let last = '',
+      side = 1,
+      hold = 0;
+    bot.until(
+      () => g.ch.stage !== 'mirrors',
+      bot.cap || 420,
+      () => {
+        const b = g.boss,
+          p = g.player;
+        if (!b?.active || g.mode !== 'play') return bot.send({});
+        const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z),
+          look = bot.lookAt(b.pos.x, 1.5 + b.lift, b.pos.z, 0.4);
+        if (b.act !== last) {
+          if (bot.trace) bot.say(`${b.act} ph${b.phase} d${d.toFixed(1)} hp${Math.round(p.hp)} ${Math.round(b.hp)}`);
+          if (b.act === 'look') J.look++;
+          if (b.act === 'change' || b.act === 'spent')
+            bot.say(`${b.act} ph${b.phase} hp ${Math.round(p.hp)} looks ${J.look} glasses ${M.filter((m) => !m.broken).length}`);
+          last = b.act;
+          side = Math.random() < 0.5 ? 1 : -1;
+        }
+        const to = (x, z, run) => {
+          const y = Math.atan2(x - p.pos.x, z - p.pos.z) - g.cam.yaw;
+          return { ...look, mx: -Math.sin(y), my: Math.cos(y), down: run ? ['sprint'] : [] };
+        };
+        if (hold > 0) {
+          hold--;
+          return bot.send({ ...look, down: ['aim'] });
+        }
+        if (b.kneeling || b.act === 'reel')
+          return bot.send(
+            d > 1.5
+              ? to(b.pos.x, b.pos.z, d > 3)
+              : { ...look, down: bot.alt() ? [Math.floor(bot.time()) % 3 ? 'melee' : 'heavy'] : [] },
+          );
+        if (b.tellT > 0 && b.tellT < 0.2 && p.act === 'none' && d < 6 && Math.random() < (bot.skill ?? 0.6) * 0.5) {
+          if (!b.tellRed && d < 3 && Math.random() < 0.5) {
+            hold = 7;
+            return bot.send({ ...look, down: ['aim'] });
+          }
+          if (p.stam > 20) return bot.send({ ...look, mx: side, down: ['dodge'] });
+        }
+        if (p.hp < 50 && !p.over && d > 3.6 && (g.inv.has('salve') || g.inv.has('cloth')))
+          return bot.send({ down: bot.alt() ? ['heal'] : [] });
+        const m = M.filter((q) => !q.open).sort(
+          (a, c) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(c.x - p.pos.x, c.z - p.pos.z),
+        )[0];
+        if (m && !bot.nomirror) {
+          if (Math.hypot(m.at.x - p.pos.x, m.at.z - p.pos.z) > 0.7) return bot.send(to(m.at.x, m.at.z, p.stam > 40));
+          if (d < 7) return bot.send({ ...bot.lookAt(m.x, m.y + 1.4, m.z, 0.5), down: bot.alt() ? ['interact'] : [] });
+          return bot.send(look);
+        }
+        if (d < 2.2) return bot.send({ ...look, down: bot.alt() ? [Math.floor(bot.time()) % 4 ? 'melee' : 'heavy'] : [] });
+        return bot.send(to(b.pos.x, b.pos.z));
+      },
+    );
+    return g.ch.stage !== 'mirrors';
+  },
+  unlock() {
+    const g = G(),
+      F = g.ch.flags,
+      L = g.world.ref.long;
+    bot.los = true;
+    bot.until(() => g.mode === 'play', 90);
+    for (let i = 0; i < 14 && g.ch.stage === 'unlock'; i++) {
+      if (bot.reloaded) return false;
+      const k = [3, 4, 2, 1].find((q) => !(g.ch.flags.freed || []).includes(q));
+      if (k) {
+        const n = (g.ch.flags.freed || []).length;
+        bot.use('break' + k);
+        bot.until(() => (g.ch.flags.freed || []).length > n, 5);
+        bot.say(
+          `room ${k} ${(g.ch.flags.freed || []).length} hp ${Math.round(g.player.hp)} foes ${g.enemies.filter((e) => e.alive).length}`,
+        );
+      } else {
+        bot.go(L.x, L.z + 2, { limit: 6, r: 1.5 });
+        bot.until(() => g.ch.flags.t_quiet, 12);
+        if (g.ch.flags.t_quiet) {
+          bot.use('five');
+          bot.until(() => g.ch.stage === 'books' && g.mode === 'play', 60);
+        }
+      }
+    }
+    void F;
+    return g.ch.stage !== 'unlock';
+  },
+  books() {
+    const g = G(),
+      F = g.ch.flags;
+    bot.until(() => g.mode === 'play', 30);
+    if (!F.l_letter) bot.use('lk5_letter', { opt: true });
+    if (!F.l_safe) bot.use('lk5_safe');
+    bot.until(() => g.mode === 'play', 5);
+    if (F.names5 === undefined) bot.use('shelves');
+    bot.until(() => F.names5 !== undefined && !g.ch.bg && g.mode === 'play', 40);
+    bot.until(() => !g.enemies.some((e) => e.alive && ['engaged', 'hunting'].includes(e.alert)), 30);
+    bot.use('burn5');
+    bot.until(() => g.ch.stage === 'wharf', 8);
+    return g.ch.stage !== 'books';
+  },
+  wharf() {
+    const g = G(),
+      L = g.world.ref.long;
+    bot.until(() => g.mode === 'play', 10);
+    bot.go(L.x, L.z - L.hz - 2.4, { r: 1 });
+    bot.until(() => g.ch.stage === 'end', 120);
+    return g.ch.stage === 'end';
+  },
 };
 function G() {
   return game.G;

@@ -148,6 +148,60 @@ export const DOCS: Record<string, { t: string; by: string; b: string; ch?: numbe
     by: 'Scratched in the dirt by the well with a stick',
     b: 'JUNE\nJUNE\nJUNF\nJUNE\n\nAnd then, in a line of its own, because she asked how you spell it:\n\nSAMUEL',
   },
+  pass5: {
+    ch: 5,
+    t: 'A pass',
+    by: 'Ruth Bell, in Mr. Tully\u2019s hand',
+    b: 'Mercy Landing.\n\nThe bearer, ISAIAH, a smith, my property by hire, goes to you for one week on the Order\u2019s work. Let him pass and repass.\n\nJ. Tully\n\n\nThere is a blot after the name, where Mr. Tully always puts one. Ruth practiced the blot longer than she practiced the hand.',
+  },
+  bill5: {
+    ch: 5,
+    t: 'A bill on the board',
+    by: 'Wythe & Sons',
+    b: 'WYTHE & SONS, Commission Merchants, have on hand and are weekly receiving by the river a large and likely stock from Virginia and the Carolinas. House hands, field hands, mechanics.\n\nThe yard is healthy and well aired. Buyers will find each lot freshly clothed, and all sold as represented.\n\nHours ten to four. Closed for the Sabbath.\n\nBeneath it, on the same nail, a smaller card on much better paper:\n\nTHE LADIES\u2019 BENEVOLENT SOCIETY will receive its friends at eight.',
+  },
+  policy: {
+    ch: 5,
+    t: 'A policy of assurance',
+    by: 'In the window of River & Inland',
+    b: 'On the life of: WASH, abt. 30, fireman on the steam packet Clemency.\nFor the benefit of: his owner.\nSum assured: $600. Premium: $11.20 the year.\n\nThe company will not be liable if he shall run off, or be hanged, or die by his own hand.\n\nSomebody at the company has written across the corner:\n\nMadame B. asks if we will write her subjects. I have told her we cannot insure what will not die.',
+  },
+  prospectus: {
+    ch: 5,
+    t: 'A card for the evening',
+    by: 'On a silver tray in the passage',
+    b: 'AN EVENING FOR THE RELIEF OF THE AFFLICTED\n\nFriends of the Society may bid upon:\n\nPersons under treatment, by number, with their responses certified by the physician.\nCourses of treatment, private, for the subscriber\u2019s own use.\nShares in the work at Nashville, and in what is found below it.\n\nGuests are asked not to give their names, and not to use them.\n\nThe glasses in this house are covered. Kindly leave them so.',
+  },
+  lots: {
+    ch: 5,
+    t: 'The sale book',
+    by: 'The long room, inside the door',
+    b: 'There are no names in it.\n\nNo. 1. Male, abt. 40. Joiner. Response slight.\nNo. 2. Female, 17. Response none in nine days. HELD.\nNo. 3. Two together. Will not be parted without noise. Sell as one.\nNo. 4. Male, abt. 60. Response strong. Reduce.\nNo. 5. Turned. Do not open.\nNo. 6. Female, abt. 29. Nineteen days. No response whatever. RESERVED, Dr. W.\n\nThe column for remarks says, against No. 6, four times, in four different hands: She has been at the lock again.',
+  },
+  knotcloth: {
+    ch: 5,
+    t: 'A strip of hem',
+    by: 'Sarah',
+    b: 'She had no pencil, so she sewed it, with a thread out of the blanket and a splinter for a needle. Ten rooms, and who was in each.\n\nSolomon. Ida. Pearl that is 17. The sisters, Tempe and Ann. Old Wash. Big Henry. Little Henry. Juba. Mr. Cato who was a preacher.\n\nThirty-one names. She had them by heart after the second night. She sewed them down in case it was not her that got out.',
+  },
+  motherroot: {
+    ch: 5,
+    t: 'The physician\u2019s book',
+    by: 'Dr. Elias Whitmore, in the safe',
+    b: 'It is one thing. I was a year in seeing it. What we have taken for ten thousand growths in ten thousand bodies is one growth, and every one of them is only the end of a finger.\n\nThe body of it lies under the hills to the east. I have called it the Mother Root, for want of a harder word.\n\nIt can be spoken to. It does not listen to those it has emptied, as a man does not consult his own hand. But a subject strong enough to be joined to it, and stay himself, might close that hand or open it.\n\nThe woman refuses it altogether. She is a locked door. The husband is something else. It is in him already, and he is still there.\n\nThe boy I do not yet understand. Sent on to Nashville the 4th, by the cars.',
+  },
+  seventyone: {
+    ch: 5,
+    t: 'A letter, never sent',
+    by: 'C. Beaumont',
+    b: 'My dear Elias,\n\nI was seventy-one in May, and last night a boy of twenty asked me to dance.\n\nYou warned me that it would want feeding. It does. You did not warn me about the glass. I see quite well what I look like. Everyone tells me so. It is only that when I look, it looks too, and it does not trouble to keep the face on.\n\nI have had them covered. I have told the girls that it is for mourning.\n\nI am so very pretty, Elias. I should only like somebody to tell me who it is.',
+  },
+  namepages: {
+    ch: 5,
+    t: 'Eleven pages of names',
+    by: 'Cut out of the books at Mercy Landing',
+    b: 'The clerk kept two books. One was numbers, for the buyers. This was the other, for himself, so that nobody could cheat him.\n\nIn it every number has a name again. Where they came from. Who they were taken from. Where they were sent.\n\nTEMPE and ANN, sisters. From Natchez. Mother PATIENCE, sold to Mobile.\nHENRY. From Holly Springs. Wife LOU. Three children, not listed.\n\nIt goes on for eleven pages. Ruth sat down on a cotton bale and read it from the beginning, with her finger under the line.',
+  },
 };
 export const HISTORY: Record<string, { t: string; b: string }> = {
   about: {
@@ -233,6 +287,22 @@ export const HISTORY: Record<string, { t: string; b: string }> = {
   reading: {
     t: 'Reading in secret',
     b: 'Louisiana made it a crime in 1830 to teach an enslaved person to read or write. People learned anyway, from scraps of newspaper, from each other, at night. Those who had done it wrote about it afterward.',
+  },
+  passes: {
+    t: 'A piece of paper',
+    b: 'An enslaved person away from home had to carry a written pass, and any white person could demand to see it. Patrols could whip a person found without one. People who could write forged them, for themselves and for others. Frederick Douglass wrote passes for himself and his friends in 1836, and that plan was betrayed. Smiths, carpenters and boatmen were often hired out, and the owner took the wages.',
+  },
+  market: {
+    t: 'New clothes',
+    b: 'Dealers dressed people before they sold them. Solomon Northup, a free man kidnapped from New York, wrote that at a New Orleans pen in 1841 each man was given a hat, coat, shirt, pants and shoes, and each woman a calico frock, and that they were made to walk and dance for buyers. In Memphis in the 1850s Nathan Bedford Forrest, later a Confederate general, kept a slave yard on Adams Street, beside a tavern and behind a church. Mercy Landing is invented. The yard next to the church is not.',
+  },
+  assurance: {
+    t: 'Insured lives',
+    b: 'Companies sold policies on the lives of enslaved people, and paid the owner. The firm that became New York Life did so from 1846 to 1848. Its own records show 520 people insured and claims paid on 15 of them. In 2000 California passed a law that made insurers open such records. River & Inland is invented.',
+  },
+  lastseen: {
+    t: 'Information wanted',
+    b: 'After emancipation, people looked for the family that had been sold away from them. For decades, into the 1900s, they placed notices in Black newspapers and church papers, under headings like \u201cInformation Wanted\u201d and \u201cLost Friends\u201d, giving every name and place and owner they could remember. Researchers have collected thousands of these notices. Most do not say whether anybody ever answered.',
   },
 };
 export const BARKS: Record<string, string[]> = {
