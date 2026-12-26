@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.13.1 (26 December 2026)
+
+Cover that is easy to find and easy to use, in all eight chapters.
+
+- When somebody with a gun has seen Isaiah, the nearest thing that would stop a ball is marked where it stands, from up to five steps away. One press of Crouch (B or Circle, C, or the button on the phone, which lights up, grows and says Cover) and he runs to it and gets behind it, going round the end of it if he has to
+- From behind one piece of cover, push toward another and press again to run to that one
+- Not seen yet, he does the same low and quiet, and only from close by, so Crouch still means crouch
+- Aim or Fire leans out, as before. Walking away leaves
+- A man with a gun who loses sight of him waits with it trained on the place, and gets out of the open himself to load
+- 55 new things to get behind, in the six chapters whose gunfights were too open: cordwood, bales, baskets of cotton, field walls, logs, casks, crates, pig iron. Each place uses its own
+- The first time cover is close in a fight, the game says how to use it
+
+Scripted checks on the finished build: all eight chapters reached their endings; running to cover, being shot at behind it, leaning out to fire and leaving were checked on touch and with a simulated controller; every place can still be walked. Not checked: a real phone, a physical controller, play by hand.
+
 ## 0.13.0 (26 December 2026)
 
 Chapter 8, *The Foundry*. Isaiah goes into an ironworks that has not stopped in two months, to find his son.

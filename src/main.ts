@@ -9,6 +9,7 @@ import { Character, loadCastThree } from './actors/character';
 import { Npc } from './actors/npc';
 import { standOn } from './world/lands';
 import { buildLayout } from './world/layout';
+import { shelter } from './world/shelter';
 import { loadCast } from './actors/character';
 import { Player } from './actors/player';
 import { CameraRig } from './actors/camera';
@@ -90,6 +91,7 @@ async function start() {
   await breathe();
   const W = (G.world = new World(st.scene, mats, { props, tools, guns, works }, st.fx, st.rain, q.lights));
   buildLayout(W);
+  shelter(W, 'ashcroft');
   W.cards = { tex: ct, map: cm };
   W.dens = q.dens;
   bar.style.width = '95%';

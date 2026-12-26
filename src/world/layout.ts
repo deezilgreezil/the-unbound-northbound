@@ -351,7 +351,7 @@ export function fence(w: World, pts: number[][], o: { vault?: boolean; tall?: bo
     }
   }
 }
-function wagon(w: World, x: number, z: number, yaw: number) {
+export function wagon(w: World, x: number, z: number, yaw: number) {
   const y = w.H(x, z),
     b = w.b.at(x, y, z, yaw);
   b.floor('planks', -0.85, 0.85, -1.7, 1.7, 0.85, { col: false });

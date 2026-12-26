@@ -1754,7 +1754,11 @@ export class Chapter {
     // the ground itself is worth something: say so once, when it would help
     const p = G.player,
       foe = G.enemies.some((e) => e.alive && !(e as any).hiddenFoe && dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < 24);
-    if (foe && p.near4 && !p.cv && this.stage !== 'fight') this.once('hint_cover', () => bus.emit('tip', G.input.device === 'touch' ? 'Close to a wall, a barrel or a big tree, Crouch turns into Cover. Aim to lean out. Walk away from it to leave.' : `Close to a wall, a barrel or a big tree, press [${G.input.label('crouch')}] to take cover. Aim to lean out. Walk away from it to leave.`));
+    const pad = G.input.device === 'touch' ? '' : G.input.label('crouch');
+    if (foe && p.near4 && p.gun4 && !p.cv && this.stage !== 'fight' && (settings.known.cover || 0) < 2)
+      this.once('hint_cover2', () => bus.emit('tip', pad ? `Cover close by. Press [${pad}] and he runs to it and gets behind it.` : 'Cover close by. When the Crouch button lights up and says Cover, tap it and he runs to it and gets behind it.'));
+    else if (p.cv && foe && (settings.known.cover || 0) < 4)
+      this.once('hint_cover3', () => bus.emit('tip', pad ? `Aim to lean out. Push toward other cover and press [${pad}] again to run to it. Walk away to leave.` : 'Aim or Fire to lean out. Push the stick toward other cover and tap Move to run to it. Walk away to leave.'));
     else if (foe && G.use.cur?.id === 'mud') this.once('hint_mud', () => bus.emit('tip', 'This ground is wet. Get down and cover yourself in it, and lie still.'));
     for (let i = 0; i < this.trig.length; i++) {
       const t = this.trig[i];

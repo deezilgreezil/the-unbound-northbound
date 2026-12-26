@@ -122,10 +122,10 @@ export function buildAccord(w: World) {
   margins(w);
 }
 /** root, thick as a wrist or a waist, drawn once and never moving */
-const cordMat = () =>
+export const cordMat = () =>
   inkify(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: T.DoubleSide }), 'prop') as T.Material;
 let CM: T.Material | null = null;
-class Cords {
+export class Cords {
   p: number[] = [];
   n: number[] = [];
   c: number[] = [];

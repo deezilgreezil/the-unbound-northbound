@@ -763,6 +763,52 @@ h4 {
   opacity: 1;
 }
 
+/* where he would be if he got behind something */
+.cvm {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  opacity: 0;
+  padding: 0.12em 0.5em 0.12em 0.3em;
+  font: 400 1em/1.2 var(--sc);
+  color: #f1e6cc;
+  background: #0f0c09b0;
+  border: 1px solid #d9c9a288;
+  border-radius: 3px;
+  white-space: pre;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.cvm svg {
+  width: 1.5em;
+  height: 1.5em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cvm b {
+  font-weight: 400;
+}
+.cvm b:empty {
+  display: none;
+}
+[data-dev='touch'] .cvm {
+  padding: 0.18em 0.22em;
+}
+.cvm.on {
+  opacity: 0.8;
+}
+.cvm.need.on {
+  opacity: 1;
+  color: #ffe2ab;
+  border-color: var(--ember);
+}
+
 /* ---- menus */
 .menu {
   position: absolute;
@@ -1538,6 +1584,17 @@ summary {
 .tb.known b {
   display: none;
 }
+/* except when it has turned into something else */
+.tb.b-crouch[data-cue^='pale'],
+.tb.b-crouch[data-cue^='gold'] {
+  --w: 64px;
+  --x: 180px;
+  --y: 2px;
+}
+.tb.known.b-crouch[data-cue^='pale'] b,
+.tb.known.b-crouch[data-cue^='gold'] b {
+  display: block;
+}
 .tb.on,
 .tb.held {
   background: #b4532acc;
@@ -2082,6 +2139,7 @@ summary {
 .finning .tip,
 .finning .obj,
 .finning .finp,
+.finning .cvm,
 .finning .tb {
   opacity: 0 !important;
 }

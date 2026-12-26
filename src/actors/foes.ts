@@ -1,3 +1,4 @@
+import { seekCover, type Spot } from './cover';
 import * as T from 'three';
 import { G, later } from '../game/ctx';
 import { Enemy, Tokens, rayCapsule, type EnemyOpt, type HitInfo } from './enemy';
@@ -545,7 +546,15 @@ export class Overseer extends Enemy {
           this.aimT = 0;
           break;
         }
+        // empty, and not fool enough to stand there
+        if (this.loaded <= 0 && this.hideT < 1.9) {
+          if (!this.hideT) this.hideAt = d > 5 && G.player.gun ? seekCover(this.pos.x, this.pos.y, this.pos.z, 6, p.pos, [Math.sin(this.yaw + Math.PI), Math.cos(this.yaw + Math.PI)]) : null;
+          this.hideT += dt;
+          if (this.hideAt && !this.moveTo(this.hideAt.x, this.hideAt.z, 3.7, dt, 0.45)) break;
+          this.hideT = 9;
+        }
         if (this.loaded <= 0) {
+          this.hideT = 0;
           this.begin('reload', 'long_reload', { rate: 0.95 });
           sound.play('ram', { x: this.pos.x, y: 1.2, z: this.pos.z, v: 0.8, delay: 1 });
           this.bark('reload', 5);
@@ -571,6 +580,11 @@ export class Overseer extends Enemy {
             const tel = 1.15 / diff().aggro;
             if (this.aimT > tel) this.shoot(d);
           }
+        } else if (p.cv && !p.aiming && d > 6 && d < 20 && G.time - this.know.t < 4.2) {
+          // gone to ground: he keeps the gun on the place and waits for a head
+          this.face(p.pos.x, p.pos.z, 3.4, dt);
+          this.brake(dt);
+          this.aimT = Math.min(this.aimT + dt, 0.55);
         } else {
           this.aimT = 0;
           const a = yawOf(-dx, -dz) + this.flank * 0.8;
@@ -582,6 +596,8 @@ export class Overseer extends Enemy {
   }
   /** walk him down, circle, pick a moment */
   march: { x: number; z: number } | null = null;
+  private hideT = 0;
+  private hideAt: Spot | null = null;
   private close(dt: number, d: number) {
     const p = G.player;
     if (this.march) {

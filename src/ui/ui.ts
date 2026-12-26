@@ -1,3 +1,4 @@
+import { ICON } from '../input/touch';
 import { DEMO } from '../core/demo';
 import '@fontsource/old-standard-tt/latin-400.css';
 import '@fontsource/old-standard-tt/latin-400-italic.css';
@@ -193,6 +194,7 @@ export class Ui {
       mk('dirs', 'dirs'),
       mk('nav', 'nav', [h('i'), h('span')]),
       mk('fin', 'finp'),
+      mk('cvm', 'cvm', [svg(ICON.cover, '0 0 40 40'), h('b')]),
     ]);
     for (let i = 0; i < 6; i++) {
       const d = h('i');
@@ -622,8 +624,27 @@ export class Ui {
         q = e;
     const now = q && q.tellT < PARRY[settings.difficulty] ? ' now' : '';
     const fin = !p.fin ? p.finishable() : null;
-    t.mark('crouch', p.cv ? 'leave' : p.near4 ? 'cover' : 'crouch', '', '');
-    t.name('crouch', p.cv ? 'Leave' : p.near4 ? 'Cover' : p.crouching ? 'Stand' : 'Crouch');
+    const cv = p.near4 && G.mode === 'play' ? p.near4 : null;
+    t.mark('crouch', cv || p.dash ? 'cover' : p.cv ? 'leave' : 'crouch', '', cv ? (p.need4 || p.cv ? 'gold' : p.gun4 ? 'pale' : '') : '');
+    t.name('crouch', cv ? (p.cv ? 'Move' : 'Cover') : p.cv ? 'Leave' : p.crouching ? 'Stand' : 'Crouch');
+    // and the place itself, marked where he would be
+    const M = this.el.cvm,
+      far4 = cv ? Math.hypot(cv.x - p.pos.x, cv.z - p.pos.z) : 0;
+    let on4 = !!cv && (p.gun4 || !!p.cv) && far4 > 0.6 && !p.aiming;
+    if (on4) {
+      const v = new T3.Vector3(cv!.x - cv!.nx * 0.2, G.world.floorAt(cv!.x, cv!.z, p.pos.y + 0.4) + (cv!.low ? cv!.top + 0.12 : 1.35), cv!.z - cv!.nz * 0.2),
+        c = G.stage.cam;
+      on4 = v.clone().sub(c.position).dot(c.getWorldDirection(new T3.Vector3())) > 0.3;
+      v.project(c);
+      if (Math.abs(v.x) > 0.96 || Math.abs(v.y) > 0.94) on4 = false;
+      if (on4) {
+        M.style.transform = `translate(${(((v.x + 1) / 2) * innerWidth).toFixed(0)}px,${(((1 - v.y) / 2) * innerHeight).toFixed(0)}px) translate(-50%,-50%)`;
+        const w = G.input.device === 'touch' ? '' : G.input.label('crouch') + '  ' + (p.cv ? 'Move' : 'Cover');
+        if (M.children[1].textContent !== w) M.children[1].textContent = w;
+      }
+    }
+    M.classList.toggle('on', on4);
+    M.classList.toggle('need', p.need4 || !!p.cv);
     if (G.input.device === 'touch') {
       let far = 1e9;
       for (const e of L) if (e.alive && !e.hiddenFoe) far = Math.min(far, dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z));
@@ -1091,7 +1112,7 @@ export class Ui {
       : [
           [G.input.device === 'pad' ? 'Left stick' : 'W A S D', 'Move'],
           [L('sprint'), 'Sprint'],
-          [L('crouch'), 'Crouch. Close to a wall with somebody near: take cover. Aim to lean out, walk away to leave'],
+          [L('crouch'), 'Crouch. When the cover mark shows: run to it and get behind it. Aim to lean out, push toward other cover and press again to move, walk away to leave'],
           [L('dodge'), 'Step aside, twice to roll, or vault a low fence'],
           [L('fire'), 'Strike or fire'],
           [L('aim'), 'Aim a gun, or guard with the hammer or bare arms'],

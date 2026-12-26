@@ -4,7 +4,7 @@ import { settings, saveSettings } from '../core/settings';
 import { clamp } from '../core/math';
 import type { Act, Input } from './input';
 /** Phone controls. Every finger is tracked by its own identifier and re-checked against the browser's live touch list, so a lost "touchend" can never leave the stick or a button stuck on. */
-const ICON: Record<string, string> = {
+export const ICON: Record<string, string> = {
   fists:
     '<path d="M10 17c0-3 4-4 5-1 0-4 5-4 6 0 1-3 5-3 6 1 1-2 4-1 4 2v7c0 5-4 8-9 8h-3c-5 0-9-3-9-8zM15 16v5M21 16v5M27 17v4M10 24c4 2 9 1 11-2"/>',
   hammer: '<path d="M12 27 23 16M18 9l13 13-4 4L14 13z" class="f"/>',

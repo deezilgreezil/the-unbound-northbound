@@ -9,7 +9,7 @@ import { bus } from '../core/events';
 import { diff, saveSettings, settings } from '../core/settings';
 import { clamp, damp, dampAngle, dist2, rnd, wrap, yawOf } from '../core/math';
 import { WATER } from '../world/terrain';
-import { along, findCover, muddy, mudHere, mudU, shields, type Spot } from './cover';
+import { along, findCover, muddy, mudHere, mudU, seekCover, shields, threat, type Spot } from './cover';
 import { GAP, MOVES, COUNTER, PARRY, SLIP, pickMove, winded, type Choice, type Move } from '../game/moves';
 import { choose, partner, FINS, type Anchor, type Fin } from './finish';
 import { ChainLine, Glints, Trail } from '../render/strike';
@@ -129,6 +129,12 @@ export class Player {
   cv: Spot | null = null;
   /** something he could put his back to, from where he is */
   near4: Spot | null = null;
+  /** there is somebody it would stop a ball from */
+  need4 = false;
+  /** and that somebody has a gun, whether or not he has seen him yet */
+  gun4 = false;
+  /** on his way to it, head down */
+  dash: { s: Spot; t: number; stuck: number; d: number } | null = null;
   private nearT = 0;
   private awayT = 0;
   /** which way along the wall he last went, and whether the end of it is there */
@@ -307,6 +313,7 @@ export class Player {
     this.aiming = false;
     this.crouching = false;
     this.cv = this.near4 = this.cvHome = null;
+    this.dash = null;
     this.mud = 0;
     this.lying = false;
     this.held = null;
@@ -435,6 +442,16 @@ export class Player {
     }
     if (live && G.sense.grip > 0) [dx, dz, mag] = G.sense.bend(dx, dz, mag);
     if (live) this.hide(dt, dx, dz, mag);
+    else this.dash = null;
+    if (this.dash) {
+      const s = this.dash.s,
+        tx = s.via ? s.via[0] : s.x,
+        tz = s.via ? s.via[1] : s.z,
+        d = Math.hypot(tx - this.pos.x, tz - this.pos.z) || 1;
+      dx = (tx - this.pos.x) / d;
+      dz = (tz - this.pos.z) / d;
+      mag = 1;
+    }
     if (this.cv) {
       // along the wall and nowhere else
       const s = this.cv,
@@ -470,6 +487,7 @@ export class Player {
               ? 1.7 * clamp(an / 0.55, 0.4, 1)
               : 3.75 * clamp(an, 0.8, 1);
       if (this.cv) tgt = 1.5;
+      if (this.dash) tgt = this.crouching ? 2.5 : clamp(this.dash.d * 9, 2.2, 5.9);
       tgt *= hurt * (1 - 0.5 * water);
       if (this.over) tgt = Math.min(tgt, 1.9);
       if (this.guard) tgt = Math.min(tgt, 1.5);
@@ -587,8 +605,9 @@ export class Player {
     }
     if (!this.gun && I.device === 'touch') I.aimToggle = false;
     if (H.has('crouch') && free) {
-      if (this.cv) this.leaveCover();
-      else if (this.near4) this.takeCover(this.near4);
+      if (this.dash) this.dash = null;
+      else if (this.near4) this.goCover(this.near4);
+      else if (this.cv) this.leaveCover();
       else this.crouching = !this.crouching;
     }
     if (H.has('shoulder')) G.cam.side *= -1;
@@ -808,7 +827,22 @@ export class Player {
     }
   }
   // ---- cover, and mud
+  /** he sees it, and he is behind it */
+  goCover(s: Spot) {
+    const d = Math.hypot(s.x - this.pos.x, s.z - this.pos.z);
+    this.near4 = null;
+    settings.known.cover = (settings.known.cover || 0) + 1;
+    if (settings.known.cover < 4) saveSettings();
+    if (d < 0.5) return this.takeCover(s);
+    if (this.cv) this.leaveCover();
+    // seen, he runs for it; not seen, he keeps low and quiet
+    this.crouching = G.pursuit.level < 5;
+    this.guard = false;
+    this.dash = { s, t: 0, stuck: 0, d };
+    sound.play('cloth', { v: 0.5 });
+  }
   takeCover(s: Spot) {
+    this.dash = null;
     this.cv = s;
     this.near4 = null;
     this.awayT = 0;
@@ -841,10 +875,43 @@ export class Player {
   private hide(dt: number, dx: number, dz: number, mag: number) {
     const p = this.pos;
     this.nearT -= dt;
-    if (this.nearT < 0 && !this.cv) {
-      this.nearT = 0.14;
-      this.near4 =
-        this.act === 'none' && !this.disarm && !this.walkTo && p.y > WATER - 0.4 && this.foesNear() ? findCover() : null;
+    if (this.dash) {
+      const q = this.dash,
+        v = q.s.via,
+        rest = v ? Math.hypot(q.s.x - v[0], q.s.z - v[1]) : 0,
+        d = v ? Math.hypot(v[0] - p.x, v[1] - p.z) + rest : Math.hypot(q.s.x - p.x, q.s.z - p.z);
+      if (v && d - rest < 0.35) q.s.via = undefined;
+      q.t += dt;
+      q.stuck = d > q.d - 0.6 * dt ? q.stuck + dt : 0;
+      q.d = d;
+      if (this.act !== 'none' || this.fin || !this.alive || q.t > (this.crouching ? 5 : 2.6) || q.stuck > 0.35) this.dash = null;
+      // pulled back the other way, he goes the other way
+      else if (q.t > 0.2 && !v && mag > 0.6 && (dx * (q.s.x - p.x) + dz * (q.s.z - p.z)) / (d || 1) < -0.5) this.dash = null;
+      else if (!v && d < 0.3) {
+        this.takeCover(q.s);
+        G.input.rumble(0.25, 0.1, 60);
+      }
+      return;
+    }
+    if (this.nearT < 0) {
+      this.nearT = 0.12;
+      let c: Spot | null = null;
+      this.need4 = this.gun4 = false;
+      if (this.act === 'none' && !this.disarm && !this.walkTo && !this.fin && p.y > WATER - 0.4 && G.mode === 'play') {
+        const foes = this.foesNear(),
+          t = foes ? threat(p.x, p.z) : null,
+          a = G.cam.yaw + G.cam.turn,
+          push = mag > 0.45;
+        const dir: [number, number] = push ? [dx, dz] : [Math.sin(a), Math.cos(a)];
+        // out of one and into the next: hold the way to it
+        if (this.cv) c = push && !this.aiming ? seekCover(p.x, p.y, p.z, 7.5, t, dir, 1.5, 0.82) : null;
+        else if (foes) {
+          c = (t && seekCover(p.x, p.y, p.z, t.gun && G.pursuit.level > 4 ? 5.4 : 1.6, t, dir)) || findCover();
+          this.gun4 = !!c && !!t && t.gun;
+          this.need4 = this.gun4 && G.pursuit.level > 4;
+        }
+      }
+      this.near4 = c;
     }
     const s = this.cv;
     if (s) {

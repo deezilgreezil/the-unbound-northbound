@@ -14,6 +14,8 @@ export interface Spot {
   low: boolean;
   /** how high it comes, from his feet */
   top: number;
+  /** round the end of it first, when it is between them */
+  via?: [number, number];
 }
 const D: [number, number][] = [];
 for (let i = 0; i < 12; i++) D.push([Math.sin((i / 12) * 6.2832), Math.cos((i / 12) * 6.2832)]);
@@ -54,6 +56,120 @@ export function findCover(reach = 0.95): Spot | null {
     }
   }
   return b;
+}
+/** who he would be hiding from: whoever is nearest with a gun, and if nobody has one, whoever is nearest */
+export function threat(x: number, z: number, max = 40): { x: number; z: number; gun: boolean } | null {
+  const L: any[] = G.boss?.active && G.boss.alive ? [...G.enemies, G.boss] : G.enemies;
+  let b: any = null,
+    bd = 1e9;
+  for (const e of L) {
+    if (!e.alive || e.hiddenFoe) continue;
+    let d = Math.hypot(e.pos.x - x, e.pos.z - z);
+    if (d > max) continue;
+    const gun = !!e.gun && !e.club;
+    if (!gun) d += 14;
+    if (d < bd) {
+      bd = d;
+      b = { x: e.pos.x, z: e.pos.z, gun };
+    }
+  }
+  return b;
+}
+/** nothing between here and there that he would have to go round, climb or fall off */
+function way(x: number, y: number, z: number, tx: number, tz: number) {
+  const C = G.world.col,
+    d = Math.hypot(tx - x, tz - z),
+    n = Math.ceil(d / 0.28);
+  let h = y;
+  for (let i = 1; i <= n; i++) {
+    const k = i / n,
+      qx = x + (tx - x) * k,
+      qz = z + (tz - z) * k,
+      f = C.floor(qx, qz, h, 0.45).h;
+    if (Math.abs(f - h) > 0.4 || f < WATER - 0.35 || C.blocked(qx, qz, f, 0.22)) return false;
+    h = f;
+  }
+  return true;
+}
+/**
+ * the best thing to get behind within a short run of here. `from` is who it has to stop; `dir` is the way he is looking or being pushed.
+ * `min` and `cone` are for going from one piece of cover to the next: not this wall again, and only the way he is pushed.
+ */
+export function seekCover(x: number, y: number, z: number, reach: number, from: { x: number; z: number } | null, dir: [number, number], min = 0, cone = -2): Spot | null {
+  const C = G.world.col,
+    L: { x: number; z: number; nx: number; nz: number; k: number }[] = [];
+  const add = (sx: number, sz: number, nx: number, nz: number) => {
+    const dx = sx - x,
+      dz = sz - z,
+      d = Math.hypot(dx, dz);
+    if (d > reach || d < min) return;
+    const c = d > 0.3 ? (dx * dir[0] + dz * dir[1]) / d : 1;
+    if (c < cone) return;
+    if (from) {
+      const fx = from.x - sx,
+        fz = from.z - sz,
+        l = Math.hypot(fx, fz) || 1,
+        s = (fx * nx + fz * nz) / l;
+      // it has to be between them; along the end of a wall is no good to anybody
+      if (s > -0.35) return;
+      if (l < 2.4) return;
+      L.push({ x: sx, z: sz, nx, nz, k: d + (1 - c) * 0.7 + (1 + s) * 1.2 });
+    } else L.push({ x: sx, z: sz, nx, nz, k: d + (1 - c) * 0.7 });
+  };
+  C.near(x, z, reach, (c: any) => {
+    if (!c.shot || c.y1 < y + 0.66 || c.y0 > y + 0.45) return;
+    if (c.kind) {
+      if (c.r < 0.17) return;
+      const ax = from ? c.x - from.x : x - c.x,
+        az = from ? c.z - from.z : z - c.z,
+        l = Math.hypot(ax, az) || 1;
+      add(c.x + (ax / l) * (c.r + 0.33), c.z + (az / l) * (c.r + 0.33), ax / l, az / l);
+      return;
+    }
+    const lx = (x - c.x) * c.c - (z - c.z) * c.s,
+      lz = (x - c.x) * c.s + (z - c.z) * c.c;
+    for (const s of [1, -1]) {
+      if (c.hz > 0.24) {
+        const q = Math.max(0, c.hz - 0.24),
+          px = s * (c.hx + 0.33),
+          pz = clamp(lz, -q, q);
+        add(c.x + px * c.c + pz * c.s, c.z - px * c.s + pz * c.c, s * c.c, -s * c.s);
+      }
+      if (c.hx > 0.24) {
+        const q = Math.max(0, c.hx - 0.24),
+          px = clamp(lx, -q, q),
+          pz = s * (c.hz + 0.33);
+        add(c.x + px * c.c + pz * c.s, c.z - px * c.s + pz * c.c, s * c.s, s * c.c);
+      }
+    }
+  });
+  L.sort((a, b) => a.k - b.k);
+  let n = 0;
+  for (const q of L) {
+    if (++n > 14) break;
+    const f = C.floor(q.x, q.z, y, 0.6).h;
+    if (Math.abs(f - y) > 1.1 || f < WATER - 0.35 || C.blocked(q.x, q.z, f, 0.24)) continue;
+    const s = wall(q.x + q.nx * 0.12, f, q.z + q.nz * 0.12, -q.nx, -q.nz, 0.9);
+    if (!s || s.nx * q.nx + s.nz * q.nz < 0.8 || C.blocked(s.x, s.z, f, 0.24)) continue;
+    if (way(x, y, z, s.x, s.z)) return s;
+    if (C.blocked(x, z, y, 0.24)) continue;
+    // on the wrong side of it: is there a way round either end
+    let b: [number, number] | null = null,
+      bl = reach * 1.35;
+    for (const e of [0.9, 1.5, 2.1])
+      for (const k of [1, -1])
+        for (const o of [0.1, 0.9]) {
+          const vx = s.x - s.nz * k * e + s.nx * o - s.nx * 0.05,
+            vz = s.z + s.nx * k * e + s.nz * o - s.nz * 0.05,
+            l = Math.hypot(vx - x, vz - z) + Math.hypot(vx - s.x, vz - s.z);
+          if (l < bl && way(x, y, z, vx, vz) && way(vx, C.floor(vx, vz, y, 0.6).h, vz, s.x, s.z)) {
+            bl = l;
+            b = [vx, vz];
+          }
+        }
+    if (b) return { ...s, via: b };
+  }
+  return null;
 }
 /** the same wall, a little further along; nothing when it has run out */
 export function along(s: Spot, x: number, z: number): Spot | null {
