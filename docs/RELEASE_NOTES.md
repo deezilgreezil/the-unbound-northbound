@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.6.3 (25 December 2026)
+
+Fist fighting, closer to real.
+
+- The two men stand at arm's length. He closes only for the knee, the elbow and the throw, and gives ground if he is too near
+- Every blow reaches: fists travel further and stop on the jaw or the ribs, and the knee comes right up
+- Each blow has its own answer: a jab snaps the head back, a cross turns him and drives him a step, a hook sends him sideways, a body blow or a knee folds him over, an uppercut throws his chin up
+- The shotgun lies along Isaiah's spine
+- Lamplight fades out across the ground instead of ending in a hard circle
+
+Scripted play: Chapter 1 reached its ending with one death. Four fist fights out of four won against one overseer, two out of four against two. No real phone test and no frame rate measured.
+
 ## 0.6.2 (25 December 2026)
 
 Isaiah can fight with his bare hands.

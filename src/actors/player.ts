@@ -186,7 +186,7 @@ export class Player {
       m.visible = false;
       this.stow[id] = m;
     };
-    st('shotgun', 'spine_003', [-0.15, -0.14, -0.125], [-Math.PI / 2 + 0.05, 0.5, 0]);
+    st('shotgun', 'spine_003', [-0.09, -0.3, -0.115], [-Math.PI / 2 + 0.05, 0.26, 0]);
     st('hammer', 'hips', [-0.2, -0.02, 0.03], [Math.PI + 0.1, 0, 0.12]);
     this.lampMesh = G.world.one('props', 'lantern', 0, 0, 0, 0, 0.42);
     this.lampMesh.removeFromParent();
@@ -800,9 +800,9 @@ export class Player {
       e.hit({
         dmg: dmg * (part === 'head' && !e.isBoss && !m.heavy ? w.head : 1),
         part,
-        x: e.pos.x - (dx / d) * 0.22,
+        x: e.pos.x - (dx / d) * (this.bare ? 0.36 : 0.22),
         y: e.pos.y + (e.act === 'downed' ? 0.3 : hy),
-        z: e.pos.z - (dz / d) * 0.22,
+        z: e.pos.z - (dz / d) * (this.bare ? 0.36 : 0.22),
         dx: m.spin ? dx / d : fx,
         dz: m.spin ? dz / d : fz,
         stagger: w.stagger * m.stag * ck * (m.heavy && G.inv.up('collar') ? 1.35 : 1),
@@ -1283,7 +1283,7 @@ export class Player {
       if (T0 < m.hit) {
         if (q?.alive) this.yaw = dampAngle(this.yaw, yawOf(q.pos.x - this.pos.x, q.pos.z - this.pos.z), T0 < m.hit - 0.1 ? 14 : 3, dt);
         dir = this.yaw;
-        s = q?.alive ? clamp((d - (m.near ?? 1.02) - (this.bare ? 0.2 * G.cam.fp : 0)) * 9, 0, m.step) : m.id === 'rush' ? 6 : 1.7;
+        s = q?.alive ? clamp((d - (m.near ?? 1.02) - (this.bare ? 0.2 * G.cam.fp : 0)) * 9, this.bare ? -2.6 : 0, m.step) : m.id === 'rush' ? 6 : 1.7;
         // time waits while he is still on the way in
         if (m.id === 'rush' && q?.alive && d > 1.35 && T0 > m.hit - 0.09 && this.charge < 0.4) {
           this.charge += dt;

@@ -64,6 +64,8 @@ export interface EnemyOpt {
   armored?: boolean;
   sleep?: boolean;
 }
+/** what each bare-handed blow does to the man it lands on */
+const FELT = { jab: 'fr_jab', cross: 'fr_cross', back: 'fr_cross', drive_in: 'fr_cross', hook: 'fr_hook', elbow: 'fr_hook', over: 'fr_hook', body: 'fr_gut', knee: 'fr_gut', upper: 'fr_up' };
 /** Shared mind: perception feeds an awareness meter, the meter walks a seven-state ladder, and each kind decides what to do on each rung. */
 export abstract class Enemy {
   ch: Character;
@@ -536,7 +538,7 @@ export abstract class Enemy {
       this.die(h);
       return;
     }
-    const k = h.react === 'drive' ? 1.2 : h.heavy ? 3.4 : 1.7;
+    const k = h.react === 'drive' ? 1.2 : h.weapon === 'fists' ? (h.move === 'jab' ? 1.2 : h.move === 'knee' ? 1 : 2.2) : h.heavy ? 3.4 : 1.7;
     this.vel.x += h.dx * k;
     this.vel.z += h.dz * k;
     this.react(h);
@@ -596,7 +598,7 @@ export abstract class Enemy {
       return;
     }
     if (h.kind === 'melee' && this.canKneel && !this.braced(h)) {
-      const c = h.react === 'gut' || h.react === 'up' || h.react === 'down' ? 'r_gut' : h.react === 'right' ? 'r_right' : 'r_left';
+      const c = h.weapon === 'fists' ? ((FELT as any)[h.move!] ?? 'fr_cross') : h.react === 'gut' || h.react === 'up' || h.react === 'down' ? 'r_gut' : h.react === 'right' ? 'r_right' : 'r_left';
       this.begin('stagger', c, { rate: 1, fade: 34 });
       this.hurtSound();
       return;
