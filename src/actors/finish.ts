@@ -7,6 +7,7 @@ import { WEAPONS } from '../game/items';
 import { settings } from '../core/settings';
 import { dist2, wrap, yawOf } from '../core/math';
 import type { Enemy } from './enemy';
+import { steel } from './trap';
 /** Finishers: two figures move as one. The place decides which: a hearth, an anvil, a wall, or only his own hands and a chain.
  *  Men who hold the whip are broken with their own ironwork. The Hollow were taken first, so what they get is release. */
 export interface Fin {
@@ -189,6 +190,46 @@ const stab = (e: Enemy, n = 12) => {
   sound.play('flesh', { x: p.x, y: p.y, z: p.z, v: 1 });
   if (gore()) G.stage.fx.blood(p.x, p.y - 0.15, p.z, -Math.sin(G.player.yaw) * 0.5, -Math.cos(G.player.yaw) * 0.5, n, e.dark);
 };
+/** the open trap in his two hands, and then where it goes */
+let held: ReturnType<typeof steel> | null = null;
+function jaws(e: Enemy, k: number) {
+  const c = k === 1 ? G.player.ch : e.ch;
+  if (k === 1) {
+    held?.g.removeFromParent();
+    held = steel();
+    // between his hands, wherever they are
+    const m = held.g,
+      L = new T.Vector3(),
+      R = new T.Vector3(),
+      f = new T.Vector3();
+    m.children[1].onBeforeRender = () => {
+      if ((m as any).on) return;
+      const p = G.player.ch;
+      p.bonePos('hand_L', L);
+      p.bonePos('hand_R', R);
+      m.position.copy(L).add(R).multiplyScalar(0.5);
+      f.set(Math.sin(G.player.yaw), 0, Math.cos(G.player.yaw));
+      m.position.addScaledVector(f, 0.12);
+      m.rotation.set(1.2, G.player.yaw, 0, 'YXZ');
+      m.scale.setScalar(0.86);
+    };
+    G.scene.add(m);
+    return;
+  }
+  if (!held) return;
+  const g = held.g,
+    h = c.head;
+  (g as any).on = true;
+  held.set(0.86);
+  const s = new T.Vector3();
+  h.updateWorldMatrix(true, false);
+  h.getWorldScale(s);
+  h.add(g);
+  g.scale.setScalar(0.72 / s.x);
+  g.position.set(0, -0.05 / s.x, 0.02 / s.x);
+  g.rotation.set(0, 0, 0);
+  held = null;
+}
 Object.assign(FINS, {
   // ---- the place
   well: {
@@ -279,6 +320,22 @@ Object.assign(FINS, {
       [1.72, () => sound.play('collapse', { v: 0.6 })],
     ],
   },
+  // ---- his own steel. He set it for other people's legs
+  jaws: {
+    id: 'jaws', a: 'f_jaws_a', v: 'f_jaws_v', dur: 3.5, d: 1.06, kill: 2.78, cam: [1.12, 2.1, 0.0],
+    marks: [
+      [0.28, () => sound.play('whoosh', { v: 1, r: 0.8 })],
+      [0.42, (e: Enemy) => (crack(e), spray(e, 26), thud(0.75, 0.15), e.say('warden_hurt', 1))],
+      [1.0, (e: Enemy) => (sound.play('chain', { v: 0.8 }), jaws(e, 1))],
+      [1.35, () => effort(0.9)],
+      [1.7, () => hang(0.4, 0.35)],
+      [1.98, (e: Enemy) => (jaws(e, 2), sound.play('irondoor', { v: 1, r: 1.5 }), sound.play('clang', { v: 1, r: 1.1 }), crack(e), spray(e, 60), iron(e, 40), thud(1, 0.28), e.say('hollow_scream', 1))],
+      [2.3, (e: Enemy) => (spray(e, 16), e.say('warden_hurt', 0.8))],
+      [2.56, () => effort(1)],
+      [2.74, (e: Enemy) => (sound.play('bone', { v: gore() ? 1 : 0.4, r: 0.7 }), crack(e), spray(e, 40), thud(0.9, 0.24))],
+      [3.3, () => (sound.play('collapse', { v: 0.7 }), sound.play('iron', { v: 0.6 }))],
+    ],
+  },
   // ---- the angle: unseen, with an edge
   hush: {
     id: 'hush', a: 'f_hush_a', v: 'f_hush_v', dur: 2.6, d: 0.4, back: true, kill: 0.78, cam: [2.3, 1.5, 0], tool: 'knife', quiet: true,
@@ -326,7 +383,7 @@ export function choose(e: Enemy): { f: Fin; a: Anchor } {
   const p = G.player,
     yaw = yawOf(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
   const here: Anchor = { x: p.pos.x, z: p.pos.z, yaw };
-  if ((e as any).isBoss) return { f: FINS.crewe, a: here };
+  if ((e as any).isBoss) return { f: FINS[(e as any).fin] || FINS.crewe, a: here };
   const crowd = G.enemies.some((o) => o !== e && o.alive && !o.hiddenFoe && o.alert === 'engaged' && dist2(o.pos.x, o.pos.z, p.pos.x, p.pos.z) < 6);
   const askId = (G as any).askFin;
   if (e.dark) return crowd ? { f: FINS.swift, a: here } : askId && FINS[askId] ? { f: FINS[askId], a: here } : fresh([FINS.mercy, FINS.rest].map((f) => ({ f, a: here })));

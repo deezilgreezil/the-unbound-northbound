@@ -166,7 +166,7 @@ export class Npc {
       if (s >= 0.4) this.act = '';
       const k = clamp(s / 0.6),
         jg = clamp((s - 1.9) / 1.1);
-      an.phase += (s / (this.crouch ? 1.44 : 1.4 + 2.5 * jg)) * dt;
+      an.phase += (s / (this.crouch ? 1.44 : 1.45 + 3.05 * jg)) * dt;
       if (k < 0.05) an.set('both', this.crouch ? 'crouch' : this.idle, { fade: 7 });
       else
         an.gait(

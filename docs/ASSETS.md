@@ -87,3 +87,5 @@ Lantern_01, Rockingchair_01, WoodenChair_01, WoodenTable_02, bark_debris_01, bra
 ## The drawn look (forge scene, look test)
 
 The figures were redrawn: new hair, eyes, brows, noses, mouths, beards, shadow shapes and cloth folds, drawn by `tools/ink.py` and the `c_*_ink.py` scripts onto the same base bodies. The room's surfaces are the CC0 photographs listed above, painted over in flat strokes with inked gaps by `tools/tiles_ink.py`. The ink lines, cel shading, fire and sky are the game's own shaders. No artwork, character or design was taken from any show.
+
+Isaiah's body, clothes and bag (from 0.6.1) come from the project owner's own earlier preview build of this game, itself made from the CC0 MakeHuman base. `tools/port_isaiah.py` fits them to this game's skeleton, keeps the head drawn here, and paints the apron.

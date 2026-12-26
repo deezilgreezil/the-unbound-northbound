@@ -1,5 +1,22 @@
 # Release notes
 
+## 0.6.1 (25 December 2026)
+
+Isaiah is redrawn, he moves better, and the action button sits with the other buttons.
+
+**Isaiah**
+- A new body taken from the earlier anime preview of this game: natural shoulders, arms and legs, rolled sleeves, a flared leather apron and a tool bag. He keeps the face, hair, brush line and flat shading of this version
+- He banks into a turn, leans into a start, sits back into a stop, looks where the view looks, and breathes harder when he is tired
+- Blends between moves ease in as well as out, for everyone in the game. Steps are timed to the ground he covers, and he sets off on the foot behind him
+- His feet come in under him when he stands easy, and step round when he turns on the spot with a weapon up
+- The shotgun lies along his back and follows it when he bends. In first person a gun is held low and ready where he can see it
+
+**Touch controls**
+- One gold button for whatever is in front of him, always in the same place beside Strike, Guard and Dodge. The verb is on the button and the rest of the sentence is beside it. Nothing in the middle of the screen can be tapped
+- A small diamond marks the thing itself
+
+Scripted play: Chapter 1 reached its ending with one death and Chapter 2 with none. Every action label in both chapters was measured at three phone sizes and none covers another button. No real phone test and no frame rate measured.
+
 ## 0.6.0 (25 December 2026)
 
 A cleaner interface and a brighter night, both chosen by comparing this build with an earlier anime preview of the same game.

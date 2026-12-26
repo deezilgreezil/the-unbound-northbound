@@ -1395,12 +1395,12 @@ summary {
 }
 .b-crouch {
   --x: 184px;
-  --y: 14px;
+  --y: 8px;
   --w: 52px;
 }
 .b-reload {
-  --x: 184px;
-  --y: 76px;
+  --x: 178px;
+  --y: 150px;
   --w: 50px;
 }
 .b-heal {
@@ -1410,11 +1410,84 @@ summary {
   color: #ffc3a0;
   border-color: #ff7a4a;
 }
+/* whatever is in front of him: one place for it, always, with the other buttons */
 .b-use {
-  --y: 22px;
-  --w: 68px;
-  right: calc(50% - var(--w) * var(--tc) / 2);
-  border-color: var(--ember);
+  --x: 182px;
+  --y: 70px;
+  --w: 70px;
+  --h: 0;
+  color: #241203;
+  background: #ffb259f2;
+  border-color: #ffe0ad;
+  box-shadow: 0 0 14px #ff9a3a77;
+}
+.b-use b {
+  display: block !important;
+  font-size: calc(13px * var(--tc));
+}
+.b-use.on {
+  background: #ffd392;
+}
+.b-use::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: conic-gradient(#ffe9c4 calc(var(--h) * 360deg), #0000 0);
+  mask: radial-gradient(closest-side, #0000 calc(100% - 6px), #000 calc(100% - 5px));
+  -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 6px), #000 calc(100% - 5px));
+  pointer-events: none;
+}
+.b-use.hide {
+  box-shadow: none;
+}
+/* what it will do, read off beside it; nothing here can be pressed */
+.ulab {
+  position: absolute;
+  right: calc(258px * var(--tc) + var(--sr));
+  bottom: calc(66px * var(--tc) + var(--sb));
+  margin: 0;
+  max-width: 34vw;
+  padding: 3px 11px 5px;
+  font: 400 calc(15px * min(var(--tc), 1.15)) / 1.15 var(--sc);
+  color: #ffe9c4;
+  background: #0f0c09cc;
+  border-right: 3px solid #ffb259;
+  text-align: right;
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+.ulab.on {
+  opacity: 1;
+}
+.lefty .ulab {
+  right: auto;
+  left: calc(258px * var(--tc) + var(--sl));
+  border-right: 0;
+  border-left: 3px solid #ffb259;
+  text-align: left;
+}
+/* and a small mark on the thing itself */
+.spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  opacity: 0;
+  pointer-events: none;
+}
+.spot.on {
+  opacity: 1;
+}
+.spot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffd98a;
+  outline: 1.5px solid #1a0d04;
+  rotate: 45deg;
 }
 .b-lure {
   display: none;
@@ -1450,7 +1523,7 @@ summary {
 .b-next {
   --x: 220px;
 }
-.lefty .tb:not(.b-use) {
+.lefty .tb {
   right: auto;
   left: calc(var(--x) * var(--tc) + var(--sl));
 }
@@ -1527,8 +1600,48 @@ summary {
   top: calc(118px + var(--st));
   font-size: 0.95em;
 }
+[data-dev='touch'] .finp {
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  font-size: 0;
+  background: #ffb259;
+  border: 1.5px solid #1a0d04;
+  rotate: 45deg;
+}
+/* the ring closes round the button that answers it */
+[data-dev='touch'] .beat {
+  left: auto;
+  top: auto;
+  right: calc(217px * var(--tc) + var(--sr));
+  bottom: calc(105px * var(--tc) + var(--sb));
+}
+.lefty[data-dev='touch'] .beat,
+.lefty [data-dev='touch'] .beat {
+  right: auto;
+  left: calc(217px * var(--tc) + var(--sl));
+}
+[data-dev='touch'] .beat em {
+  opacity: 0;
+}
+[data-dev='touch'] .beat.good i {
+  border-color: #fff3cf;
+  box-shadow: 0 0 18px #ffb04a;
+}
+[data-dev='touch'] .beat span {
+  top: -10px;
+  right: 62px;
+  width: max-content;
+  margin: 0;
+}
+[data-dev='touch'].lefty .beat span,
+.lefty [data-dev='touch'] .beat span {
+  right: auto;
+  left: 62px;
+}
+/* on glass the middle of the picture is for looking at: the button and its words are with the others */
 [data-dev='touch'] .prompt {
-  top: 55%;
+  display: none !important;
 }
 [data-dev='touch'] .sub {
   width: min(480px, 40vw);
@@ -1743,6 +1856,8 @@ summary {
   }
 }
 /* a finisher has the screen to itself */
+.finning .ulab,
+.finning .spot,
 .finning .tip,
 .finning .obj,
 .finning .finp,

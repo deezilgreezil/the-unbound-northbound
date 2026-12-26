@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { G, later } from '../game/ctx';
 import { Character } from './character';
-import { UP, spineTwist } from './pose';
+import { UP, spineTwist, twist } from './pose';
 import { INK } from '../render/ink';
 import { WEAPONS, type Weapon } from '../game/items';
 import { sound } from '../audio/audio';
@@ -137,6 +137,9 @@ export class Player {
   grabber: Enemy | null = null;
   private stepP = 0;
   private legYaw = 0;
+  private yawV = 0;
+  /** what the body does on top of the clips: banking, pushing off, looking about, breathing */
+  private sway = { yaw: 0, sp: 0, rate: 0, acc: 0, roll: 0, push: 0, look: 0, tilt: 0, br: 0, easy: 0, still: true };
   private pitch = 0;
   spread = 0;
   private healId = '';
@@ -178,7 +181,7 @@ export class Player {
       m.visible = false;
       this.stow[id] = m;
     };
-    st('shotgun', 'spine_002', [-0.2, -0.1, -0.165], [-Math.PI / 2, 0.8, 0]);
+    st('shotgun', 'spine_003', [-0.15, -0.14, -0.125], [-Math.PI / 2 + 0.05, 0.5, 0]);
     st('hammer', 'hips', [-0.2, -0.02, 0.03], [Math.PI + 0.1, 0, 0.12]);
     this.lampMesh = G.world.one('props', 'lantern', 0, 0, 0, 0, 0.42);
     this.lampMesh.removeFromParent();
@@ -424,14 +427,25 @@ export class Player {
     }
     const real = Math.hypot(this.pos.x - ox, this.pos.z - oz) / Math.max(dt, 1e-4);
     this.speed = damp(this.speed, Math.min(real, 7), 14, dt); // facing
+    let turning = false;
     if (canMove) {
       if (this.aiming || (G.cam.first && !this.walkTo)) this.yaw = dampAngle(this.yaw, cy, 20, dt);
       else if (this.guard) {
         const f = this.foe;
         this.yaw = dampAngle(this.yaw, f ? yawOf(f.pos.x - this.pos.x, f.pos.z - this.pos.z) : cy, 14, dt);
       }
-      else if (tgt > 0.1) this.yaw = dampAngle(this.yaw, yawOf(this.vel.x, this.vel.z), this.crouching ? 9 : 12, dt);
+      else if (tgt > 0.1) {
+        // he turns the way a heavy man does: into it, round, and out of it
+        const om = this.crouching ? 13 : 17,
+          d = -wrap(yawOf(this.vel.x, this.vel.z) - this.yaw),
+          q = (this.yawV + om * d) * dt,
+          e = Math.exp(-om * dt);
+        this.yaw = wrap(this.yaw - d + (d + q) * e);
+        this.yawV = (this.yawV - om * q) * e;
+        turning = true;
+      }
     }
+    if (!turning) this.yawV *= Math.exp(-14 * dt);
     this.actions(dt);
     this.fight(dt);
     this.steps(dt, real, W);
@@ -1606,11 +1620,26 @@ export class Player {
         stride = 1.44;
       } else {
         const wk = clamp(s / 0.7),
-          jg = clamp((s - 1.9) / 1.1),
+          j0 = clamp((s - 1.7) / 2.3),
+          jg = j0 * j0 * (3 - 2 * j0),
           sp = clamp((s - 4.1) / 0.9);
         const wn = limp ? 'n_limp' : 'walk';
         mix.push(['idle', 1 - wk], [wn, wk * (1 - jg)], ['jog', jg * (1 - sp)], ['sprint', sp]);
-        stride = 1.4 + (3.9 - 1.4) * jg + 0.7 * sp;
+        stride = 1.45 + 3.05 * jg + 0.6 * sp;
+      }
+      // turning on the spot with a weapon up: the feet step round instead of sliding
+      const pivot = s < 0.3 && (this.aiming || this.guard || eyes) ? clamp((Math.abs(this.sway.rate) - 0.7) / 2.2) * 0.55 : 0;
+      if (pivot > 0.02) {
+        mix[0][1] = 1 - pivot;
+        mix[1][1] = pivot;
+        an.phase += Math.abs(this.sway.rate) * 0.22 * dt;
+      }
+      // he sets off on the foot that is already behind him
+      if (s < 0.25 && pivot < 0.02) this.sway.still = true;
+      else if (this.sway.still) {
+        this.sway.still = false;
+        an.phase = Math.floor(an.phase) + 1.08;
+        this.stepP = Math.floor(an.phase * 2);
       }
       an.phase += (s / stride) * dt * (back ? -1 : 1);
       if (an.phase < 0) an.phase += 1000;
@@ -1625,6 +1654,9 @@ export class Player {
         } else if (eyes && w.kind === 'melee' && s < 4.2) {
           // carried where his eyes can see it
           an.set('hi', 'guard', { fade: 8 });
+        } else if (eyes && this.gun && !this.aiming && s < 4.2) {
+          // the gun is held low and ready, where he can see it
+          an.set('hi', w.id === 'shotgun' ? 'long_aim' : 'pistol', { fade: 8 });
         } else if (idle && this.fightK > 0.4 && w.kind === 'melee') {
           an.set('both', 'guard', { fade: 9 });
         } else if (this.aiming) {
@@ -1657,13 +1689,15 @@ export class Player {
     );
     this.ch.morph('mouth', this.act === 'hurt' || this.act === 'grab' || !this.alive ? 0.6 : this.act === 'swing' && this.mv?.heavy ? 0.7 : this.stam < 25 ? 0.25 : 0);
     this.ch.update(dt);
+    this.live(dt, s);
     const c = this.corr[w.id];
     const ak = (this.aimW = damp(this.aimW, this.aiming ? 1 : 0, 14, dt));
     if (ak > 0.01 && c && this.ch.body.visible !== undefined)
       spineTwist(an, c[0] * ak - this.legYaw, (this.pitch + c[1]) * ak, this.yaw);
     else {
       // in first person the hammer rides up into the bottom of the picture
-      const up = (this.carry = damp(this.carry, G.cam.first && this.act === 'none' && !this.disarm && w.kind === 'melee' && s < 4.2 ? 0.34 + clamp(G.cam.pitch, -0.6, 0.6) * 0.7 : 0, 9, dt));
+      const see = G.cam.first && this.act === 'none' && !this.disarm && !this.over && s < 4.2;
+      const up = (this.carry = damp(this.carry, !see ? 0 : this.gun ? clamp(G.cam.pitch, -0.8, 0.8) * 0.9 - 0.13 : 0.34 + clamp(G.cam.pitch, -0.6, 0.6) * 0.7, 9, dt));
       if (Math.abs(this.legYaw) > 0.01 || Math.abs(up) > 0.01) spineTwist(an, -this.legYaw, up, this.yaw);
     }
     const eq =
@@ -1692,6 +1726,61 @@ export class Player {
       this.lampSrc.z = v1.z + Math.cos(this.yaw) * 0.75;
     }
     void UP;
+  }
+  /** the weight of him: he banks into a turn, leans into a start, sits back into a stop, looks where the view looks, and breathes */
+  private live(dt: number, s: number) {
+    const S = this.sway,
+      an = this.ch.an,
+      free = this.act === 'none' && !this.fin && this.alive;
+    const t = Math.max(dt, 1e-3);
+    if (dt > 1e-3) {
+      S.rate = damp(S.rate, clamp(wrap(this.yaw - S.yaw) / t, -9, 9), 14, dt);
+      S.acc = damp(S.acc, clamp((s - S.sp) / t, -16, 16), 11, dt);
+    }
+    S.yaw = this.yaw;
+    S.sp = s;
+    const k = (free ? 1 : 0) * (1 - this.aimW) * (1 - G.cam.fp) * (this.crouching ? 0.5 : 1);
+    S.roll = damp(S.roll, clamp(S.rate * clamp((s - 1) / 3) * 0.05, -0.2, 0.2) * k, 9, dt);
+    S.push = damp(S.push, clamp(S.acc * 0.013, -0.13, 0.15) * k, 9, dt);
+    const d = wrap(G.cam.yaw - this.yaw),
+      see = free && !this.walkTo && G.mode === 'play' && !this.guard && Math.abs(d) < 2.1;
+    S.look = damp(S.look, see ? clamp(d, -0.85, 0.85) * (1 - this.aimW) * (1 - G.cam.fp) : 0, 5, dt);
+    S.tilt = damp(S.tilt, see ? clamp(G.cam.pitch + 0.05, -0.35, 0.35) * 0.6 * (1 - this.aimW) * (1 - G.cam.fp) : 0, 5, dt);
+    const tired = 1 - this.stam / 100;
+    S.br += dt * (1.7 + tired * 3.6);
+    if (!this.alive || this.freeze) return;
+    an.root.updateWorldMatrix(true, true);
+    const y = this.yaw + this.legYaw,
+      f = v1.set(Math.sin(y), 0, Math.cos(y)).clone(),
+      r = v1.set(Math.cos(y), 0, -Math.sin(y)).clone();
+    if (Math.abs(S.roll) > 0.002) {
+      twist(an, 'hips', f, -S.roll * 0.55);
+      twist(an, 'spine_001', f, -S.roll * 0.45);
+      twist(an, 'neck', f, S.roll * 0.7);
+    }
+    // standing easy, his feet come in under him; a fight sets them wide again
+    S.easy = damp(S.easy, free && !this.guard && !this.crouching ? (1 - clamp(s / 0.7)) * (1 - this.fightK) * (1 - this.aimW) : 0, 6, dt);
+    if (S.easy > 0.01) {
+      twist(an, 'thigh_L', f, -0.08 * S.easy);
+      twist(an, 'thigh_R', f, 0.08 * S.easy);
+    }
+    if (Math.abs(S.push) > 0.002) {
+      twist(an, 'spine_001', r, S.push * 0.6);
+      twist(an, 'spine_002', r, S.push * 0.4);
+    }
+    // a long gun held across him still rides with his stride
+    if (free && this.weapon.id === 'shotgun' && s > 0.4 && s < 4.2 && this.aimW < 0.5) {
+      const p = an.phase * Math.PI * 2,
+        m = clamp(s / 3.4);
+      twist(an, 'spine_002', UP, Math.sin(p) * 0.085 * m);
+      twist(an, 'spine_002', r, Math.cos(p * 2) * 0.03 * m);
+    }
+    if (free) twist(an, 'spine_003', r, -Math.sin(S.br) * (0.012 + 0.03 * tired) * (1 - this.aimW));
+    if (Math.abs(S.look) + Math.abs(S.tilt) > 0.004) {
+      twist(an, 'neck', UP, S.look * 0.4);
+      twist(an, 'head', UP, S.look * 0.5);
+      twist(an, 'head', r, -S.tilt);
+    }
   }
   private aimW = 0;
   private carry = 0;

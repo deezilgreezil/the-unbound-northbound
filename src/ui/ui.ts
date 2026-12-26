@@ -110,6 +110,7 @@ export class Ui {
       mk('ret', 'ret', [h('i'), h('i'), h('i'), h('i'), h('em')]),
       mk('hit', 'hitm'),
       mk('prompt', 'prompt', [h('kbd'), h('span'), h('u', '', [h('i')])]),
+      mk('spot', 'spot', []),
       mk('meter', 'meter', [h('span'), h('div', '', [h('i')])]),
       mk('beat', 'beat', [h('i'), h('em'), h('span')]),
       mk('got', 'got'),
@@ -406,9 +407,15 @@ export class Ui {
       pr = E.prompt;
     pr.classList.toggle('on', !!c && !p.busy && G.ch.beat === null);
     if (c) {
-      T(pr.children[0], G.input.device === 'touch' ? 'Use' : G.input.label('interact'));
+      T(pr.children[0], G.input.label('interact'));
       T(pr.children[1], G.use.label());
     }
+    const thumb = G.input.device === 'touch';
+    if (thumb) {
+      const on = !!c && !p.busy && !G.ch.beat;
+      G.touch.use(p.act === 'grab' ? 'Break free' : G.ch.beat ? 'Strike' : on ? G.use.label() : '', c?.hold && on ? Math.min(1, G.use.holdT / c.hold) : 0);
+      this.spot(on ? c : null);
+    } else E.spot.classList.remove('on');
     if (G.ch.beat) {
       const b = G.ch.beat;
       S(E.beat, '--r', String(clamp(2.6 - 1.6 * b.t, 0.72, 2.6)));
@@ -424,6 +431,16 @@ export class Ui {
       next: G.inv.s.quick.filter(Boolean).length > 1,
     });
     this.cues();
+  }
+  /** a small mark on the thing the button is about */
+  private spot(c: { x: number; y: number; z: number } | null) {
+    const e = this.el.spot;
+    if (c) {
+      const v = new T3.Vector3(c.x, c.y + 0.12, c.z).project(G.stage.cam);
+      c = v.z < 1 && Math.abs(v.x) < 0.96 && Math.abs(v.y) < 0.92 ? c : null;
+      if (c) e.style.transform = `translate(${(((v.x + 1) / 2) * innerWidth - 4.5).toFixed(1)}px,${(((1 - v.y) / 2) * innerHeight - 4.5).toFixed(1)}px)`;
+    }
+    e.classList.toggle('on', !!c);
   }
   /** where to go: over the place itself when it is in view, at the edge of the screen when it is not */
   private arrow() {
@@ -813,7 +830,7 @@ export class Ui {
         h('h3', '', 'How to play'),
         h('p', '', 'Left thumb walks. Push past the ring to run.'),
         h('p', '', 'Drag anywhere on the right to look around.'),
-        h('p', 'dimt', 'Use, Load and Treat come up when there is something to use, load or treat. Names fade once you know the buttons.'),
+        h('p', 'dimt', 'The gold button is for whatever is in front of you. Load and Treat come up when they are needed. Names fade once you know the buttons.'),
         then ? btn('Begin', then, 'big') : btn('Back', () => this.pop(), 'big'),
       ]),
     ]);

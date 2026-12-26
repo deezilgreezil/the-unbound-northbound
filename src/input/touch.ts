@@ -52,6 +52,8 @@ interface B {
   id: number | null;
   look?: boolean;
 }
+/** a label that opens with one of these names what the button does; anything else is something to look at */
+const VERB = /^(Take|Read|Work|Forge|Use|Drive|Try|Close|Open|Knock|Ring|Drink|Unlock|Fit|Turn|Push|Pull|Cut|Throw|Break|Light|Give|Shape|Speak|Talk|Go|Look|Strike|Pick|Free|Climb|Wash|Call|Rest|Wait|Kneel|Help|Lift|Hang|Leave|Follow|Set|Hide|Listen|Examine|Untie|Carry|Search|Eat|Feed|Spring|Lay|Sit|Tell|Ask|Bury)$/;
 export class TouchLayer {
   root: HTMLElement;
   stick: HTMLElement;
@@ -68,6 +70,7 @@ export class TouchLayer {
   private walk: HTMLElement;
   private look: HTMLElement;
   private gone = { walk: 0, look: 0 };
+  private lab: HTMLElement;
   constructor(
     public inp: Input,
     parent: HTMLElement,
@@ -114,7 +117,9 @@ export class TouchLayer {
     this.look = document.createElement('p');
     this.look.className = 'teach look';
     this.look.textContent = 'Drag here to look';
-    r.append(this.walk, this.look);
+    this.lab = document.createElement('p');
+    this.lab.className = 'ulab';
+    r.append(this.walk, this.look, this.lab);
     const o = { passive: false } as any;
     r.addEventListener('touchstart', (e) => this.start(e), o);
     r.addEventListener('touchmove', (e) => this.move(e), o);
@@ -258,7 +263,7 @@ export class TouchLayer {
     st.className = 'stick';
     g.append(st);
     for (const b of this.btns) {
-      if (['lure', 'heal', 'reload', 'interact'].includes(b.a)) continue;
+      if (['lure', 'heal', 'reload'].includes(b.a)) continue;
       const e = b.el.cloneNode(true) as HTMLElement;
       e.classList.remove('hide', 'on', 'held');
       e.removeAttribute('role');
@@ -292,6 +297,17 @@ export class TouchLayer {
         b.el.classList.remove('on');
         this.inp.release('touch', b.a);
       }
+  }
+  /** the one button for whatever is in reach: a verb on it, the rest of the sentence beside it, and how far a hold has got */
+  use(t: string, held = 0) {
+    const b = this.btns.find((q) => q.a === 'interact')! as B & { h?: number };
+    if (t && this.lab.textContent !== t) {
+      this.lab.textContent = t;
+      const w = t.split(' ')[0];
+      this.name('interact', VERB.test(w) ? w : 'Look');
+    }
+    this.lab.classList.toggle('on', !!t && t.includes(' '));
+    if (b.h !== held) b.el.style.setProperty('--h', String((b.h = held)));
   }
   /** what a button would do now, and whether a blow it answers is on its way */
   mark(a: Act, icon: string, word: string, cue = '') {

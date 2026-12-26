@@ -1,7 +1,9 @@
 import * as T from 'three';
-import { clamp, damp } from '../core/math';
+import { clamp } from '../core/math';
 /** Layered skeletal playback. Every clip is split into legs and torso halves, each half cross-fades on its own, and clip time is driven by hand so feet stay locked to ground speed. */
 const LOWER = /^(root|hips|thigh|shin|foot|toe)/;
+/** where each gait's own cycle sits against the shared one, so the same foot is down in both while they cross */
+const AT: Record<string, number> = { walk: 0.06, n_limp: 0.06 };
 const cache = new Map<string, { lo: T.AnimationClip; hi: T.AnimationClip; all: T.AnimationClip }>();
 export type ClipSet = Record<string, T.AnimationClip>;
 function split(c: T.AnimationClip) {
@@ -21,6 +23,8 @@ function split(c: T.AnimationClip) {
 interface Lay {
   act: Map<string, T.AnimationAction>;
   w: Map<string, number>;
+  /** how fast each weight is moving: a blend eases in as well as out */
+  v: Map<string, number>;
   cur: string;
   t: number;
   rate: number;
@@ -51,7 +55,7 @@ export class Animator {
     });
     this.hips = this.bones.hips;
     this.rest = this.hips.position.clone();
-    const L = (): Lay => ({ act: new Map(), w: new Map(), cur: '', t: 0, rate: 1, loop: true, fade: 8, dur: 1 });
+    const L = (): Lay => ({ act: new Map(), w: new Map(), v: new Map(), cur: '', t: 0, rate: 1, loop: true, fade: 8, dur: 1 });
     this.lo = L();
     this.hi = L();
   }
@@ -130,18 +134,27 @@ export class Animator {
       let sum = 0;
       for (const [n, w] of l.w) {
         const tgt = g ? (g.find((m) => m[0] === n)?.[1] ?? 0) : n === l.cur ? 1 : 0;
-        let v = damp(w, tgt, g ? 11 : l.fade, dt);
-        if (v < 0.004 && tgt === 0) v = 0;
+        // a critically damped spring: no jerk at the start of a move, no overshoot at the end of it
+        const om = 1.7 * (g ? 11 : l.fade),
+          d = w - tgt,
+          q = ((l.v.get(n) || 0) + om * d) * dt,
+          e = Math.exp(-om * dt);
+        l.v.set(n, ((l.v.get(n) || 0) - om * q) * e);
+        let v = clamp(tgt + (d + q) * e);
+        if (v < 0.004 && tgt === 0 && d >= 0) {
+          v = 0;
+          l.v.set(n, 0);
+        }
         l.w.set(n, v);
         sum += v;
       }
       for (const [n, w] of l.w) {
         const a = l.act.get(n)!;
-        const k = sum > 0 ? w / sum : 0;
+        const k = sum > 1e-7 ? w / sum : n === l.cur ? 1 : 0;
         a.enabled = k > 0;
         a.setEffectiveWeight(k);
         if (k > 0) {
-          if (g && g.some((m) => m[0] === n)) a.time = (this.phase % 1) * this.dur(n) * 0.9999;
+          if (g && g.some((m) => m[0] === n)) a.time = ((this.phase + (AT[n] || 0)) % 1) * this.dur(n) * 0.9999;
           else if (n === l.cur) a.time = Math.min(l.t, this.dur(n) - 1e-4);
         }
       }

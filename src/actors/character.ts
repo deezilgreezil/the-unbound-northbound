@@ -41,7 +41,7 @@ async function fetchCast(names: readonly string[]) {
         const m = o.material as T.MeshStandardMaterial;
         const nm = m.name;
         if (!mats[nm]) mats[nm] = nm === 'hair' ? hairMat() : nm === 'eye' ? eyeMat(m) : tune(m, nm);
-        inkify(mats[nm], nm === 'hair' ? 'hair' : nm === 'eye' ? 'eye' : nm === 'skin' ? 'skin' : 'body');
+        inkify(mats[nm], nm === 'hair' ? 'hair' : nm === 'eye' ? 'eye' : nm.startsWith('skin') ? 'skin' : 'body');
         if (INK && nm !== 'eye') smoothNormals(o.geometry);
         o.material = mats[nm];
         o.castShadow = nm !== 'hair' && nm !== 'eye';
@@ -56,7 +56,7 @@ async function fetchCast(names: readonly string[]) {
 /** rim of moonlight and a wet sheen so figures separate from the dark */
 function tune(m: T.MeshStandardMaterial, kind: string) {
   m.envMapIntensity = 0;
-  const skin = kind === 'skin';
+  const skin = kind.startsWith('skin');
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace(
       '#include <opaque_fragment>',
