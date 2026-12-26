@@ -24,7 +24,26 @@ ap=sub(char,apr);
 # the sheet's own faces must look outward
 fn=np.cross(ap['P'][ap['T'][:,1]]-ap['P'][ap['T'][:,0]],ap['P'][ap['T'][:,2]]-ap['P'][ap['T'][:,0]]); print('apron faces agree with normals',((fn*ap['N'][ap['T'][:,0]]).sum(1)>0).mean(),'forward',(ap['N'][:,2]>0).mean())
 ap['uv']=np.c_[(ap['P'][:,0]+.25)/.5,(1.40-ap['P'][:,1])/.82]; prims.append(dict(thick(ap),mat='apron'))
-prims.append(dict(sub(char,~headish&~skin&~apr),mat='outfit')); prims.append(dict(sub(char,skin),mat='skin_b'))
+of=dict(sub(char,~headish&~skin&~apr),mat='outfit')
+def brace_down(p,lo=1.075,hi=1.48):
+    """his two back straps stop short of the belt: draw their lower ends down to it, along the shirt"""
+    key={}; w=np.array([key.setdefault(tuple(np.round(x,4)),len(key)) for x in p['P']]); par=np.arange(len(key))
+    def f(a):
+        while par[a]!=a: a=par[a]
+        return a
+    for T in w[p['T']]:
+        a,b,c=map(f,T); m=min(a,b,c); par[a]=par[b]=par[c]=m
+    g=np.array([f(x) for x in w]); P=p['P']=p['P'].copy(); W=p['W']=p['W'].copy(); names=[i for i in set(g) if (g==i).sum()>60]
+    box=lambda i:(P[g==i].min(0),P[g==i].max(0)); sh=max(names,key=lambda i:(box(i)[1]-box(i)[0])[0]); S0=P[(g==sh)&(P[:,2]<-.02)]; SW=W[(g==sh)&(P[:,2]<-.02)]
+    def back(x,y): d=(S0[:,0]-x)**2+(S0[:,1]-y)**2; i=np.argsort(d)[:6]; k=1/(d[i]+1e-5); return (S0[i,2]*k).sum()/k.sum(),(SW[i]*k[:,None]).sum(0)/k.sum()
+    for i in names:
+        a,b=box(i)
+        if not(1.15<a[1]<1.23 and b[1]>1.6 and a[2]<-.11): continue
+        v=np.where((g==i)&(P[:,1]<hi))[0]; lowx=P[v[P[v,1]<a[1]+.04],0].mean(); upx=P[v[abs(P[v,1]-1.42)<.03],0].mean(); sl=(lowx-upx)/(1.42-a[1]-.02); print('strap',a.round(3),b.round(3),'slope',sl.round(2))
+        for q in v:
+            y=P[q,1]; y2=hi-(hi-y)*(hi-lo)/(hi-a[1]); x2=P[q,0]+sl*(y-y2); z0,_=back(P[q,0],y); z1,w1=back(x2,y2); P[q]=(x2,y2,P[q,2]+z1-z0); W[q]=w1/w1.sum()
+    return p
+prims.append(brace_down(of)); prims.append(dict(sub(char,skin),mat='skin_b'))
 # ---- the head we drew, warped onto his neck
 H2=dict(Ht); off=np.zeros(3)
 def warp(p):
@@ -43,6 +62,18 @@ for p in o:
 im=image(dt,bt,0).convert('RGB'); a=np.asarray(im).astype(np.float32)/255; n=a.shape[0]
 sk=a[:,:n//2]; ref=np.array([136,89,65],np.float32)/255; import os
 own=np.asarray(Image.open('/root/work/old_isaiah/isaiah_s_d.webp').convert('RGB')).astype(np.float32)/255
+ow=own.copy(); K=own.shape[0]/900; sk0=np.median(own.reshape(-1,3),0)
+from PIL import ImageDraw as _D, ImageFilter as _F
+def side(flip):
+    f=(lambda y:900-y) if flip else (lambda y:y); q=lambda L:[(x*K,(f(y)+(9 if flip else 0))*K) for x,y in L]; n=own.shape[0]
+    a,b=sorted((f(280)+(9 if flip else 0),f(324)+(9 if flip else 0))); r=ow[int(a*K):int(b*K),int(196*K):int(318*K)]; dk=r.sum(-1)<.62; r[dk]=sk0
+    for m,L in((.80,[(196,276),(230,279),(262,277),(300,280),(330,286),(352,300),(350,322),(330,318),(296,318),(262,320),(230,322),(196,320)]),
+               (.62,[(206,282),(236,285),(268,283),(300,285),(334,292),(350,312),(326,314),(296,313),(262,314),(232,315),(206,312)]),
+               (.42,[(246,290),(272,288),(300,289),(334,294),(350,310),(322,311),(296,309),(270,308),(246,303)]),
+               (.24,[(282,292),(300,291),(336,296),(350,309),(322,309),(300,307),(282,303)])):
+        M=Image.new('L',(n,n),0); _D.Draw(M).polygon(q(L),fill=255); M=np.asarray(M)>0; M&=ow.sum(-1)>sk0.sum()*m; ow[M]=sk0*np.array([m,m*.96,m*.92])
+side(False); side(True)
+Image.fromarray((np.clip(ow,0,1)*255).astype(np.uint8)).save(OUT+'/isaiah_s_d.webp',quality=90,method=6)
 tone=np.array(eval(os.environ.get('TONE','(.510,.335,.222)')),np.float32); print('their skin',np.median(sk.reshape(-1,3),0)*255,'ours',tone*255, np.median(own.reshape(-1,3),0)*255)
 a[:,:n//2]=np.clip(sk*(tone/np.median(sk.reshape(-1,3),0)),0,1)
 Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save(OUT+'/isaiah_o_d.webp',quality=88,method=6)

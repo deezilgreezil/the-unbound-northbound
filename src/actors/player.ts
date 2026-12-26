@@ -30,6 +30,10 @@ type Act =
   | 'dead'
   | 'down'
   | 'cine';
+/** what each hammer posture becomes with empty hands */
+const BARE: Record<string, string> = { guard: 'f_stance', brace: 'f_guard', blocked: 'f_block', parry: 'f_slip', step_l: 'fs_l', step_r: 'fs_r', step_b: 'fs_b', step_f: 'fs_f' };
+/** how far along a chain each blow leaves him */
+const CHAIN: Record<string, number> = { one: 1, rush: 1, answer: 1, two: 2, rise: 1, jab: 1, drive_in: 1, back: 1, cross: 2, body: 3, upper: 2, knee: 1 };
 /** a held breath: the world slows and the view with it */
 export const slowTime = (t: number, k: number) => {
   G.slowT = Math.max(G.slowT, t);
@@ -161,6 +165,7 @@ export class Player {
   constructor() {
     this.ch = new Character('isaiah', G.scene, 1);
     for (const [id, w] of Object.entries(WEAPONS)) {
+      if (id === 'fists') continue;
       const a = (G.world.at as any)[w.model[0]];
       const m: T.Mesh<any, any> = INK && id === 'hammer' ? drawnHammer() : new T.Mesh(a.geo[w.model[1]], a.mat);
       m.castShadow = true;
@@ -216,6 +221,14 @@ export class Player {
   }
   get weapon(): Weapon {
     return WEAPONS[G.inv.s.equip] || WEAPONS.hammer;
+  }
+  /** nothing in his hands but his hands */
+  get bare() {
+    return this.weapon.id === 'fists';
+  }
+  /** the same moves have their own shape when he is not holding anything */
+  private way(c: string) {
+    return this.bare ? BARE[c] || c : c;
   }
   get gun() {
     return this.weapon.kind === 'gun';
@@ -288,7 +301,7 @@ export class Player {
     return true;
   }
   equip(id: string) {
-    if (!id || !G.inv.has(id) || G.inv.s.equip === id) return;
+    if (!id || (id !== 'fists' && !G.inv.has(id)) || G.inv.s.equip === id) return;
     G.inv.s.equip = id;
     this.over = 'swap';
     this.overT = 0;
@@ -298,8 +311,8 @@ export class Player {
     bus.emit('equip', id);
   }
   cycle(d: number) {
-    const q = G.inv.s.quick.filter(Boolean);
-    if (q.length < 2) return;
+    // his own hands are always the last stop on the way round
+    const q = [...G.inv.s.quick.filter(Boolean), 'fists'];
     const i = q.indexOf(G.inv.s.equip);
     this.equip(q[(i + d + q.length) % q.length]);
   }
@@ -331,7 +344,7 @@ export class Player {
       mx = I.mx;
       my = I.my;
     }
-    const cy = G.cam.yaw;
+    const cy = G.cam.yaw + G.cam.turn;
     let dx = Math.sin(cy) * my - Math.cos(cy) * mx,
       dz = Math.cos(cy) * my + Math.sin(cy) * mx;
     let mag = Math.min(1, Math.hypot(dx, dz));
@@ -493,6 +506,7 @@ export class Player {
     if (H.has('next')) this.cycle(1);
     if (H.has('prev')) this.cycle(-1);
     for (let i = 0; i < 4; i++) if (H.has(('slot' + (i + 1)) as any)) this.equip(G.inv.s.quick[i]);
+    if (H.has('slot5')) this.equip('fists');
     if (H.has('heal')) this.startHeal();
     if (H.has('reload')) this.startReload();
     if (H.has('lure') && free) this.lure();
@@ -599,7 +613,7 @@ export class Player {
       mvy = G.input.my;
     const dir =
       Math.hypot(mvx, mvy) > 0.3
-        ? yawOf(Math.sin(G.cam.yaw) * mvy - Math.cos(G.cam.yaw) * mvx, Math.cos(G.cam.yaw) * mvy + Math.sin(G.cam.yaw) * mvx)
+        ? yawOf(Math.sin(G.cam.yaw + G.cam.turn) * mvy - Math.cos(G.cam.yaw + G.cam.turn) * mvx, Math.cos(G.cam.yaw + G.cam.turn) * mvy + Math.sin(G.cam.yaw + G.cam.turn) * mvx)
         : G.cam.yaw;
     const L: any[] = [...G.enemies];
     if (G.boss?.active) L.push(G.boss);
@@ -668,6 +682,8 @@ export class Player {
       far: d > 2.15 && d < 5.4 && !!this.foe,
       stam: this.stam,
       light: this.weapon.id === 'knife',
+      fists: this.bare,
+      hold: !!t && !t.isBoss && !t.air && t.canKneel && t.act !== 'downed' && !t.kneeling && t.ch?.name !== 'hound' && d < 1.75,
     };
   }
   /** someone on their knees, close enough to end it */
@@ -712,15 +728,23 @@ export class Player {
         return this.takedown(t);
       }
     }
-    const id = pickMove(this.choice(hv)),
-      m = MOVES[id];
+    const id = pickMove(this.choice(hv));
+    if (id === 'throw' && t) {
+      this.want = this.want2 = '';
+      this.stam = Math.max(0, this.stam - 14);
+      this.noRegen = 0.7;
+      this.counterT = 0;
+      const yaw = yawOf(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
+      return this.finisher(t, { f: FINS.reap, a: { x: this.pos.x, z: this.pos.z, yaw } });
+    }
+    const m = MOVES[id];
     if (t) this.yaw = yawOf(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
     else if (G.ch.knot(this.pos)) this.yaw = yawOf(G.ch.knot(this.pos)!.x - this.pos.x, G.ch.knot(this.pos)!.z - this.pos.z);
     else if (Math.hypot(G.input.mx, G.input.my) < 0.3) this.yaw = G.cam.yaw;
     else
       this.yaw = yawOf(
-        Math.sin(G.cam.yaw) * G.input.my - Math.cos(G.cam.yaw) * G.input.mx,
-        Math.cos(G.cam.yaw) * G.input.my + Math.sin(G.cam.yaw) * G.input.mx,
+        Math.sin(G.cam.yaw + G.cam.turn) * G.input.my - Math.cos(G.cam.yaw + G.cam.turn) * G.input.mx,
+        Math.cos(G.cam.yaw + G.cam.turn) * G.input.my + Math.sin(G.cam.yaw + G.cam.turn) * G.input.mx,
       );
     this.want = this.want2;
     this.want2 = '';
@@ -742,7 +766,7 @@ export class Player {
     this.actT = 0;
     this.struck.clear();
     this.charge = 0;
-    this.combo = m.id === 'one' || m.id === 'rush' || m.id === 'answer' ? 1 : m.id === 'two' ? 2 : m.id === 'rise' ? 1 : 0;
+    this.combo = CHAIN[m.id] ?? 0;
     this.chainT = G.input.device === 'touch' ? 0.65 : 0.45;
     if (m.heavy || m.id === 'three') sound.play('isa_effort', { v: 0.55, gap: 0.25 });
     if (m.id === 'rush') sound.play('cloth', { v: 0.8 });
@@ -763,7 +787,7 @@ export class Player {
     if (G.boss?.active) L.push(G.boss);
     for (const e of L) {
       if (!e.alive || this.struck.has(e) || e.act === 'held') continue;
-      if (e.act === 'downed' && m.id !== 'stamp' && m.id !== 'smash' && m.id !== 'spike') continue;
+      if (e.act === 'downed' && m.id !== 'stamp' && m.id !== 'pound' && m.id !== 'smash' && m.id !== 'spike') continue;
       const dx = e.pos.x - this.pos.x,
         dz = e.pos.z - this.pos.z,
         d = Math.hypot(dx, dz) || 1e-3;
@@ -934,10 +958,11 @@ export class Player {
     while (q.i < f.marks.length && t >= f.marks[q.i][0]) f.marks[q.i++][1](e, { at: e.pos });
     if (!q.killed && t >= f.kill) {
       q.killed = true;
-      e.finish(this, f.id);
+      if (f.spare) e.floored(f.spare);
+      else e.finish(this, f.id);
       if (f.hammer) G.inv.wear('hammer', 1);
       // the last one standing: let it land
-      if (!f.quiet && !e.dark && !G.enemies.some((o) => o !== e && o.alive && o.alert === 'engaged')) slowTime(0.4, 0.35);
+      if (!f.quiet && !f.spare && !e.dark && !G.enemies.some((o) => o !== e && o.alive && o.alert === 'engaged')) slowTime(0.4, 0.35);
     }
     if (f.chain) {
       const L = this.ch.bonePos('hand_L', new T.Vector3()),
@@ -959,7 +984,7 @@ export class Player {
   private takedown(e: Enemy) {
     this.target = e;
     // with a knife on him, and someone it was made for
-    if (settings.gore && !e.dark && e.ch.name !== 'hound' && G.inv.has('knife')) {
+    if (settings.gore && !this.bare && !e.dark && e.ch.name !== 'hound' && G.inv.has('knife')) {
       this.crouching = false;
       const yaw = yawOf(e.pos.x - this.pos.x, e.pos.z - this.pos.z);
       this.finisher(e, { f: FINS.hush, a: { x: this.pos.x, z: this.pos.z, yaw } });
@@ -967,6 +992,12 @@ export class Player {
       return;
     }
     this.crouching = false;
+    if (this.bare && !e.dark && e.ch.name !== 'hound') {
+      const yaw = yawOf(e.pos.x - this.pos.x, e.pos.z - this.pos.z);
+      this.finisher(e, { f: FINS.sleep, a: { x: this.pos.x, z: this.pos.z, yaw } });
+      G.pursuit.noise(this.pos.x, this.pos.z, 2, 'hit');
+      return;
+    }
     this.begin('takedown', 'takedown');
     this.inv = 1.8;
     e.takenDown(this);
@@ -1177,7 +1208,7 @@ export class Player {
     }
     this.stam -= 18;
     this.noRegen = 0.8;
-    const cy = G.cam.yaw;
+    const cy = G.cam.yaw + G.cam.turn;
     let mx = I.mx,
       my = I.my;
     if (Math.hypot(mx, my) < 0.2) {
@@ -1198,7 +1229,7 @@ export class Player {
   /** with someone in front of him he never turns his back: a short step, eyes on them. Pressed again, it becomes a roll. */
   private sidestep(f: any) {
     const I = G.input,
-      cy = G.cam.yaw;
+      cy = G.cam.yaw + G.cam.turn;
     const to = yawOf(f.pos.x - this.pos.x, f.pos.z - this.pos.z);
     let dir = to + Math.PI;
     if (Math.hypot(I.mx, I.my) > 0.25) dir = yawOf(Math.sin(cy) * I.my - Math.cos(cy) * I.mx, Math.cos(cy) * I.my + Math.sin(cy) * I.mx);
@@ -1213,7 +1244,7 @@ export class Player {
     const r = wrap(dir - to),
       a = Math.abs(r);
     this.stepClip = a < 0.7 ? 'step_f' : a > 2.2 ? 'step_b' : r > 0 ? 'step_l' : 'step_r';
-    this.begin('step', this.stepClip, { rate: 1.1, fade: 30 });
+    this.begin('step', this.way(this.stepClip), { rate: 1.1, fade: 30 });
     this.inv = 0.27;
     sound.play('cloth', { v: 0.7 });
     sound.play('step_dirt', { v: 0.6 });
@@ -1252,7 +1283,7 @@ export class Player {
       if (T0 < m.hit) {
         if (q?.alive) this.yaw = dampAngle(this.yaw, yawOf(q.pos.x - this.pos.x, q.pos.z - this.pos.z), T0 < m.hit - 0.1 ? 14 : 3, dt);
         dir = this.yaw;
-        s = q?.alive ? clamp((d - 1.02) * 9, 0, m.step) : m.id === 'rush' ? 6 : 1.7;
+        s = q?.alive ? clamp((d - (m.near ?? 1.02) - (this.bare ? 0.2 * G.cam.fp : 0)) * 9, 0, m.step) : m.id === 'rush' ? 6 : 1.7;
         // time waits while he is still on the way in
         if (m.id === 'rush' && q?.alive && d > 1.35 && T0 > m.hit - 0.09 && this.charge < 0.4) {
           this.charge += dt;
@@ -1440,15 +1471,21 @@ export class Player {
     this.yaw = yawOf(e.pos.x - this.pos.x, e.pos.z - this.pos.z);
     this.guard = false;
     G.input.aimToggle = false;
-    this.begin('parry', 'parry', { fade: 40 });
+    this.begin('parry', this.way('parry'), { fade: 40 });
     this.inv = Math.max(this.inv, 0.5);
     this.stam = Math.min(100, this.stam + 14);
     this.guardGap = 9;
     const x = this.pos.x + Math.sin(this.yaw) * 0.6,
       z = this.pos.z + Math.cos(this.yaw) * 0.6;
-    G.stage.fx.sparks(x, this.pos.y + 1.45, z, 34, Math.sin(this.yaw) * 0.4, 0.6, Math.cos(this.yaw) * 0.4, 1.3);
-    sound.play('clang', { v: 1, r: 1.25 });
-    sound.play('anvil', { v: 0.5, r: 1.3 });
+    if (this.bare) {
+      // his head is not where it was
+      sound.play('whoosh', { v: 1, r: 0.7 });
+      sound.play('cloth', { v: 0.8 });
+    } else {
+      G.stage.fx.sparks(x, this.pos.y + 1.45, z, 34, Math.sin(this.yaw) * 0.4, 0.6, Math.cos(this.yaw) * 0.4, 1.3);
+      sound.play('clang', { v: 1, r: 1.25 });
+      sound.play('anvil', { v: 0.5, r: 1.3 });
+    }
     G.hitstop = Math.max(G.hitstop, 0.13);
     G.cam.punch = Math.max(G.cam.punch, 1.1);
     G.cam.shake(0.35);
@@ -1481,8 +1518,11 @@ export class Player {
       if (!o.red && this.parried(o.by)) return false;
       if (!o.red) {
         this.stam -= dmg * 1.15;
-        sound.play('wood', { v: 0.9 });
-        sound.play('clang', { v: 0.35 });
+        if (this.bare) sound.play('hit', { v: 0.8, r: 0.8 });
+        else {
+          sound.play('wood', { v: 0.9 });
+          sound.play('clang', { v: 0.35 });
+        }
         G.cam.shake(0.3);
         G.input.rumble(0.5, 0.5, 110);
         this.vel.x += Math.sin(yawOf(this.pos.x - x, this.pos.z - z)) * 3.4;
@@ -1490,9 +1530,9 @@ export class Player {
         this.noRegen = 0.8;
         bus.emit('blocked');
         if (this.stam > 0) {
-          this.ch.an.set('both', 'blocked', { loop: false, restart: true, fade: 30 });
+          this.ch.an.set('both', this.way('blocked'), { loop: false, restart: true, fade: 30 });
           this.blockT = 0.3;
-          this.hp = Math.max(1, this.hp - dmg * diff().taken * 0.12);
+          this.hp = Math.max(1, this.hp - dmg * diff().taken * (this.bare ? 0.24 : 0.12));
           return false;
         }
         this.stam = 0;
@@ -1649,16 +1689,16 @@ export class Player {
       else an.gait('lo', mix);
       if (this.over !== 'reload' && this.over !== 'heal' && this.recoil <= 0) {
         if (this.guard) {
-          if (this.blockT <= 0) an.set('hi', 'brace', { fade: 24 });
-          if (idle && this.blockT <= 0) an.set('lo', 'brace', { fade: 14 });
-        } else if (eyes && w.kind === 'melee' && s < 4.2) {
+          if (this.blockT <= 0) an.set('hi', this.bare && eyes ? 'f_fpb' : this.way('brace'), { fade: 24 });
+          if (idle && this.blockT <= 0) an.set('lo', this.way('brace'), { fade: 14 });
+        } else if (eyes && w.kind === 'melee' && s < 4.2 && (!this.bare || this.fightK > 0.15)) {
           // carried where his eyes can see it
-          an.set('hi', 'guard', { fade: 8 });
+          an.set('hi', this.bare ? 'f_fp' : 'guard', { fade: 8 });
         } else if (eyes && this.gun && !this.aiming && s < 4.2) {
           // the gun is held low and ready, where he can see it
           an.set('hi', w.id === 'shotgun' ? 'long_aim' : 'pistol', { fade: 8 });
         } else if (idle && this.fightK > 0.4 && w.kind === 'melee') {
-          an.set('both', 'guard', { fade: 9 });
+          an.set('both', this.way('guard'), { fade: 9 });
         } else if (this.aiming) {
           an.set('hi', w.id === 'shotgun' ? 'long_aim' : 'pistol', { fade: 16 });
         } else if (w.id === 'shotgun' && s < 4.2) an.set('hi', 'long_idle', { fade: 9 });
@@ -1697,7 +1737,7 @@ export class Player {
     else {
       // in first person the hammer rides up into the bottom of the picture
       const see = G.cam.first && this.act === 'none' && !this.disarm && !this.over && s < 4.2;
-      const up = (this.carry = damp(this.carry, !see ? 0 : this.gun ? clamp(G.cam.pitch, -0.8, 0.8) * 0.9 - 0.13 : 0.34 + clamp(G.cam.pitch, -0.6, 0.6) * 0.7, 9, dt));
+      const up = (this.carry = damp(this.carry, !see ? 0 : this.gun ? clamp(G.cam.pitch, -0.8, 0.8) * 0.9 - 0.13 : (this.bare ? 0 : 0.34) + clamp(G.cam.pitch, -0.6, 0.6) * 0.7, 9, dt));
       if (Math.abs(this.legYaw) > 0.01 || Math.abs(up) > 0.01) spineTwist(an, -this.legYaw, up, this.yaw);
     }
     const eq =

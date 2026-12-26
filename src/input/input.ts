@@ -21,6 +21,7 @@ export type Act =
   | 'slot2'
   | 'slot3'
   | 'slot4'
+  | 'slot5'
   | 'command'
   | 'fire'
   | 'aim'

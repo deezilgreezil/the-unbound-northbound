@@ -114,6 +114,24 @@ function sheet() {
       [1, 0],
     ]),
   );
+  // a flung splash, as a brush would throw it: ragged fingers and loose drops
+  box(3, 1, (x, y) => {
+    g.fillStyle = '#fff';
+    g.beginPath();
+    for (let i = 0; i <= 44; i++) {
+      const a = (i / 44) * Math.PI * 2,
+        r = i % 4 === 0 ? rng.range(26, 54) : i % 2 ? rng.range(10, 14) : rng.range(12, 20);
+      g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+    g.fill();
+    for (let i = 0; i < 12; i++) {
+      const a = rng.range(0, 6.283),
+        d = rng.range(34, 56);
+      g.beginPath();
+      g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, rng.range(1.5, 4.5), 0, 7);
+      g.fill();
+    }
+  });
   const t = new T.CanvasTexture(c);
   t.flipY = false;
   return t;
@@ -400,7 +418,7 @@ export class Fx {
         drag: 0.3,
         tex: 2,
       });
-    this.soft.put({ x, y, z, vx: dx * 0.6, vz: dz * 0.6, max: 0.3, s0: 0.08, s1: 0.32, r, g, b, a: 0.5, tex: 0 });
+    this.soft.put({ x, y, z, vx: dx * 1.2, vz: dz * 1.2, max: 0.17, s0: 0.09, s1: n > 12 ? 0.34 : 0.24, r, g, b, a: 0.9, rot: rng.range(0, 6.28), tex: 7 });
   }
   splash(x: number, y: number, z: number, n = 6, s = 1) {
     for (let i = 0; i < this.n(n); i++)

@@ -9,6 +9,9 @@ export class CameraRig {
   pitch = -0.05;
   side = 1;
   sideL = 1;
+  box = 0;
+  /** how far the eye has come round from where he is headed: the stick goes by what is seen */
+  turn = 0;
   dist = 2.3;
   pos = new T.Vector3();
   aimK = 0;
@@ -82,7 +85,11 @@ export class CameraRig {
     const hk = this.hk,
       H = this.hl;
     if (hk > 0.6 && this.hold) this.yaw = dampAngle(this.yaw, H.yaw, 2, dt);
-    const yaw = this.yaw + this.kickY + wrap(H.yaw - this.yaw) * hk,
+    // bare-handed the work is close and in front of his chest, so the eye comes round to where both men can be seen
+    this.box = damp(this.box, p.bare && !this.first && p.fightK > 0.3 ? p.fightK : 0, 3.2, dt);
+    const box = this.box * (1 - hk) * (1 - this.aimK) * (1 - this.fp);
+    this.turn = -0.55 * this.sideL * box;
+    const yaw = this.yaw + this.kickY + wrap(H.yaw - this.yaw) * hk + this.turn,
       pitch = clamp(this.pitch - 0.07 * p.fightK * (1 - this.aimK) + this.kickP + (H.pitch - this.pitch) * hk, -1.2, 1.25);
     const fx = Math.sin(yaw) * Math.cos(pitch),
       fy = Math.sin(pitch),
@@ -92,9 +99,9 @@ export class CameraRig {
       rz = Math.sin(yaw);
     const sp = p.speed > 4.2 ? 1 : 0;
     const fk = p.fightK * (1 - a);
-    const side = (0.46 - 0.04 * a) * this.sideL * (1 - hk),
+    const side = (0.46 - 0.04 * a - 0.66 * box) * this.sideL * (1 - hk),
       up = 1.56 - 0.44 * this.low - 0.04 * a,
-      far = ((2.35 + 0.35 * sp + 0.42 * fk) * (1 - a) + 1.08 * a) * (1 - hk) + H.dist * hk;
+      far = ((2.35 + 0.35 * sp + 0.42 * fk - 0.55 * box) * (1 - a) + 1.08 * a) * (1 - hk) + H.dist * hk;
     const ox = p.pos.x + (H.x - p.pos.x) * hk,
       oy = this.py + up - (0.42 + (H.low || 0)) * hk,
       oz = p.pos.z + (H.z - p.pos.z) * hk;

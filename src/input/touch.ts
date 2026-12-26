@@ -5,11 +5,13 @@ import { clamp } from '../core/math';
 import type { Act, Input } from './input';
 /** Phone controls. Every finger is tracked by its own identifier and re-checked against the browser's live touch list, so a lost "touchend" can never leave the stick or a button stuck on. */
 const ICON: Record<string, string> = {
+  fists: '<path d="M10 17c0-3 4-4 5-1 0-4 5-4 6 0 1-3 5-3 6 1 1-2 4-1 4 2v7c0 5-4 8-9 8h-3c-5 0-9-3-9-8zM15 16v5M21 16v5M27 17v4M10 24c4 2 9 1 11-2"/>',
   hammer: '<path d="M12 27 23 16M18 9l13 13-4 4L14 13z" class="f"/>',
   hatchet: '<path d="M11 29 24 12M20 8c5-1 9 2 10 9-4 0-7-1-10-4z" class="f"/>',
   knife: '<path d="M9 31l6-6M14 22l4 4 13-14c1-3 1-4 0-5-7 1-13 8-17 15z" class="f"/>',
   revolver: '<path d="M7 13h22v5H18l-2 3h-3l-2 8H6l2-10z" class="f"/>',
   shotgun: '<path d="M4 25l8-6h5L34 11v4L18 23h-4l-7 7z" class="f"/>',
+  knee: '<path d="M13 8c2 5 5 8 10 9l8-1M31 16l-3 9 5 2"/><circle cx="31" cy="15" r="3"/><path d="M36 9l2-3M38 14h3M36 19l3 2" class="f"/>',
   heavy: '<path d="M9 31 20 20M16 13l11 11 4-4L20 9zM29 28l3 3M31 24h4M25 31v4" class="f"/>',
   finish: '<path d="M20 7v16M12 17l8 8 8-8M9 32h22"/>',
   guard: '<path d="M20 7 31 11v9c0 7-5 11-11 14C14 31 9 27 9 20v-9z"/>',

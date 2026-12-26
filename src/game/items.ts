@@ -136,6 +136,22 @@ export interface Weapon {
   accuracy: number;
 }
 export const WEAPONS: Record<string, Weapon> = {
+  /** always with him, never in the satchel */
+  fists: {
+    id: 'fists',
+    name: 'Bare hands',
+    kind: 'melee',
+    dmg: 13,
+    heavy: 25,
+    range: 1.3,
+    rate: 1,
+    noise: 2,
+    stagger: 15,
+    head: 1.25,
+    grip: 'haft',
+    model: ['', ''],
+    accuracy: 1,
+  },
   hammer: {
     id: 'hammer',
     name: 'Forge hammer',

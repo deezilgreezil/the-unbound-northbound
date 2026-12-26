@@ -26,6 +26,8 @@ export interface Move {
   hold?: number;
   whoosh: number;
   lift?: number;
+  /** how close he has to be for it */
+  near?: number;
 }
 const m = (id: string, clip: string, o: Partial<Move>): Move => ({
   id,
@@ -58,6 +60,18 @@ export const MOVES: Record<string, Move> = Object.fromEntries(
     m('answer', 'answer', { hit: 0.24, chain: 0.44, dmg: 1.5, heavy: true, react: 'head', stag: 3.4, step: 7, stop: 0.15, shake: 0.55, punch: 1.2, stam: 0, arc: 1.2, reach: 0.25, whoosh: 0.08 }),
     m('spike', 'heavy', { rate: 1.55, hit: 0.66, chain: 0.9, dmg: 0.95, heavy: true, react: 'down', stag: 3, step: 6, stop: 0.16, shake: 0.75, punch: 1.3, stam: 14, arc: 1.3, reach: 0.5, quake: 1.9 }),
     m('stamp', 'stamp', { rate: 1.15, hit: 0.42, chain: 0.62, dmg: 1.5, heavy: true, react: 'down', stag: 0, step: 3, stop: 0.1, shake: 0.45, punch: 0.7, stam: 8, arc: 1.6, reach: -0.2 }),
+    // ---- bare hands: quick, close, and thrown from the feet up
+    m('jab', 'f_jab', { hit: 0.13, chain: 0.2, dmg: 0.7, react: 'left', stag: 0.7, step: 6, near: 0.9, stop: 0.035, shake: 0.14, punch: 0.2, stam: 2, whoosh: 0.06, arc: 0.7 }),
+    m('cross', 'f_cross', { hit: 0.17, chain: 0.27, dmg: 1.15, react: 'right', stag: 1.1, step: 6, near: 0.9, stop: 0.06, shake: 0.24, punch: 0.4, stam: 3, whoosh: 0.08, arc: 0.7 }),
+    m('hook', 'f_hook', { hit: 0.2, chain: 0.32, dmg: 1.3, react: 'head', stag: 1.5, step: 5, near: 0.78, stop: 0.08, shake: 0.32, punch: 0.6, stam: 5, whoosh: 0.09, reach: -0.1 }),
+    m('body', 'f_body', { hit: 0.21, chain: 0.3, dmg: 1, react: 'gut', stag: 1.4, step: 6, near: 0.82, stop: 0.07, shake: 0.26, punch: 0.45, stam: 4, whoosh: 0.09 }),
+    m('over', 'f_over', { hit: 0.32, chain: 0.5, dmg: 1, heavy: true, react: 'head', stag: 1.9, step: 5.5, near: 0.9, stop: 0.11, shake: 0.42, punch: 0.85, stam: 10, whoosh: 0.12 }),
+    m('knee', 'f_knee', { hit: 0.38, chain: 0.56, dmg: 1, heavy: true, react: 'gut', stag: 2, step: 5.5, near: 0.74, stop: 0.11, shake: 0.42, punch: 0.8, stam: 10, whoosh: 0.1, reach: -0.1 }),
+    m('upper', 'f_upper', { hit: 0.28, chain: 0.46, dmg: 1.15, heavy: true, react: 'head', stag: 2.3, step: 5, near: 0.76, stop: 0.13, shake: 0.5, punch: 1, stam: 11, whoosh: 0.1, reach: -0.1 }),
+    m('elbow', 'f_elbow', { hit: 0.23, chain: 0.4, dmg: 1.25, heavy: true, react: 'head', stag: 2.6, step: 7, near: 0.7, stop: 0.13, shake: 0.5, punch: 1, stam: 4, whoosh: 0.08, arc: 1.2 }),
+    m('drive_in', 'f_drive', { hit: 0.27, chain: 0.42, dmg: 1.4, react: 'right', stag: 1.6, step: 11, near: 1, stop: 0.09, shake: 0.36, punch: 0.7, stam: 9, whoosh: 0.1, reach: 0.2 }),
+    m('back', 'f_cross', { rate: 1.12, hit: 0.17, chain: 0.27, dmg: 2.3, react: 'head', stag: 3, step: 8, near: 0.92, stop: 0.13, shake: 0.45, punch: 1, stam: 0, whoosh: 0.07, arc: 1.2, reach: 0.15 }),
+    m('pound', 'f_pound', { hit: 0.36, chain: 0.56, dmg: 1.9, heavy: true, react: 'down', stag: 0, step: 4, near: 0.75, stop: 0.09, shake: 0.4, punch: 0.6, stam: 6, whoosh: 0.09, arc: 1.6 }),
   ].map((x) => [x.id, x]),
 );
 /** pushed past his strength he can still swing, but slowly and with less behind it */
@@ -77,9 +91,20 @@ export interface Choice {
   far: boolean;
   stam: number;
   light: boolean;
+  /** nothing in his hands */
+  fists?: boolean;
+  /** someone he can put on the ground */
+  hold?: boolean;
 }
 /** what a press means right now */
 export function pickMove(c: Choice): string {
+  if (c.fists) {
+    if (c.downed || c.air) return c.downed ? 'pound' : 'over';
+    if (c.counter) return c.heavy ? (c.hold ? 'throw' : 'elbow') : 'back';
+    if (c.heavy) return c.n >= 2 ? (c.hold ? 'throw' : 'elbow') : c.n === 1 ? 'upper' : 'knee';
+    if (c.far && c.n === 0 && c.stam > 12) return 'drive_in';
+    return ['jab', 'cross', 'body', 'hook'][c.n % 4];
+  }
   if (c.counter) return c.heavy ? 'rise' : 'answer';
   if (c.air) return c.heavy ? 'spike' : 'three';
   if (c.downed) return 'stamp';
@@ -91,5 +116,5 @@ export function pickMove(c: Choice): string {
 /** the word a touch button carries, so a thumb knows what it is about to do */
 export function heavyWord(c: Choice & { finish: boolean }) {
   if (c.finish) return 'Finish';
-  return { smash: 'Heavy', rise: 'Launch', cleave: 'Sweep', spike: 'Slam', stamp: 'Stamp', answer: 'Answer' }[pickMove({ ...c, heavy: true })] || 'Heavy';
+  return { smash: 'Heavy', rise: 'Launch', cleave: 'Sweep', spike: 'Slam', stamp: 'Stamp', answer: 'Answer', knee: 'Knee', upper: 'Uppercut', elbow: 'Elbow', throw: 'Throw', pound: 'Pound', over: 'Over' }[pickMove({ ...c, heavy: true })] || 'Heavy';
 }

@@ -54,6 +54,7 @@ export const defaultBinds: Record<string, string> = {
   slot2: 'Digit2',
   slot3: 'Digit3',
   slot4: 'Digit4',
+  slot5: 'Digit5',
   command: 'KeyT',
 };
 export const isTouch =

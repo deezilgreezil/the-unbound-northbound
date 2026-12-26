@@ -3,7 +3,7 @@
 Chapters 1 and 2. Ticked means built and tested by script; see TESTING.md for what that does and does not prove.
 
 - [x] **1 Foundation:** renderer, input, camera with shoulder swap and obstruction, walk, sprint, crouch, vault, dodge
-- [x] **2 Combat:** hammer, knife, hatchet, revolver, shotgun; hit locations, stagger, finishers, grapples, weak points, wear, reload, vibration
+- [x] **2 Combat:** bare hands (guard, slip, punch, elbow, knee, throw, choke), hammer, knife, hatchet, revolver, shotgun; hit locations, stagger, finishers, grapples, weak points, wear, reload, vibration
 - [x] **3 Survival:** satchel, healing, bleeding, forge and field crafting, barter, IndexedDB saves with three slots and checkpoints
 - [x] **4 Enemy intelligence:** sight, noise, scent, blood, prints, open doors and bodies; seven alert states; shouts between enemies; searching; cover from rain, cotton and water
 - [x] **5 World and story:** forge, quarters, main house, smokehouse, gate, cotton field, forest, hush harbor, cotton barn, fence line; playable prologue, the ledger, Moses' choice, papers, a separate history journal

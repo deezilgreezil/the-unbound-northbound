@@ -32,6 +32,8 @@ export interface Fin {
   quiet?: boolean;
   /** he does not wait for it to finish before he can move off */
   slow?: boolean;
+  /** he is put down hard, not finished: how much it takes out of him */
+  spare?: number;
   /** the body rides just under the surface */
   float?: boolean;
 }
@@ -139,6 +141,41 @@ export const FINS: Record<string, Fin> = {
       [1.2, () => ((G.slow = 0.35), (G.slowT = 0.5), sound.play('chain', { v: 1 }))],
       [1.42, () => sound.play('whoosh', { v: 1, r: 0.6 })],
       [1.58, (e) => (crack(e), iron(e, 60), spray(e, 60), G.stage.fx.embers(V.x, V.y, V.z, 0.6, 50), thud(1, 0.3), sound.play('crash', { v: 0.8 }))],
+    ],
+  },
+  /** empty hands: a leg behind his, and over he goes. It ends nothing, it only puts him on the ground */
+  reap: {
+    id: 'reap', a: 'f_reap_a', v: 'f_reap_v', dur: 1.45, d: 0.8, kill: 0.8, cam: [1.25, 1.95, -0.05], spare: 30,
+    marks: [
+      [0.1, () => sound.play('cloth', { v: 0.9 })],
+      [0.42, () => (effort(0.7), sound.play('whoosh', { v: 0.6, r: 0.8 }))],
+      [0.8, (e) => (sound.play('woodfall', { x: e.pos.x, y: e.pos.y, z: e.pos.z, v: 0.9, r: 0.75 }), sound.play('slam', { v: 0.8 }), bone(e, 0.5), G.stage.fx.dust(e.pos.x, e.pos.y + 0.05, e.pos.z, 14, 0.24, 0.5), thud(0.7, 0.12))],
+    ],
+  },
+  /** collar in one fist, the other going in */
+  beat: {
+    id: 'beat', a: 'f_beat_a', v: 'f_beat_v', dur: 2.55, d: 0.95, kill: 1.6, cam: [1.2, 1.7, -0.05],
+    marks: [
+      [0.2, () => sound.play('cloth', { v: 0.8 })],
+      [0.42, () => sound.play('whoosh', { v: 0.6, r: 1.1 })],
+      [0.48, (e) => (bone(e, 0.9), spray(e, 9), thud(0.42, 0.08), e.say('ov_hurt', 0.9))],
+      [0.88, (e) => (bone(e), spray(e, 14), thud(0.5, 0.1))],
+      [1.32, () => effort(0.9)],
+      [1.52, () => sound.play('whoosh', { v: 0.9, r: 0.8 })],
+      [1.6, (e) => (crack(e), spray(e, 26), thud(0.9, 0.19))],
+      [2.2, () => sound.play('collapse', { v: 0.4 })],
+    ],
+  },
+  /** an arm round the throat from behind, held until he stops */
+  sleep: {
+    id: 'sleep', a: 'f_sleep_a', v: 'f_sleep_v', dur: 3.45, d: 0.4, back: true, kill: 2.1, cam: [2.1, 1.6, 0.02], quiet: true,
+    marks: [
+      [0.2, () => sound.play('cloth', { v: 0.9 })],
+      [0.38, (e) => (e.say('ov_hurt', 0.35), thud(0.25, 0.04))],
+      [0.7, () => effort(0.5)],
+      [1.2, () => sound.play('cloth', { v: 0.7 })],
+      [1.8, () => sound.play('breath', { v: 0.6 })],
+      [2.9, () => sound.play('collapse', { v: 0.22 })],
     ],
   },
   /** when there is no time, or the player has asked for less */
@@ -386,8 +423,9 @@ export function choose(e: Enemy): { f: Fin; a: Anchor } {
   if ((e as any).isBoss) return { f: FINS[(e as any).fin] || FINS.crewe, a: here };
   const crowd = G.enemies.some((o) => o !== e && o.alive && !o.hiddenFoe && o.alert === 'engaged' && dist2(o.pos.x, o.pos.z, p.pos.x, p.pos.z) < 6);
   const askId = (G as any).askFin;
+  if (e.dark && p.bare) return { f: FINS.rest, a: here };
   if (e.dark) return crowd ? { f: FINS.swift, a: here } : askId && FINS[askId] ? { f: FINS[askId], a: here } : fresh([FINS.mercy, FINS.rest].map((f) => ({ f, a: here })));
-  if (!settings.gore) return { f: FINS.swift, a: here };
+  if (!settings.gore) return { f: p.bare ? FINS.sleep : FINS.swift, a: here };
   const R = G.world.ref,
     C = G.world.col,
     opts: { f: Fin; a: Anchor }[] = [];
@@ -458,7 +496,9 @@ export function choose(e: Enemy): { f: Fin; a: Anchor } {
   const tool = id === 'knife' ? 'blade' : id === 'hatchet' ? 'hatchet' : id === 'revolver' && p.mag() > 0 ? 'pistol' : id === 'shotgun' && p.mag() > 0 ? 'boom' : '';
   // from behind he has the chain; from in front, the hammer
   const behind = Math.abs(wrap(yaw - e.yaw)) < 1.1;
-  const own = (tool ? [FINS[tool]] : behind ? [FINS.chain] : [FINS.knee, FINS.chain]).map((f) => ({ f, a: here }));
+  // with nothing in his hands: his fists, his arm, his chain, and wherever they happen to be standing
+  if (p.bare) for (let i = opts.length; i--; ) if (opts[i].f.hammer) opts.splice(i, 1);
+  const own = (p.bare ? (behind ? [FINS.sleep, FINS.chain] : [FINS.beat, FINS.beat, FINS.sleep]) : tool ? [FINS[tool]] : behind ? [FINS.chain] : [FINS.knee, FINS.chain]).map((f) => ({ f, a: here }));
   if (askId) {
     const o = [...opts, ...own, { f: FINS[askId], a: here }].find((o) => o.f?.id === askId);
     if (o) return o;

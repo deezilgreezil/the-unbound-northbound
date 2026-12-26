@@ -270,6 +270,12 @@ export class Ui {
       melee: t
         ? 'Tap or hold the hammer to keep striking. After one blow, Heavy lifts him off his feet. After two, it sweeps.'
         : `Strike ${L('fire')}, and again. After one blow, ${L('heavy')} lifts him off his feet. After two, it sweeps.`,
+      bare: t
+        ? 'Tap Swap until his hands are empty and Isaiah fights with his fists.'
+        : `${L('slot5')} empties his hands, and Isaiah fights with his fists.`,
+      fists: t
+        ? 'Hold Strike to box. Heavy is a knee, then an uppercut, then a throw. Guard just before a pale blow lands and he slips it.'
+        : `Hold ${L('fire')} to box. ${L('heavy')} is a knee, then an uppercut, then a throw. ${L('aim')} covers up. Raise it just before a pale blow lands and he slips it.`,
       guard: t
         ? 'A pale glint can be turned: raise the shield just before it lands, then strike back. A red one cannot. Dodge it.'
         : `A pale glint can be turned: raise the haft ${L('aim')} just before it lands, then strike back. A red one cannot. Dodge ${L('dodge')}.`,
@@ -428,7 +434,7 @@ export class Ui {
       aim: true,
       heavy: w.kind !== 'gun' || !!(!p.fin && p.finishable()),
       heal: p.hp < 97 || p.bleeding,
-      next: G.inv.s.quick.filter(Boolean).length > 1,
+      next: !p.disarm && G.mode === 'play',
     });
     this.cues();
   }
@@ -495,7 +501,7 @@ export class Ui {
       t.mark('aim', melee ? 'guard' : 'aim', '', q && melee && !q.tellRed ? 'pale' + now : '');
       t.mark('dodge', 'dodge', '', q?.tellRed ? 'red' + now : '');
       const hw = (melee && p.foe) || fin ? heavyWord({ ...p.choice(true), finish: !!fin }) : '';
-      t.mark('heavy', fin ? 'finish' : 'heavy', hw === 'Heavy' ? '' : hw, fin ? 'gold' : '');
+      t.mark('heavy', fin ? 'finish' : p.bare ? 'knee' : 'heavy', hw === 'Heavy' ? '' : hw, fin ? 'gold' : '');
       t.mark('fire', p.weapon.id, melee && p.counterT > 0 ? 'Answer' : '', melee && p.counterT > 0 ? 'gold now' : '');
       t.name('fire', melee ? 'Strike' : 'Fire');
       t.name('aim', melee ? 'Guard' : 'Aim');
@@ -830,6 +836,7 @@ export class Ui {
         h('h3', '', 'How to play'),
         h('p', '', 'Left thumb walks. Push past the ring to run.'),
         h('p', '', 'Drag anywhere on the right to look around.'),
+        h('p', '', 'Swap goes round what he carries. The last stop is his bare hands: punch, knee, throw, cover up.'),
         h('p', 'dimt', 'The gold button is for whatever is in front of you. Load and Treat come up when they are needed. Names fade once you know the buttons.'),
         then ? btn('Begin', then, 'big') : btn('Back', () => this.pop(), 'big'),
       ]),
@@ -858,9 +865,10 @@ export class Ui {
           [L('crouch'), 'Crouch'],
           [L('dodge'), 'Step aside, twice to roll, or vault a low fence'],
           [L('fire'), 'Strike or fire'],
-          [L('aim'), 'Aim a gun, or guard with the hammer'],
+          [L('aim'), 'Aim a gun, or guard with the hammer or bare arms'],
           [L('melee'), 'Hammer strike'],
-          [L('heavy'), 'Heavy blow, launch, sweep, finish'],
+          [L('heavy'), 'Heavy blow, launch, sweep, finish. With bare hands: knee, uppercut, throw'],
+          [G.input.device === 'pad' ? L('next') : L('slot5'), 'Bare hands'],
           [L('reload'), 'Reload'],
           [L('heal'), 'Treat wounds'],
           [L('interact'), 'Use, pick up, break free'],
@@ -1108,8 +1116,8 @@ export class Ui {
       if (d) {
         if (d.cat === 'weapon') {
           acts.push(
-            chip(s.equip === it.id ? 'In hand' : 'Take in hand', () => {
-              G.player.equip(it.id);
+            chip(s.equip === it.id ? 'Put it away' : 'Take in hand', () => {
+              G.player.equip(s.equip === it.id ? 'fists' : it.id);
               this.satchel();
             }),
           );

@@ -484,6 +484,23 @@ export abstract class Enemy {
     if (!this.alive || this.act === 'held' || this.arriving) return;
     this.opt.dormant = false;
     if (h.part === 'head' && h.kind === 'shot') G.stats.heads++;
+    // a man who has seen two or three coming gets his arms up. Go under them, or over
+    if (h.weapon === 'fists' && this.canKneel && !this.dark && !this.air && !this.kneeling && this.act !== 'downed') {
+      const up = this.act === 'cover';
+      if (up && !h.heavy && h.move !== 'body') {
+        h = { ...h, dmg: h.dmg * 0.2, stagger: h.stagger * 0.2 };
+        this.hp = Math.max(1, this.hp - h.dmg / diff().enemyHp);
+        this.vel.x += h.dx * 0.8;
+        this.vel.z += h.dz * 0.8;
+        sound.play('hit', { x: h.x, y: h.y, z: h.z, v: 0.5, r: 1.35 });
+        return;
+      }
+      if (up) h = { ...h, stagger: h.stagger * 1.5 };
+      else if (h.move === 'cross' && this.hp > h.dmg * 2 && (this.act === 'none' || this.act === 'stagger') && G.time - this.covered > 4 && rnd.next() < 0.4) {
+        this.covered = G.time;
+        this.coverNext = true;
+      }
+    }
     this.hp -= h.dmg / diff().enemyHp;
     this.poise -= h.stagger;
     const fx = G.stage.fx;
@@ -523,6 +540,24 @@ export abstract class Enemy {
     this.vel.x += h.dx * k;
     this.vel.z += h.dz * k;
     this.react(h);
+  }
+  private covered = -9;
+  private coverNext = false;
+  /** taken off his feet by hand: on his back, winded, and still in it */
+  floored(dmg: number) {
+    this.hp -= dmg / diff().enemyHp;
+    this.poise = Math.max(20, this.poise - 30);
+    this.act = 'downed';
+    this.actT = -0.35;
+    this.locked = 0;
+    this.solid = false;
+    this.ride = null;
+    this.vel.set(0, 0, 0);
+    this.hurtSound();
+    if (this.hp <= 0) {
+      this.hp = 0;
+      this.die({ part: 'body', kind: 'melee', heavy: true, down: true });
+    }
   }
   canKneel = true;
   /** still outside the door: cannot be struck yet */
@@ -711,7 +746,15 @@ export abstract class Enemy {
     }
     if (this.act === 'stagger') {
       this.brake(dt);
-      if (this.actT > this.actDur * 0.85) this.act = 'none';
+      if (this.coverNext && this.actT > 0.16) {
+        this.coverNext = false;
+        this.begin('cover', 'f_cover', { fade: 24 });
+      } else if (this.actT > this.actDur * 0.85) this.act = 'none';
+      return true;
+    }
+    if (this.act === 'cover') {
+      this.brake(dt);
+      if (this.actT > 0.95) this.act = 'none';
       return true;
     }
     if (this.act === 'kneel') {

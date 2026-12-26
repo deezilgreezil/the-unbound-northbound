@@ -144,8 +144,10 @@ export class Chapter {
     on('grabbed', () => bus.emit('tipnow', 'struggle'));
     on('kneel', () => this.once('hint_kneel', () => bus.emit('tip', 'finish')));
     on('bleed', () => this.once('hint_bleed', () => bus.emit('tip', 'bleed')));
+    on('equip', (id: string) => id === 'fists' && this.once('hint_fists', () => bus.emit('tip', 'fists')));
     on('spotted', (e: any) => {
       if (e.name === 'Overseer' && this.stage !== 'fight')
+        this.once('hint_bare', () => later(() => bus.emit('tip', 'bare'), 14000));
         this.once('hint_over', () =>
           bus.emit('tip', 'Overseers call to each other. Break their sight, then leave no prints: keep to grass, planks and water.'),
         );

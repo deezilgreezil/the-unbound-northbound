@@ -1,5 +1,27 @@
 # Release notes
 
+## 0.6.2 (25 December 2026)
+
+Isaiah can fight with his bare hands.
+
+**Hand-to-hand**
+- Bare hands are the last stop on Swap, or key 5. He boxes from a guard: jab, cross, a blow to the body, a hook. He steps into range and his weight goes with the punch
+- Heavy is a knee first, an uppercut after one landed blow, and after two he takes hold of the man and trips him to the ground. On the ground Heavy pounds him
+- Guard covers up behind both forearms and some of a blow still gets through. Raised just before a pale blow lands, he slips it, and the next punch or elbow lands hard. A red blow still has to be dodged
+- Men learn: after a cross one may put his arms up. A blow to the body or a heavy one opens him
+- Three endings of their own: a beating for a man on his knees, a choke from behind for one who has not seen him, and the quiet release for the Hollow
+- Fists do much less than iron. One man is a fair fight, two are a bad idea, and the great knots of Root still need the hammer
+- In third person the view comes round to the side so both men can be seen. In first person he sees his own fists
+- The Heavy button shows a knee and names the move it is about to make
+
+**Isaiah**
+- Both braces reach his belt at the back, and his sideburns fade up into his hair
+
+**Look**
+- Blood is a flung brush splash that is gone in a sixth of a second, instead of a round puff
+
+Scripted play: Chapter 1 reached its ending with one death and Chapter 2 with none. Scripted fist fights: one overseer was beaten in all eight runs where Isaiah defended himself, and he lost three of four against two. With the hammer he won three of four against two. No real phone test and no frame rate measured.
+
 ## 0.6.1 (25 December 2026)
 
 Isaiah is redrawn, he moves better, and the action button sits with the other buttons.
