@@ -114,6 +114,11 @@ export class Roam extends Chapter {
       R.eye9.set(false);
       R.hedge9.set(1);
     }
+    if (n === 10) {
+      // it is all down, and there is nobody at the winch
+      R.grate10.set(1);
+      R.hold10.visible = R.web10.visible = false;
+    }
     if (n === 8) {
       // nobody has fed it
       R.throat.set(false);

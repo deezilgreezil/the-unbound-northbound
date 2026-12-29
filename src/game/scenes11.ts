@@ -364,6 +364,7 @@ export function* table(ch: Chapter11): Scene {
   yield speak(w, 'Dr. Whitmore', 'Resistance is the ingredient.', 2.4);
   yield 1.4;
   R.map11.visible = true;
+  ch.jar11 = 0.25;
   R.folder11.visible = false;
   sound.play('paper', { v: 0.9, r: 0.8 });
   S([X + 0.4, y + 2.7, Z + 1.0, X + 0.4, y + 0.87, Z - 0.1, 44], [X + 0.4, y + 2.3, Z + 0.7, X + 0.4, y + 0.87, Z - 0.1, 38], 8);
@@ -377,7 +378,7 @@ export function* table(ch: Chapter11): Scene {
   yield 1.8;
   yield speak(w, 'Dr. Whitmore', 'Then we shall have no shortage of subjects.', 3);
   yield 0.9;
-  ch.jar11 = 2.4;
+  ch.jar11 = 1.9;
   S([X + 0.75, y + 1.12, Z + 0.62, X + 0.15, y + 1.08, Z + 0.15, 30], [X + 0.6, y + 1.1, Z + 0.5, X + 0.15, y + 1.08, Z + 0.15, 22], 6);
   sound.play('hollow', { v: 0.7, r: 0.5 });
   yield 2.6;

@@ -1,5 +1,33 @@
 # Release notes
 
+## 0.15.0 (29 December 2026)
+
+Chapter 10, *Unbound*, and the epilogue, *A Name of His Own*. The story of Northbound now plays from the forge to the last scene after the credits.
+
+Chapter 10:
+
+- Samuel will not wake. The doctor's workroom has to be held while Sarah's three jars are found, with Sarah, Ruth and Solomon in the fight
+- The house in his head: three rooms made out of Isaiah's own cabin, and in each a question that only the boy's father could answer. The wrong door costs something
+- The field, where ten people the Root had taken are still standing up. Each of them is said goodbye to by name
+- The way out, with the hill coming down: three stands against the Mother Root's arms, at the glass ward, at the river gate, where the wheel has to be turned between blows, and in the vault, against the heart of it
+- What is left of it is small, and frightened of the dark. End it quickly, or stay until it goes out
+- The Ohio before sunrise, and why it was not the end of the road
+
+The epilogue:
+
+- Daybreak, a free Black settlement in Canada West, with a road, a school, a mill, farms, and a shop with an anvil in it. Nothing in it is hunting anybody
+- A ploughshare to make for the first man who ever paid Isaiah for his work and asked him his name, a board and paint to fetch, and a sign to letter
+- The credits, with the owner's own music, the names found along the road among them, and a scene in Washington after they have finished
+
+Everywhere:
+
+- Eleven new people drawn, each with a face and build of their own
+- Both places are on the whole road map, which now reaches Canada, with six lost names, three papers, and the people who stayed
+- Five entries in the record: the women who did the nursing, the Elgin Settlement, Mary Ann Shadd, choosing a name, and the meeting at Chatham in 1858
+- Holding the button that starts a scene no longer skips it
+
+Scripted checks on the finished build are listed in `docs/TESTING.md`. Not checked: a real phone, a physical controller, play by hand, frame rate.
+
 ## 0.14.0 (29 December 2026)
 
 Chapter 9, *The Last Master*. Under the ironworks are the old saltpeter workings, and Isaiah follows his son's voice down into them.

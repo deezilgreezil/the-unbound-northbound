@@ -444,7 +444,10 @@ function pit(w: World) {
     z: Z - hz,
     set: (k: number) => {
       gate.position.y = y + 2.5 * k;
-      (col as any).on = k < 0.9;
+      const was = (col as any).on,
+        on = k < 0.9;
+      (col as any).on = on;
+      if (was !== on) w.nav.bake(X - 8, Z - hz - 3, X - 2.6, Z - hz + 3);
     },
   };
   w.lamp(X - 6.3, y + 2.4, Z - 3.2, 15, 13);

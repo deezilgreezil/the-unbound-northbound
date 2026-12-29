@@ -16,6 +16,8 @@ Chapters 1 to 5. Ticked means built and tested by script; see TESTING.md for wha
 - [x] **Chapter 7:** the hill, the tobacco barn, the forwarding house and the box, the parting and the choice about the books, three loads across, the windlass, Moses, The Drowned, both banks at the end; hand-over from Chapter 6
 - [x] **Chapter 8:** the charcoal yard, the charging bridge, the people at work, Disruption, the bunkhouse and the choice, wax and key, the pay office, the Ironbound and the works against him, the room under the hill; hand-over from Chapter 7
 - [x] **Chapter 9:** the forks and the counting, the ward and its lamp, Liberation, the name plates, the parlour and the papers, the cavern, the Eternal Master in three parts
+- [x] **Chapter 10:** the workroom and the jars, the three doors, the ten goodbyes, the wall, the three stands, the choice, the culvert, the river; hand-over from Chapter 9
+- [x] **Epilogue:** the ploughshare, the porch, the errands, the sign, the credits, the room in Washington; hand-over from Chapter 10
 - [x] **Everywhere:** cover, hiding in mud, auto aim
 - [ ] **7 Polish:** play on real phones and desktops, tune by hand, measure frame rate, recorded voices
 - [ ] **8 Deployment:** private playable page is up; a public host is the owner's decision

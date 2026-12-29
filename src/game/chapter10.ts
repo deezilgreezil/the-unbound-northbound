@@ -260,9 +260,14 @@ export class Chapter10 extends Chapter {
       if (this.stage === l.stage && this.stage === 'run10') {
         l.flags.tries10 = (F.tries10 || 0) + 1;
         for (const k of ['st10', 'hb10', 'turn10', 'h10_arm', 'h10_grab', 'h10_open']) if (F[k] !== undefined) l.flags[k] = F[k];
+        if (F.st10 === 1) l.flags.bar10 = Math.min(0.7, this.bar);
         l.p.hp = 100;
       }
-      if (this.stage === 'room10') l.flags.tries10 = (F.tries10 || 0) + 1;
+      if (l.stage === 'room10') {
+        // he comes to beside the boy, not out in the open with a jar in his hand
+        l.flags.tries10 = (F.tries10 || 0) + 1;
+        Object.assign(l.p, { x: WORK.x + 1.6, z: WORK.z + 8.2, hp: 100 });
+      }
       if (!l.inv.slots.some((s) => s.id === 'salve')) l.inv.slots.push({ id: 'salve', n: 1 });
     }
     await super.retry();
@@ -821,7 +826,7 @@ export class Chapter10 extends Chapter {
   }
   // ---------------------------------------------------------------- getting out
   private mercyFor() {
-    return Math.max(0.5, 0.95 - 0.1 * (this.flags.tries10 || 0));
+    return Math.max(0.4, 0.92 - 0.1 * (this.flags.tries10 || 0));
   }
   /** one of the three places it has to be stopped. `k`: which */
   private standoff(k: number) {
@@ -837,17 +842,18 @@ export class Chapter10 extends Chapter {
       hard = settings.difficulty === 'harrowing';
     F.st10 = k;
     this.hold = k;
-    this.bar = 0;
+    // Ruth does not start again from nothing because he fell over
+    this.bar = k === 1 ? F.bar10 || 0 : 0;
     this.unboss();
     const m = new Mother(R.anchors10[k - 1], k === 3 ? R.heart10 : null, k === 3 ? 3 : k);
     (G as any).boss = m;
     m.boy = () => (this.stage === 'run10' && s.mode === 'act' ? { x: s.pos.x, y: s.pos.y, z: s.pos.z } : null);
-    m.most = k === 3 ? (easy ? 2 : hard ? 3 : 2) : 1;
+    m.most = k === 3 ? 2 : 1;
     if (k === 3 && F.hb10) m.body = F.hb10;
     m.active = true;
     m.cd = 1.6;
     G.mercy = this.mercyFor();
-    if (!hard) p.hp = Math.max(p.hp, easy ? 100 : 75);
+    p.hp = Math.max(p.hp, easy ? 100 : hard ? 65 : 80);
     if (p.weapon?.id !== 'hammer' && (p.weapon as any)?.id === 'fists') p.equip?.('hammer');
     this.boyT = 0;
     // everybody gets to where they are going to be

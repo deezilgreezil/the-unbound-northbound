@@ -143,7 +143,8 @@ function toTitle() {
 }
 let titleT = 0,
   last = 0,
-  skipT = 0;
+  skipT = 0,
+  scene: any = null;
 bus.on('quit', () => {
   bus.emit('fade', { to: 0, d: 0 });
   toTitle();
@@ -180,7 +181,9 @@ export function step(dt: number) {
   if (G.mode === 'cine') {
     const h =
       I.down.has('interact') || I.down.has('dodge') || I.down.has('pause') || I.down.has('ok');
-    skipT = h ? skipT + dt : 0;
+    // (the press that began the scene is not a wish to miss it)
+    if (G.cine.gen !== scene) ((scene = G.cine.gen), (skipT = -99));
+    skipT = h ? (skipT < -1 ? -99 : skipT + dt) : 0;
     if (skipT > 0.9) {
       skipT = 0;
       G.cine.skip();
