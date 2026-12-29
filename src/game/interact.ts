@@ -153,6 +153,26 @@ export class Interacts {
     label: 'Break its hold',
     act: () => G.sense.disrupt(),
   };
+  /** and what comes after the link is hit: the name */
+  private lib: Use = {
+    id: 'liberate',
+    x: 0,
+    y: 0,
+    z: 0,
+    r: 9,
+    prio: 10,
+    hold: 0.75,
+    label: () => (this.kin ? `Call ${this.kin.nm} back` : ''),
+    act: () => G.sense.liberate(this.kin),
+    tick: (k: number) => {
+      const e = this.kin;
+      if (!e) return;
+      // nobody gets up again while they are being spoken to
+      e.kneelFor = Math.max(e.kneelFor, e.actT + 0.7);
+      sound.play('heart', { v: 0.5 + k * 0.5, gap: 0.3 });
+    },
+  } as any;
+  private kin: any = null;
   private mudT = 0;
   private mudOk = false;
   private muddy(dt: number) {
@@ -213,6 +233,15 @@ export class Interacts {
       best.x = p.pos.x;
       best.y = p.pos.y;
       best.z = p.pos.z;
+    }
+    const kin = G.mode === 'play' && p.alive && p.act !== 'grab' ? G.sense?.callable() : null;
+    if (kin) {
+      if (kin !== this.kin) this.holdT = 0;
+      this.kin = kin;
+      best = this.lib;
+      best.x = kin.pos.x;
+      best.y = kin.pos.y;
+      best.z = kin.pos.z;
     }
     if (best !== this.cur) {
       this.cur = best;

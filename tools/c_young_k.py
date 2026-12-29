@@ -4,7 +4,7 @@ HAIR=(.070,.052,.044)
 LR=S0.LR
 SHAPE=dict(race={'african':1},age=-1.0,muscle=.34,weight=.18,height=-.10,prop=.5,extra={**LR('ears/%s-ear-scale-incr',.9),**LR('ears/%s-ear-wing-incr',.6),**LR('cheek/%s-cheek-bones-incr',.5),'head/head-oval':.6,'head/head-age-decr':.5,'forehead/forehead-scale-vert-incr':.3,'nose/nose-width3-incr':.3,'chin/chin-width-decr':.5,'chin/chin-height-incr':.25,'mouth/mouth-scale-horiz-incr':.4,'measure/measure-shoulder-dist-decr':.6,'torso/torso-scale-horiz-decr':.55,'measure/measure-neck-circ-decr':.7,'measure/measure-upperarm-circ-decr':.6})
 WARP=dict(head=1.13,eye=(1.24,1.36),jaw=.94,chin=.04,nose=.92,gaunt=.03,brow=.01,hands=1.12,mouth=1.02)
-def hp(k): return [(0,-70),(34,-70),(56,-66),(68,-56),(80,-44),(98,-38),(130,-36),(175,-20),(215,4),(258,16),(262,16),(262,-164),(0,-164)]
+def hp(k): return [(0,-70),(34,-70),(56,-66),(68,-56),(80,-44),(98,-38),(130,-36),(175,-20),(215,4),(258,16),(262,16),(262,-300),(0,-300)]
 def ex(p,g):
     B=g['B']; p.line([(-10,g['by']-9),(0,g['by']-11),(10,g['by']-9)],[.1,1.2,.1],B)
 st=dict(tone=(.395,.238,.160),hair=HAIR,lip=(.47,.235,.185),liph=(6.4,8.2),nosew=14.0,browt=6.0,browtilt=3.2,browgap=11,line=1.0,frown=0,cheek=1,naso=0,sad=0,mus=0,beard=0,fade=0,extra=ex,hairpoly=hp)

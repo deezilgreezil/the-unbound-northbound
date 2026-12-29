@@ -292,6 +292,24 @@ export const DOCS: Record<string, { t: string; by: string; b: string; ch?: numbe
     by: 'Dr. Elias Whitmore, the ink still wet',
     b: 'Dec. 14.\n\nSubject S.F., 9. Slept five hours. Ate. Asked if I had children. I said not. He said that was probably best.\n\nHe hears it more plainly than any adult I have tried, and is less afraid of it. He says there is somebody very old in there who is frightened of the dark. I have been eleven years at this and never thought to ask it how it felt.\n\nHe counts. When he counts, it is quiet. Mr. A. believes the boy obeys it. I believe that for eight days it has been obeying the boy.\n\nThe father came. I put it to him fairly.\n\nRefused.\n\nI find that I am glad. I must be careful of that.',
   },
+  isaiah9: {
+    ch: 9,
+    t: 'The file on the smith',
+    by: 'In the records room, on top',
+    b: 'FREEMAN, ISAIAH. Abt. 34. Smith. Providence.\n\nOct. 10. Wife and child removed. Subject to be LEFT. He is not to be told why. He is not to be sold, nor flogged past use, nor let die. The overseer has his instructions and does not like them.\n\nQuestion put by Mr. A.: what will he do?\n\nNov. 18. Out by the main gate, with others.\nNov. 22. Bayou. Exposed to it. Did not sicken.\nDec. 3. Mercy. Was made to forge five locks. All five have since been opened by him.\nDec. 7. Good Accord. It let go of him. It has never let go of anybody.\nDec. 14. Harrow. Dr. W. put the offer. Refused.\n\nWe have now shut fourteen doors in front of this man, and he has not once asked what we were measuring.\n\nAt the foot, in the Colonel\u2019s hand:\n\nLet him come.',
+  },
+  family9: {
+    ch: 9,
+    t: 'Two files, tied together',
+    by: 'In the records room, underneath',
+    b: 'FREEMAN, SARAH. Abt. 29. Reads, and hides it. Will not swallow a thing until she has been told what it is for. Exposed eleven times, at the Junction. No growth. Room made ready: quilt, line, sewing.\n\nFREEMAN, SAMUEL. 9. Counts. Exposed four times. No growth. See Dr. W.\u2019s separate notes, which he keeps locked up, from me.\n\nWe had supposed that it was in the blood. We have looked in the blood.\n\nIt is a simpler thing, and a good deal less convenient. Each of the three is holding on to the other two. It cannot find the end of the string. Part them, and you may measure the pull.\n\nSeparate accordingly.\n\nAnd low down, in chalk, in a child\u2019s hand:\n\nSHE DONT LIKE YELOW',
+  },
+  letter9: {
+    ch: 9,
+    t: 'A letter, not sent',
+    by: 'Col. Augustus Ashcroft, on the writing table',
+    b: 'Gentlemen,\n\nYou ask me again whether October was intended.\n\nIt was not. I had agreed to eleven, at Providence, under observation, in a locked barn. One of them got a board off the wall. She did not run for the road. She went home. She lay down in the quarters with her sister\u2019s children, and by morning there were forty.\n\nI did not order it. I did not foresee it. I have let it be thought that I did both, because nobody gives a second plantation to a man who has mislaid the first.\n\nIt does not matter now who let it out. It will matter who is found holding it.\n\nI have had the parlour put up again down here. I find that I think better in it. The clock is right twice a day, which is as often as I need it.',
+  },
 };
 export const HISTORY: Record<string, { t: string; b: string }> = {
   about: {
@@ -437,6 +455,14 @@ export const HISTORY: Record<string, { t: string; b: string }> = {
   kyiron: {
     t: 'Iron in Kentucky',
     b: 'Kentucky\u2019s iron works used enslaved labour from the start. The Bourbon Iron Works, built on Slate Creek in 1791, made kettles and plowshares, and cannonballs that went down the Mississippi in the War of 1812. Enslaved people did much of the heavy work there, and some of the most skilled. It shut in 1838. Harrow Furnace, and what is done in it here, are invented.',
+  },
+  saltpeter: {
+    t: 'Under Kentucky',
+    b: 'Enslaved African Americans worked in the depths of Mammoth Cave from the 1700s, making saltpeter for gunpowder, and the National Park Service describes the hours as long and the conditions as poor. The cave\u2019s first guides, from 1838, were enslaved men named Stephen, Mat, Nick and Alfred. Stephen Bishop found miles of it that nobody had seen, and in 1842 he drew the map from memory. He did gain his freedom. He died in the summer of 1857. The mine and the rooms in this chapter are invented.',
+  },
+  freepapers: {
+    t: 'Free papers',
+    b: 'In Virginia a law of 1801 had county officials list every free Black person each year, with their trade and where they lived. The certificate a clerk gave them had to be carried at all times. Any white person could ask to see it. Someone who could not prove that they were free could be jailed, or sold into slavery. A paper could say that a man was free. It could be lost, or taken off him, on any road.',
   },
 };
 export const BARKS: Record<string, string[]> = {

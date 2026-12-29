@@ -318,6 +318,19 @@ export abstract class Enemy {
   }
   update(dt: number) {
     this.far = dist2(this.pos.x, this.pos.z, G.player.pos.x, G.player.pos.z);
+    if (this.freed) {
+      if (this.far > 40) return;
+      this.actT += dt;
+      if (this.actT > 1.6 && !(this.marks & 512)) {
+        this.marks |= 512;
+        this.ch.an.set('both', 'kneel_talk', { loop: true, fade: 5 });
+      }
+      this.pos.y = damp(this.pos.y, G.world.col.floor(this.pos.x, this.pos.z, this.pos.y, 0.55).h, 14, dt);
+      this.ch.g.position.copy(this.pos);
+      this.ch.g.rotation.set(0, this.yaw, 0);
+      this.ch.update(dt);
+      return;
+    }
     if (!this.alive) {
       this.deadT += dt;
       if (this.deadT < 4.5) {
@@ -850,6 +863,31 @@ export abstract class Enemy {
       if (!this.ride || this.ride.y > this.pos.y - 1) G.stage.fx.decals.put(this.pos.x, this.pos.z, 0.42, this.dark ? 'scorch' : 'pool');
       sound.play('ov_die', { v: 0 });
     }, 900);
+  }
+  /** what his mother called him, when somebody has found it out */
+  nm = '';
+  /** let go of. Not a foe any more, and not dead: somebody cold, on his knees, wondering what month it is */
+  freed = false;
+  loosen() {
+    if (!this.alive) return;
+    this.alive = false;
+    this.freed = true;
+    this.hp = 0;
+    this.deadT = 0;
+    this.solid = false;
+    this.hiddenFoe = true;
+    this.kneeling = this.dark = false;
+    this.act = 'freed';
+    this.actT = 0;
+    this.tellT = 0;
+    this.onFire = 0;
+    this.vel.set(0, 0, 0);
+    if (G.player.grabber === this) G.player.release(false);
+    Tokens.drop(this);
+    this.ch.an.set('both', 'kneel_loop', { loop: true, fade: 12 });
+    const m = this.ch.mats.skin as any;
+    if (m?.emissive) m.emissiveIntensity = 0;
+    bus.emit('freed', this);
   }
   onDeath(_h: any) {}
   afterDeath(_dt: number) {}

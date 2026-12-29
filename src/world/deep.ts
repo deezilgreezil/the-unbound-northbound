@@ -354,6 +354,34 @@ function miner(w: World, x: number, z: number, y: number) {
   const b = w.b.at(x, h, z);
   b.board('iron', 0, y + 0.1, 0, 0.025, 0.5, 0.025, { plank: false });
 }
+/** the same again, on a rope that runs */
+function hoist(w: World, x: number, z: number, ref: string) {
+  const h = w.H(x, z),
+    g = new T.Group(),
+    M = w.mats as any,
+    wood = new T.MeshStandardMaterial({ map: M.planks.map, color: 0x8a6c50, roughness: 0.9, side: T.DoubleSide }),
+    iron = new T.MeshStandardMaterial({ color: 0x3c3a40, roughness: 0.7 });
+  const add = (geo: T.BufferGeometry, m: T.Material, y: number) => {
+    const o = new T.Mesh(geo, m);
+    o.position.y = y;
+    o.castShadow = o.receiveShadow = true;
+    g.add(o);
+  };
+  add(new T.CylinderGeometry(0.66, 0.58, 1.1, 14, 1, true), wood, 0.6);
+  add(new T.CylinderGeometry(0.58, 0.58, 0.06, 14), wood, 0.1);
+  for (const q of [0.25, 0.95]) add(new T.CylinderGeometry(0.69, 0.68, 0.08, 14, 1, true), iron, q);
+  add(new T.CylinderGeometry(0.03, 0.03, 18, 5), iron, 10.2);
+  for (const s of [-1, 1]) {
+    const o = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 1.7, 5), iron);
+    o.position.set(s * 0.33, 1.95, 0);
+    o.rotation.z = s * 0.38;
+    g.add(o);
+  }
+  g.position.set(x, h, z);
+  w.group.add(g);
+  w.col.add({ kind: 1, x, z, r: 0.75, y0: h - 0.5, y1: h + 1.15, sight: false } as any);
+  w.ref[ref] = { x, y: h, z, g };
+}
 function kibble(w: World, x: number, z: number, ref: string) {
   const h = w.H(x, z),
     b = w.b.at(x, h, z);
@@ -1086,7 +1114,57 @@ function cavern(w: World) {
     col.on = false;
     return { x, y, z, m, col, L };
   });
-  kibble(w, -15.2, -62.4, 'lift9');
+  // what it has grown between itself and the door. It draws back when there is nobody left telling it to stay shut
+  const hedge: { m: T.Mesh; col: any; a: number }[] = [];
+  for (let q = 0; q < 13; q++) {
+    const a = -1.5 + (q / 12) * 3.0,
+      c = new Cords(),
+      hx = tx + Math.sin(a) * 6.5,
+      hz = tz + 0.8 + Math.cos(a) * 6.5,
+      y = height(hx, hz);
+    for (let i = 0; i < 4; i++) {
+      const e = a + (i - 1.5) * 0.075,
+        f = i % 2 ? 1 : -1,
+        d = 6.5 + f * 0.22;
+      c.add(
+        [
+          [tx + Math.sin(e) * d, y - 0.5, tz + 0.8 + Math.cos(e) * d],
+          [tx + Math.sin(e + f * 0.1) * (d - 0.1), y + 0.7, tz + 0.8 + Math.cos(e + f * 0.1) * (d - 0.1)],
+          [tx + Math.sin(e - f * 0.06) * d, y + 1.35 + (i % 3) * 0.16, tz + 0.8 + Math.cos(e - f * 0.06) * d],
+          [tx + Math.sin(e + f * 0.16) * (d + 0.25), y + 1.9 + ((q + i) % 3) * 0.2, tz + 0.8 + Math.cos(e + f * 0.16) * (d + 0.25)],
+        ],
+        0.15,
+        0.03,
+        q * 4 + i,
+        9,
+        5,
+        0.2,
+      );
+    }
+    hedge.push({ m: c.put(w), a, col: w.col.add({ x: hx, z: hz, hx: 0.95, hz: 0.28, yaw: a, y0: y - 1, y1: y + 2.6, sight: false, shot: false, surf: 'wood' } as any) });
+  }
+  w.ref.hedge9 = {
+    set: (k: number) => {
+      for (const q of hedge) {
+        const mid = Math.abs(q.a) < 0.7,
+          o = mid ? k : 0;
+        q.m.position.y = -2.9 * o;
+        q.m.visible = o < 0.99;
+        (q.col as any).on = o < 0.5;
+      }
+    },
+  };
+  hoist(w, -15.2, -62.4, 'lift9');
+  // boards, out over the pool, so that visitors might be brought up close and not wet their feet
+  {
+    const jy = 0.32,
+      q = w.b.at(-0.9, jy, tz + 4.8);
+    dye(q, 0.8, 0.05);
+    q.floor('planks', -2.1, 2.1, -1.7, 1.7, 0, { col: false });
+    for (const s of [-1, 1]) for (const v of [-1.5, 1.5]) q.board('beam', s * 1.95, -0.6, v, 0.2, 1.3, 0.2, { plank: false });
+    dye(q);
+    q.solid(0, 0, 4.2, 3.4, -0.4, 0, { walk: true, solid: false, sight: false, surf: 'wood' });
+  }
   w.ref.heart9 = { x: X, y: HEART9.floor, z: Z, trunk: { x: tx, z: tz }, mass, glow: g, feeders, samuel: { x: tx, y: 0.62, z: tz + 2.86 } };
 }
 function mind(w: World) {

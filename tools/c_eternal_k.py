@@ -1,6 +1,6 @@
 """THE ETERNAL MASTER: Colonel Augustus Ashcroft, in his white summer linen, wearing the front of the big house on his back."""
 import ink2; from ink2 import *; import c_ashcroft_k as A0
-from c_ashcroft_k import hp
+A0.hp=lambda k,h=A0.hp:[(a,-300 if b==-164 else b) for a,b in h(k)]
 BLK=(.055,.030,.045); RED=(.700,.120,.050); BARK=(.215,.140,.130); SC=1.46
 def ex(p,g):
     A0.ex(p,g); B=g['B']; ic,oc=g['ic'],g['oc']; lx,lz=g['lipx'],g['lz']; m=(ic[0]+oc[0])/2; r=np.random.default_rng(3)

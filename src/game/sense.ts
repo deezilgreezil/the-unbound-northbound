@@ -193,6 +193,27 @@ export class Sense {
     bus.emit('sense', false);
     bus.emit('disrupted', L);
   }
+  /** LIBERATION. Somebody on their knees, with nothing holding them for the moment, near enough to be spoken to */
+  callable(): any {
+    if (!G.inv.s.up.includes('liberate')) return null;
+    const p = G.player.pos;
+    let b: any = null,
+      bd = 2.5;
+    for (const e of G.enemies as any[]) {
+      if (!e.alive || !e.kneeling || !e.dark || !e.nm || e.isBoss || e.act === 'taken' || e.act === 'held') continue;
+      const d = dist2(e.pos.x, e.pos.z, p.x, p.z);
+      if (d < bd && Math.abs(e.pos.y - p.y) < 1.6) ((bd = d), (b = e));
+    }
+    return b;
+  }
+  liberate(e: any) {
+    if (!e?.alive) return;
+    e.loosen();
+    this.root = clamp(this.root - 22, 0, 100);
+    sound.play('choir', { v: 0.7, r: 1.7 });
+    sound.play('chain', { x: e.pos.x, y: 1, z: e.pos.z, v: 0.7, r: 1.4 });
+    G.stage.fx.embers(e.pos.x, e.pos.y + 1, e.pos.z, 0.6, 16);
+  }
   /** which way his legs go when they are not altogether his */
   bend(x: number, z: number, mag: number): [number, number, number] {
     if (this.grip <= 0) return [x, z, mag];
