@@ -44,6 +44,11 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 | Chapter 8, start to ending, Story | reached the ending |
 | Chapter 8, Harrowing | reached the Ironbound; the Ironbound beaten after five deaths |
 | Chapter 8, load at every stage and between its choices | all correct |
+| Chapter 9, start to ending, both choices (finished build, Survival) | reached the ending |
+| Chapter 9, Story and Harrowing | reached the ending; five deaths on Harrowing, in the mine and the ward |
+| Chapter 9, calling nobody back | reached the ending |
+| Chapter 9, load at every stage and part of the fight, and from the end of Chapter 8 | all correct |
+| Chapter 9, simulated controller: calling back, name plate, breaking a hold, the islands | all worked |
 | End of Chapter 7 into Chapter 8, a new save and one made in 0.12.0 | gear and choice carried over |
 | A simulated controller: title, settings and its sliders, new game, skipping a scene, walking, every action, satchel, journal, map, whole road, unplugging | all work |
 | Chapter 4, start to ending, telling Ruth (finished build, Survival) | reached the ending, no deaths; other runs died once in the siege |

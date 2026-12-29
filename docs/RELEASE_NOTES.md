@@ -1,5 +1,21 @@
 # Release notes
 
+## 0.14.0 (29 December 2026)
+
+Chapter 9, *The Last Master*. Under the ironworks are the old saltpeter workings, and Isaiah follows his son's voice down into them.
+
+- Four new places, none of them laid out like another: a mine that forks in the dark, a round ward with a lamp turning in the middle of it, Colonel Ashcroft's own parlour, kept exactly as it was, sixty yards under a hill, and the cavern where the Mother Root is
+- Samuel is counting. At each fork two voices are counting, and only one of them never skips a number
+- Liberation, the last of the four things Isaiah learns: break the hold on somebody, call them by their name, and they come back. Six people are held in the ward, and their names have to be listened for. Easter is the first
+- Ashcroft makes his offer: free papers for all three of them. Burn them or keep them
+- The fight has three parts. The people he holds, who get up again until they are called back; Ashcroft joined to the Root, and the three roots that feed him; and the inside of it, where four people from Isaiah's life are holding him up
+- The ones he holds can also be put down for good without calling anybody back. It is longer
+- Three new people drawn: Ashcroft grown into the Root, Isaiah's father, and Isaiah as a boy
+- Three papers and two entries in the record: saltpeter dug by enslaved men, and what free papers did and did not do
+- The old workings are on the whole road map, with three lost names to find
+
+Scripted checks on the finished build: all nine chapters reached their endings; Chapter 9 on all three difficulty settings, both choices about the papers, and with and without calling people back; every point it can be saved at loads again; a simulated controller called somebody back, took a name plate and worked the fight. Not checked: a real phone, a physical controller, play by hand, frame rate.
+
 ## 0.13.2
 
 - Cover is found from further off when a gunman has seen you (about eight metres), and on sloping ground, where it was being missed.
