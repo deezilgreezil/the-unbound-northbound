@@ -109,6 +109,11 @@ export class Roam extends Chapter {
       R.hatch.set(2);
       R.under.dead(true);
     }
+    if (n === 9) {
+      // the lamp has stopped going round, and nobody has wound it
+      R.eye9.set(false);
+      R.hedge9.set(1);
+    }
     if (n === 8) {
       // nobody has fed it
       R.throat.set(false);
@@ -212,6 +217,7 @@ export class Roam extends Chapter {
     if (n === 5) this.bench('forge', G.world.ref.bench5);
     if (n === 7) this.grave();
     if (n === 8) this.bench('forge', G.world.ref.forge8);
+    if (n === 9) this.bench('fire', { x: G.world.ref.parlor9.x + 5.7, y: 8, z: G.world.ref.parlor9.z });
     this.wild();
   }
   private bench(w: string, o: any) {

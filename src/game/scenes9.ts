@@ -38,6 +38,17 @@ function* gap(): Scene {
 const Y = (x: number, z: number, a: number, b: number) => yawOf(a - x, b - z);
 const A = 'Colonel Ashcroft';
 
+/** somebody with their head down: from in front of them, near the floor, looking up */
+const low = (n: Npc, s: number, f: number, d = 1.1, t = 7) => {
+  n.ch.g.updateMatrixWorld(true);
+  const h = n.ch.bonePos('head'),
+    x = Math.sin(n.yaw),
+    z = Math.cos(n.yaw),
+    y = n.pos.y;
+  const m = (k: number, ff: number) => [h.x + x * k + z * 0.5 * s, y + 0.28, h.z + z * k - x * 0.5 * s, h.x + x * 0.04, h.y - 0.03, h.z + z * 0.04, ff];
+  S(m(d, f), m(d - 0.12, f - 4), t);
+};
+
 /** through the hole in the wall */
 export function* under(ch: Chapter9): Scene {
   const { x, z } = G.world.ref.start,
@@ -94,7 +105,7 @@ export function* easter(ch: Chapter9): Scene {
   fade(1, 0.7);
   yield 2.4;
   yield mine('They\u2019ve got her tied to it. She never even pulled.', 2.8);
-  face(e, 1, 30, 0.9, 8);
+  low(e, 1, 40);
   sound.play('choir', { v: 0.6, r: 0.8 });
   yield 1.6;
   yield speak(null, 'Everybody', 'Lie down. It is easier if you lie down.', 3);
@@ -107,13 +118,15 @@ export function* easter(ch: Chapter9): Scene {
   yield speak(null, 'A little girl, somewhere in it', 'Easter! Easter, you\u2019re burning the bread!', 2.8);
   yield 0.8;
   yield mine('Easter?', 1.2);
-  face(e, -1, 29, 0.88, 9);
+  low(e, -1, 38, 1.0, 9);
   yield 1.2;
   yield mine('Is that you? Easter?', 1.8);
   yield 1.4;
   sound.play('chain', { v: 0.8, r: 1.4 });
   ch.calm9(e);
   e.play('kneel_talk', true);
+  yield 0.3;
+  face(e, 1, 34, 1.0, 9);
   G.stage.fx.embers(k.x, y + 1.1, k.z, 0.5, 14);
   yield 1.6;
   yield speak(e, 'Easter', '\u2026Say it again.', 1.6);

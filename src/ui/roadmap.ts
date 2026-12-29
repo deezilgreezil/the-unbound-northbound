@@ -2,7 +2,7 @@ import { Rng } from '../core/math';
 import { road, LAST } from '../game/road';
 import { NEXT, PLACES } from '../game/places';
 const WORDS = [[8, 95, 8], [38, 94, 9], [80, 64, 9], [60, 27, 8]];
-/** The whole of it on one sheet: Louisiana at the bottom, Ohio at the top. The country is real. The eight places in it are not. */
+/** The whole of it on one sheet: Louisiana at the bottom, Ohio at the top. The country is real. The places in it are not. */
 export function drawRoad(c: HTMLCanvasElement, here: number, sel: number) {
   const dpr = Math.min(2, devicePixelRatio || 1),
     W = c.clientWidth || 600,

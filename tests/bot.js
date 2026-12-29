@@ -1802,6 +1802,165 @@ window.play = {
     bot.until(() => g.ch.stage === 'end', 200);
     return g.ch.stage === 'end';
   },
+  // ---- Chapter Nine
+  drift9() {
+    const g = G(),
+      calm = () => bot.until(() => !g.enemies.some((e) => e.alive && !e.hiddenFoe && ['engaged', 'hunting', 'searching'].includes(e.alert)), 60);
+    if (bot.wrong && !g.ch.flags.t_wrong0) {
+      bot.go(12, 92.6, { limit: 40 });
+      calm();
+    }
+    for (const [x, z] of [[0, 104], [-2, 92], [-4, 82], [0, 73], [3, 64], [0, 54], [0, 40]]) {
+      if (g.ch.stage !== 'drift9') break;
+      bot.go(x, z, { limit: 60 });
+      calm();
+    }
+    bot.until(() => g.ch.stage !== 'drift9', 6);
+    return g.ch.stage !== 'drift9';
+  },
+  ward9() {
+    const g = G(),
+      f = (k) => g.ch.flags[k],
+      calm = () => bot.until(() => !g.enemies.some((e) => e.alive && !e.hiddenFoe && ['engaged', 'hunting', 'searching'].includes(e.alert)), 90);
+    calm();
+    if (!f('easter9')) {
+      bot.use('easter9', { limit: 60 });
+      bot.until(() => f('easter9') && g.mode === 'play', 120);
+    }
+    if (f('easter9') && !bot.nocall)
+      for (const id of ['se0', 'se2', 'sw0', 'sw1', 'sw2']) {
+        if (f('up_' + id)) continue;
+        calm();
+        const u = g.use.list.find((q) => q.id === 'held_' + id);
+        bot.go(u.x, u.z, { r: 1.4, limit: 50 });
+        for (let i = 0; i < 260 && !f('up_' + id); i++) {
+          if (bot.menus() || bot.fight()) continue;
+          const L = bot.lookAt(u.x, u.y, u.z, 0.4);
+          if (!f('nm_' + id)) bot.send({ ...L, down: !g.sense.on && g.sense.can && bot.alt() ? ['sense'] : [] });
+          else if (g.sense.on) bot.send({ ...L, down: bot.alt() ? ['sense'] : [] });
+          else bot.send({ ...L, down: g.use.cur?.id === 'held_' + id ? ['interact'] : [], my: g.use.cur?.id === 'held_' + id ? 0 : 0.4 });
+        }
+        if (!f('up_' + id)) bot.say('left ' + id + ' cur ' + g.use.cur?.id);
+      }
+    if (!f('l_smith')) bot.use('lk9_smith', { opt: true });
+    if (!f('l_family')) bot.use('lk9_family', { opt: true });
+    for (const k of ['sarah', 'samuel', 'isaiah'])
+      if (!f('pl_' + k)) {
+        calm();
+        bot.use('plate_' + k);
+        bot.until(() => f('pl_' + k), 3);
+      }
+    calm();
+    bot.use('hang9');
+    bot.until(() => g.ch.stage !== 'ward9', 8);
+    return g.ch.stage !== 'ward9';
+  },
+  parlor9() {
+    const g = G(),
+      F = () => g.ch.flags;
+    bot.until(() => g.mode === 'play', 60);
+    if (F().papers9 === undefined) {
+      bot.go(0, -6.4, { limit: 40 });
+      bot.until(() => F().papers9 !== undefined && g.mode === 'play', 260);
+    }
+    if (F().papers9 !== undefined) {
+      bot.use('lk9_letter', { opt: true });
+      bot.go(0, -26, { limit: 40 });
+      bot.until(() => g.ch.stage !== 'parlor9', 5);
+    }
+    return g.ch.stage !== 'parlor9';
+  },
+  heart9() {
+    const g = G(),
+      F = () => g.ch.flags,
+      J = { brk: 0, call: 0 };
+    bot.until(() => g.mode === 'play', 60);
+    if (!F().phase9) {
+      bot.go(0, -40, { limit: 40 });
+      bot.go(18, -56, { limit: 60 });
+      bot.go(12, -62, { limit: 40 });
+      bot.until(() => F().phase9 && g.mode === 'play', 200);
+    }
+    let last = '',
+      side = 1,
+      hold = 0,
+      ph = 0;
+    bot.until(
+      () => g.ch.stage !== 'heart9' || F().phase9 === 4,
+      bot.cap || 600,
+      () => {
+        const b = g.boss,
+          p = g.player,
+          R = g.world.ref;
+        if (g.mode !== 'play') return bot.send({});
+        if (F().phase9 !== ph) bot.say(`phase ${(ph = F().phase9)} hp ${Math.round(p.hp)} ${JSON.stringify(J)}`);
+        const to = (x, z, run, L) => {
+          const n = g.world.nav.path(p.pos.x, p.pos.z, x, z, 4000)?.[0] || [x, z],
+            y = Math.atan2(n[0] - p.pos.x, n[1] - p.pos.z) - g.cam.yaw;
+          return { ...(L || bot.lookAt(x, p.pos.y + 1.2, z, 0.3)), mx: -Math.sin(y), my: Math.cos(y), down: run ? ['sprint'] : [] };
+        };
+        if (F().phase9 === 1) {
+          if (p.act === 'grab') return bot.send({ down: bot.alt() ? ['interact'] : [] });
+          const id = g.use.cur?.id;
+          if (id === 'liberate') {
+            if (bot.alt()) J.call++;
+            return bot.send({ down: ['interact'] });
+          }
+          if (id === 'break') return (J.brk++, bot.send({ down: bot.alt() ? ['interact'] : [] }));
+          const K = g.enemies.filter((e) => e.alive && e.kneeling && e.nm).sort((a, c) => Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z) - Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z))[0];
+          if (K && !bot.nocall) return bot.send(to(K.pos.x, K.pos.z, true));
+          const near = g.enemies.filter((e) => e.alive && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 6).length;
+          if (!bot.nocall && near && !g.sense.on && g.sense.can && g.sense.root < 60) return bot.send({ down: bot.alt() ? ['sense'] : [] });
+          if (g.sense.on && near) return bot.fight() || bot.send({});
+          if (!bot.fight()) bot.send(Math.hypot(p.pos.x - 2, p.pos.z + 57) > 5 ? to(2, -57) : {});
+          return;
+        }
+        if (!b?.active) return bot.send({});
+        const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z),
+          look = bot.lookAt(b.pos.x, b.pos.y + 1.6, b.pos.z, 0.4);
+        if (b.act !== last) {
+          if (bot.trace) bot.say(`${b.act} ph${b.phase} d${d.toFixed(1)} hp${Math.round(p.hp)} ${Math.round(b.body)} feed${b.feed} stood${b.stood}`);
+          last = b.act;
+          side = Math.random() < 0.5 ? 1 : -1;
+        }
+        if (hold > 0) return (hold--, bot.send({ ...look, down: ['aim'] }));
+        if (b.phase === 3 && b.waveT < 2 && Math.abs(d - b.waveT * 11) < 3.2 && Math.random() < 0.8) return ((hold = 8), bot.send({ ...look, down: ['aim'] }));
+        const sp = b.spikes.find((s) => s.t < 0.1 && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < s.ring.userData.r + 0.4);
+        if (sp && p.stam > 15 && Math.random() < 0.7) return bot.send({ ...look, mx: side, down: sp.t > -0.45 && bot.alt() ? ['dodge'] : ['sprint'] });
+        if (b.tellT > 0 && b.tellT < 0.22 && p.act === 'none' && d < (b.phase === 3 ? 9 : 5) && Math.random() < (bot.skill ?? 0.6) * 0.6) {
+          if (!b.tellRed && Math.random() < 0.5) return ((hold = 7), bot.send({ ...look, down: ['aim'] }));
+          if (p.stam > 20) return bot.send({ ...look, mx: side, down: ['dodge'] });
+        }
+        if (p.hp < 50 && !p.over && !b.kneeling && (g.inv.has('salve') || g.inv.has('cloth')) && d > 3) return bot.send({ down: bot.alt() ? ['heal'] : [] });
+        const hit = () => (d > (b.phase === 3 ? 1.6 + 1.5 * (b.size / 3.9) : 1.8) ? bot.send(to(b.pos.x, b.pos.z, d > 3, look)) : bot.send({ ...look, down: bot.alt() ? [Math.floor(bot.time()) % 3 ? 'heavy' : 'melee'] : [] }));
+        if (b.phase === 3) {
+          if (b.kneeling || g.ch.lastUp >= 0) return hit();
+          const I = Object.values(R.isles9)
+            .filter((q) => !(F().stood9 || []).includes(q.id))
+            .sort((a, c) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(c.x - p.pos.x, c.z - p.pos.z))[0];
+          if (!I) return bot.send(look);
+          if (g.use.cur?.id === 'isle9_' + I.id) return bot.send({ ...bot.lookAt(I.who.x, I.y + 1.2, I.who.z, 0.4), down: ['interact'] });
+          return bot.send(to(I.front.x, I.front.z, true));
+        }
+        if (b.kneeling) return hit();
+        const Q = R.heart9.feeders.filter((q) => q.m.visible).sort((a, c) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(c.x - p.pos.x, c.z - p.pos.z))[0];
+        if (Q) {
+          if (g.use.cur?.id?.startsWith('feed9') && p.act === 'none') return bot.send({ ...bot.lookAt(Q.x, Q.y + 1, Q.z, 0.4), down: bot.alt() ? ['interact'] : [] });
+          return bot.send(to(Q.x, Q.z, true));
+        }
+        return hit();
+      },
+    );
+    bot.until(() => g.mode === 'play', 60);
+    if (F().phase9 === 4) {
+      if (bot.wrong) for (let i = 0; i < 3; i++) (bot.use('away9', { opt: true }), bot.wait(1));
+      bot.wait(3);
+      bot.go(0, -67.6, { limit: 40 });
+      bot.go(0, -69.6, { limit: 8, r: 0.5 });
+      bot.until(() => g.ch.stage === 'end', 200);
+    }
+    return g.ch.stage === 'end';
+  },
 };
 function G() {
   return game.G;

@@ -13,12 +13,14 @@ import { DOCS, HISTORY } from '../game/story';
 import {
   chapterFive,
   chapterEight,
+  chapterNine,
   chapterSeven,
   chapterSix,
   chapterFour,
   chapterThree,
   chapterTwo,
   endEight,
+  endNine,
   endFive,
   endSeven,
   endSix,
@@ -74,7 +76,7 @@ const row = (t: string, note: string, f: () => void) => {
   b.append(h('small', '', note));
   return b;
 };
-const CH = ['The Breaking', 'Blood in the Bayou', 'Follow the North Star', 'Sanctuary', 'The Auction', 'The Congregation', 'The Crossing', 'The Foundry'];
+const CH = ['The Breaking', 'Blood in the Bayou', 'Follow the North Star', 'Sanctuary', 'The Auction', 'The Congregation', 'The Crossing', 'The Foundry', 'The Last Master'];
 const STAGE: Record<string, string> = {
   pro: 'October',
   open: 'The forge',
@@ -136,6 +138,10 @@ const STAGE: Record<string, string> = {
   pay8: 'The pay office',
   iron8: 'The casting house',
   boy8: 'Under the hill',
+  drift9: 'The old workings',
+  ward9: 'The round room',
+  parlor9: 'The front parlour',
+  heart9: 'The root of it',
 };
 const svg = (d: string, box: string) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -798,7 +804,7 @@ export class Ui {
       h(
         'p',
         'ver',
-        `Chapters One to Eight, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`,
+        `Chapters One to Nine, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`,
       ),
     ]);
     this.stack = [];
@@ -889,7 +895,8 @@ export class Ui {
       save.get('ch5end'),
       save.get('ch6end'),
       save.get('ch7end'),
-    ]).then(([s, s2, s3, s4, s5, s6, s7]) =>
+      save.get('ch8end'),
+    ]).then(([s, s2, s3, s4, s5, s6, s7, s8]) =>
       this.asks('Where does it begin?', [
         line('The prologue', 'One day in October, before all of it', () => go(() => newGame())),
         line('The Breaking', 'Chapter One. The night it begins, in the forge', () => go(() => newGame(true))),
@@ -937,6 +944,13 @@ export class Ui {
             ? 'Chapter Eight. With what you carried down to the river, and away from it'
             : 'Chapter Eight. An ironworks that has not stopped in two months, and Samuel somewhere in it',
           () => go(() => chapterEight()),
+        ),
+        line(
+          'The Last Master',
+          s8
+            ? 'Chapter Nine. With what you carried out of the casting house'
+            : 'Chapter Nine. An old mine under the furnace, a boy counting in the dark, and the man who thinks he owns them both',
+          () => go(() => chapterNine()),
         ),
       ]),
     );
@@ -1518,6 +1532,22 @@ export class Ui {
         h('p', 'now', G.ch.objective || 'Survive.'),
         roaming()
           ? h('p', '', 'I have come back down the road. There are people on it nobody wrote down.')
+          : G.ch.n === 9
+          ? h(
+              'p',
+              '',
+              (G.ch.flags.phase9 || 0) >= 4
+                ? 'He asked me what he was to do. He never in his life had to find out.'
+                : (G.ch.flags.phase9 || 0) >= 1
+                  ? 'They don\u2019t get up because he is strong. They get up because they are scared not to.'
+                  : G.ch.flags.papers9 !== undefined
+                    ? G.ch.flags.papers9
+                      ? 'I took the papers. A paper is a tool. It does not get to say what I am.'
+                      : 'I burned them. He can\u2019t sign for what he never had.'
+                    : G.ch.flags.easter9
+                      ? 'Break it off them. Then say who they are, before it can.'
+                      : 'Two voices, counting. My boy never missed a number.',
+            )
           : G.ch.n === 8
           ? h(
               'p',
@@ -1592,8 +1622,14 @@ export class Ui {
             ? road.story && !road.story.over
               ? 'The story is where I left it. I can go on with it whenever I like.'
               : (road.story?.ch || LAST) >= LAST
-                ? 'Samuel is under the hill. The whole road is open to me until I go down.'
+                ? 'Samuel has hold of it, and it has hold of him. The whole road is open to me until I go back down.'
                 : 'The next stretch of the road north is waiting for me. I can go on whenever I like.'
+            : G.ch.n === 9
+            ? (G.ch.flags.phase9 || 0) >= 4
+              ? 'Samuel. He can stop counting now.'
+              : G.inv.s.docs.includes('isaiah9')
+                ? 'They took two and left me, to see how hard I would pull. Samuel is past the last door.'
+                : 'Samuel is ahead of me in the dark. He is counting so I can find him.'
             : G.ch.n === 8
             ? G.ch.idx() >= G.ch.idx('boy8' as any)
               ? 'He is under the pay office. There is a way down behind the cage.'
@@ -1933,7 +1969,7 @@ export class Ui {
   }
   ending() {
     const n = G.ch.n;
-    const over = closed(n, [endOne, endTwo, endThree, endFour, endFive, endSix, endSeven, endEight][n - 1]());
+    const over = closed(n, [endOne, endTwo, endThree, endFour, endFive, endSix, endSeven, endEight, endNine][n - 1]());
     const s = G.stats,
       F = G.ch.flags,
       m = Math.floor(s.time / 60);
@@ -2019,8 +2055,18 @@ export class Ui {
             ? 'You asked, and eighteen people stood up and worked the furnace against him. It cost Ambrose Tull the use of an arm.'
             : 'You asked, and eighteen people stood up and worked the furnace against him. Every one of them walked out.'
           : 'You sent eighteen people to the river, and ran the works against him alone. Every one of them got there.',
-        next: 'The fire at Harrow is going out. Samuel is under the hill, and something is looking out of his eyes. The road goes down in Chapter Nine: The Last Master. It is not made yet.',
+        next: 'The fire at Harrow is going out. Samuel is under the hill, and something is looking out of his eyes. The road goes down in Chapter Nine: The Last Master. He keeps what he is carrying.',
         true: 'Harrow Furnace, Ephraim Harrow and the people of the bunkhouse are invented. Enslaved men and women made a great part of the iron in the South, hired by the year from whoever claimed them, and some did buy a wife or a child with what they earned at night. The record is in the journal.',
+        go: ['Continue to Chapter Nine', () => chapterNine()] as [string, () => any],
+      },
+      {
+        n: 'Nine',
+        t: 'The Last Master',
+        did:
+          (F.papers9 ? 'You kept the papers, for what a paper is good for. ' : 'You burned the papers he had signed. ') +
+          ((F.freed9 || 0) === 1 ? 'One person got their name back.' : `${F.freed9 || 0} people got their names back.`),
+        next: 'Colonel Ashcroft is an old man in the dark with nobody to call. Samuel has not let go. It is coming down around them in Chapter Ten: Unbound. It is not made yet.',
+        true: 'The old workings, the round ward and the Colonel are invented. Enslaved people did work saltpeter under Kentucky, enslaved guides did find and map its caves, and free Black people did have to carry papers that anybody could demand. The record is in the journal.',
       },
     ][n - 1];
     const el = h('div', 'page endp', [
@@ -2135,6 +2181,7 @@ const BUSY = new Set<string>([
   'house5', 'cells', 'mirrors', 'unlock', 'books', 'wharf',
   'night6', 'under', 'chamber', 'shepherd', 'stand7', 'moses7', 'drowned',
   'pay8', 'iron8', 'boy8',
+  'parlor9', 'heart9',
 ]);
 const later0 = (f: () => void) => setTimeout(f, 30);
 declare const __VER__: string;

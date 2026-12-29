@@ -3,7 +3,7 @@ import type { CastName } from '../actors/character';
 import { FLATS, SLIP } from '../world/ohio';
 import { FERRY } from '../world/bayou';
 import { road } from './road';
-/** Eight places, and what is still in them once the story has gone by. Everybody named here is invented. */
+/** Nine places, and what is still in them once the story has gone by. Everybody named here is invented. */
 export interface At {
   x: number;
   z: number;
@@ -708,7 +708,6 @@ export const PLACES: Place[] = [
     ch: 'Chapter Eight, The Foundry',
     m: [93, 36],
     ways: { south: 'Go back up the works road to the Ohio Landing' },
-    shut: ['Look into the dark under the hill', 'Samuel. I\u2019m coming down. Keep counting.'],
     now: 'Nobody has fed the furnace. It is the first quiet there has been on this hill in twenty-two years, and people keep stopping to listen to it.',
     south: at(2.6, -94.5, 0),
     north: at(0, 93.2, PI),
@@ -818,8 +817,110 @@ export const PLACES: Place[] = [
       { k: 'h', x: -1.2, z: 87 },
     ],
   },
+  {
+    n: 9,
+    land: 'deep',
+    name: 'The Old Workings',
+    sub: 'Kentucky, under the furnace hill',
+    ch: 'Chapter Nine, The Last Master',
+    m: [94, 50],
+    ways: { south: 'Climb back through the brick to Harrow Furnace' },
+    shut: ['Look at where Samuel is standing', 'Keep on, baby. I\u2019m coming right back to you.'],
+    now: 'The lamp has stopped going round. There are people sitting up in the beds, asking each other what year it is.',
+    south: at(0, 112.6, PI),
+    north: at(0.6, -66.4, 0),
+    sure: { easter9: 1, pl_sarah: 1, pl_samuel: 1, pl_isaiah: 1, gate9: 1, dark9: 1, phase9: 4, ok9_0: 1, ok9_1: 1, ok9_2: 1 },
+    stage: 'heart9',
+    build: 'heart9',
+    hour: 'night',
+    mood: 'sorrow',
+    papers: () => {
+      const q = R().ward.cells.records;
+      return [
+        { id: 'isaiah9', at: { x: q.spot.x, y: q.y + 0.9, z: q.spot.z }, label: 'Read the file on top', learn: 'saltpeter' },
+        { id: 'family9', at: { x: q.spot.x, y: q.y + 0.9, z: q.spot.z }, label: 'Read the two underneath' },
+        { id: 'letter9', at: { x: R().parlor9.papers.x + 0.5, y: R().parlor9.papers.y, z: R().parlor9.papers.z }, label: 'Read the letter on the table', learn: 'freepapers' },
+      ];
+    },
+    names: [
+      {
+        id: 'nine_barrels',
+        k: 'look',
+        name: 'Harry, called Barrels',
+        by: 'The old workings, at the blind end past the hoist',
+        label: 'Look at the scratches on the rock',
+        at: at(16.6, 58.9),
+        b: 'Somebody has cut it into the face with the corner of a pick, where the lamp would have hung.\n\nHARRY WAS SOLD FOR 9 BARRILS POWDER. HE MADE THE POWDER.\n\nThere are nine little barrels under it, drawn very round and careful, with the hoops on.\n\nIsaiah thinks about the hand that did it. It would have taken a week of dinners.',
+      },
+      {
+        id: 'hoistboy',
+        k: 'listen',
+        name: 'Little Frank',
+        by: 'The hoist, by the bell rope',
+        who: 'A boy, very pleased with himself',
+        t: 'One bell stop, two bells up, three bells down, and four is me saying good night to my brother. That\u2019s what four is.',
+        at: at(3.0, 65.8),
+        b: 'Nobody on the shift ever knew what four bells was for. They used to laugh about it.\n\nHe rang the hoist from the time he was eight. His brother worked the top. They were let to see each other on Sundays, but there was the rope, every night, at the end of the shift, and there was no rule about how many times you rang it.\n\nIsaiah rings it. Four.',
+      },
+      {
+        id: 'eleven',
+        k: 'root',
+        name: 'Ansel, who found it',
+        by: 'The big cavern, under the tall stones',
+        calls: true,
+        at: at(-9.6, -50.6),
+        b: 'He was hired out to look for saltpeter and found eleven miles of cave instead. He went in with a lamp in his hat and a ball of twine and came out and drew it, all of it, on the back of a feed sack.\n\nThe man who had hired him had it printed. It says so along the bottom, with that man\u2019s name.\n\nIt was Ansel who heard something breathing, and went back up, and told them not to dig there.',
+      },
+    ],
+    folk: [
+      {
+        cast: 'hollow_b' as CastName,
+        who: 'Easter',
+        from: 9,
+        at: at(6.4, 30.6, 3.6),
+        lines: [
+          'I\u2019ve gone round and asked every one of them what they\u2019re called. It takes a while. They like to tell it twice.',
+          'I can still feel where it was. Like a tooth that\u2019s been pulled. I keep putting my tongue there.',
+          'My girl\u2019s twelve now. She was eleven. I\u2019ve missed a birthday, and I am going to be so angry about it, when I\u2019ve got the time.',
+        ],
+        gift: ['salve', 1],
+      },
+      {
+        cast: 'viney',
+        who: 'Viney',
+        from: 9,
+        at: at(1.6, -9.6, 2.4),
+        lines: [
+          'Four chairs. He\u2019d laid it for four. I\u2019ve got eleven sitting down to it in shifts.',
+          'That\u2019s good china. I\u2019ve told them to put their elbows on the table.',
+          'I came down when the fire went out. I said, somebody\u2019ll want feeding.',
+        ],
+      },
+      {
+        cast: 'ashcroft' as CastName,
+        who: 'An old man',
+        from: 9,
+        at: at(0.4, -64.8, 0),
+        clip: 'kneel_talk',
+        lines: [
+          'Is it morning? Somebody ought to have opened the curtains.',
+          'I rang. I rang, and nobody came.',
+          'There was a boy who made hinges. He was worth\u2026 I had it written down, what he was worth.',
+        ],
+      },
+    ],
+    foes: [
+      { k: 'h', x: -5, z: 80 },
+      { k: 'h', x: 5, z: 63 },
+      { k: 'a', x: -12, z: 78.2 },
+      { k: 'o', x: 0, z: 54, route: [[0, 54, 4], [2.6, 66, 3]] },
+      { k: 'e', x: 8, z: -54 },
+      { k: 'd', x: -10, z: -64 },
+      { k: 'h', x: 11, z: -60 },
+    ],
+  },
 ];
 export const place = (n: number) => PLACES[n - 1];
 export const NAMES = PLACES.flatMap((p) => p.names);
-export const NEXT = { name: 'Under the hill', sub: 'Where the roots go', ch: 'Chapter Nine, The Last Master', m: [95, 51] as [number, number] };
+export const NEXT = { name: 'Where Samuel is', sub: 'Past the last door there is', ch: 'Chapter Ten, Unbound', m: [84, 58] as [number, number] };
 void FERRY;

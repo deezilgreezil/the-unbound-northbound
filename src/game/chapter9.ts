@@ -1275,7 +1275,7 @@ export class Chapter9 extends Chapter {
       at = z < -112 ? 4 : z < -22 ? 3 : z < 9.4 ? 2 : z < 41 ? 1 : 0;
     s.rain.u.amount.value = 0;
     s.sky.u.clear.value = 1;
-    s.lift = damp(s.lift, [2.3, 2.9, 3.2, 2.5, 1.9][at], 3, dt);
+    s.lift = damp(s.lift, [2.6, 3.7, 5.2, 2.9, 2.1][at], 3, dt);
     s.fogTo.c.set([0x120e0e, 0x1d1713, 0x2a2018, 0x200c0a, 0x070610][at]);
     s.fogTo.d = [0.026, 0.012, 0.005, 0.0085, 0.016][at];
     s.sky.u.glow.value.w = 0;

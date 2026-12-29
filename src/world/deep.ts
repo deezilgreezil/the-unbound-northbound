@@ -289,7 +289,7 @@ function drift(w: World) {
     [-7.4, 78.6, 1.5],
     [-2.2, 77.4, 0.2],
     [6.9, 65.6, 0.1],
-    [2.2, 61.4, 1.1],
+    [1.7, 65.5, 1.5],
   ])
     tub(w, x, z, a);
   for (const [x, z, a] of [
@@ -595,10 +595,9 @@ function fittings(w: World, C: Record<string, any>, y: number) {
     dye(b, 0.95);
     b.floor('floor', -2.6, 2.6, -2.2, 2.4, 0.02, { col: false });
     dye(b);
-    const P = (u: number, v: number) => {
-      const q = b.world(u, 0, v);
-      return { x: q.x, y, z: q.z };
-    };
+    const ca = Math.cos(c.a),
+      sa = Math.sin(c.a),
+      P = (u: number, v: number) => ({ x: c.x + u * ca + v * sa, y, z: c.z - u * sa + v * ca });
     c.at = P;
     if (c.id === 'samuel') {
       // small things, all of them the right size for him, and none of them his
@@ -657,6 +656,9 @@ function fittings(w: World, C: Record<string, any>, y: number) {
     } else {
       // three beds a side, and a person strapped to every one that was not wanted for anything else
       for (const u of [-2.9, 0, 2.9]) bed(b, u, u ? 1.0 : 1.5);
+      const lp = P(-0.2, -1.5);
+      w.lamp(lp.x, y + 2.15, lp.z, 8, 8);
+      b.board('iron', -0.2, 3.1, -1.5, 0.025, 1.9, 0.025, { plank: false });
       c.held = [P(-1.9, 0.6), P(0.95, 1.5), P(1.95, 0.2)].map((q, i) => ({ ...q, id: c.id + i, yaw: c.a + Math.PI }));
       c.spot = P(0, 0);
     }
@@ -804,7 +806,7 @@ function parlour(w: World) {
     b.board('cloth', u + 0.16, 3.2, v, 0.16, 0.34, 2.5, { plank: false });
     dye(b);
     const L = w.lights.add(X + u + 0.9, y + 2.1, Z + v, 0xffe0a8, 9, 7, { flicker: 0 });
-    w.halo(X + u + 0.4, y + 2, Z + v, 1.7, 0.16, L);
+    w.halo(X + u + 0.4, y + 2, Z + v, 2.4, 0.05, L);
     w.ref.views9.push({ m, L });
   });
   // the hearth, with a fire in it. There is no chimney

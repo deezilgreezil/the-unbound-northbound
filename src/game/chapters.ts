@@ -11,12 +11,13 @@ import { Chapter5 } from './chapter5';
 import { Chapter6 } from './chapter6';
 import { Chapter7 } from './chapter7';
 import { Chapter8 } from './chapter8';
+import { Chapter9 } from './chapter9';
 import { Roam } from './roam';
 import { place } from './places';
 import { bare, freshRoad, LAST, opened, pack, road, unpack } from './road';
-import { loadNames, loadCastEight, loadCastFive, loadCastFour, loadCastSeven, loadCastSix, loadCastThree } from '../actors/character';
+import { loadNames, loadCastEight, loadCastFive, loadCastFour, loadCastNine, loadCastSeven, loadCastSix, loadCastThree } from '../actors/character';
 /** Which chapter is being played, and the ground that belongs to it. */
-let one: Chapter, two: Chapter2, three: Chapter3, four: Chapter4, five: Chapter5, six: Chapter6, seven: Chapter7, eight: Chapter8, roam: Roam;
+let one: Chapter, two: Chapter2, three: Chapter3, four: Chapter4, five: Chapter5, six: Chapter6, seven: Chapter7, eight: Chapter8, nine: Chapter9, roam: Roam;
 export const makeChapters = () => {
   one = new Chapter();
   two = new Chapter2();
@@ -26,7 +27,8 @@ export const makeChapters = () => {
   six = new Chapter6();
   seven = new Chapter7();
   eight = new Chapter8();
-  roam = new Roam(() => [one, two, three, four, five, six, seven, eight] as any);
+  nine = new Chapter9();
+  roam = new Roam(() => [one, two, three, four, five, six, seven, eight, nine] as any);
   G.ch = one;
 };
 const quiet = () => {
@@ -42,6 +44,7 @@ const quiet = () => {
   if (G.ch === (six as any)) six.leave();
   if (G.ch === (seven as any)) seven.leave();
   if (G.ch === (eight as any)) eight.leave();
+  if (G.ch === (nine as any)) nine.leave();
   if (G.ch === (roam as any)) roam.leave();
 };
 /** back on Ashcroft land, with nobody on it */
@@ -92,6 +95,12 @@ async function toEight() {
   standOn('harrow');
   G.ch = eight as any;
 }
+async function toNine() {
+  await loadCastNine();
+  quiet();
+  standOn('deep');
+  G.ch = nine as any;
+}
 export function newGame(skip = false) {
   toOne();
   return one.newGame(skip);
@@ -138,6 +147,12 @@ export async function chapterEight(from: SaveState | null = null) {
   await toEight();
   eight.start(c7);
 }
+/** Chapter Nine, carrying whatever a finished Chapter Eight left */
+export async function chapterNine(from: SaveState | null = null) {
+  const c8 = from ?? ((await save.get('ch8end')) as SaveState | null);
+  await toNine();
+  nine.start(c8);
+}
 export async function load(s: SaveState) {
   await unpack(s);
   if (s.over) return onward(s);
@@ -149,7 +164,8 @@ export async function load(s: SaveState) {
 }
 /** put him back in the story exactly where it was */
 async function story(s: SaveState) {
-  if (s.ch === 8) await toEight();
+  if (s.ch === 9) await toNine();
+  else if (s.ch === 8) await toEight();
   else if (s.ch === 7) await toSeven();
   else if (s.ch === 6) await toSix();
   else if (s.ch === 5) await toFive();
@@ -215,6 +231,13 @@ export function endEight() {
   bus.emit('saved', { slot: 'ch8end', ok: true });
   return s;
 }
+/** and for Chapter Nine */
+export function endNine() {
+  const s = nine.snapshot();
+  save.put('ch9end', s);
+  bus.emit('saved', { slot: 'ch9end', ok: true });
+  return s;
+}
 
 // ---- the road back
 /** the ground of a place already finished, with only the people still in it */
@@ -257,7 +280,7 @@ async function onward(s: SaveState) {
   const n = s.ch || 1;
   if (n >= LAST) return travel(LAST, 'south', { ...s, over: 1 });
   road.story = null;
-  return [chapterTwo, chapterThree, chapterFour, chapterFive, chapterSix, chapterSeven, chapterEight][n - 1](s);
+  return [chapterTwo, chapterThree, chapterFour, chapterFive, chapterSix, chapterSeven, chapterEight, chapterNine][n - 1](s);
 }
 /** a chapter is done: open its ground, and leave the checkpoint standing at the end of it */
 export function closed(n: number, s: SaveState) {

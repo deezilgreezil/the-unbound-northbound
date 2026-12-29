@@ -5,6 +5,7 @@ import { BRANCH, PINEY_PATHS } from '../world/piney';
 import { BRANCH4, CELLAR, CHAPEL_PATHS, HOUSE, SHED, WELL, YARD } from '../world/chapel';
 import { HALL, LANDING_PATHS, LONG, PEN, SMITHY } from '../world/landing';
 import { BARN, FERRY7, FLATS, OHIO_PATHS, SLIP, STORE } from '../world/ohio';
+import { FORKS9, HEADINGS, HEART9, PARLOR9, TRUNK9, WARD } from '../world/deep';
 import { BUNK, CAST, CELL8, COOK, COUNT, HARROW_PATHS, HELVE, SPOUT, STACK } from '../world/harrow';
 import { ACCORD_PATHS, CHURCH, GUEST, SHED as SHED6, UNDER } from '../world/accord';
 import { Rng } from '../core/math';
@@ -49,8 +50,15 @@ const EIGHT = [
   { n: 'The works', z0: 26, z1: -40 },
   { n: 'Under the hill', z0: 104, z1: 62 },
 ];
+const NINE = [
+  { n: 'The old workings', z0: 124, z1: 38 },
+  { n: 'The round room', z0: 44, z1: -24 },
+  { n: 'The root of it', z0: -18, z1: -92 },
+];
 const sheets = () =>
-  G.ch.n === 8
+  G.ch.n === 9
+    ? NINE
+    : G.ch.n === 8
     ? EIGHT
     : G.ch.n === 7
     ? SEVEN
@@ -66,7 +74,9 @@ const sheets = () =>
               ? TWO
               : ONE;
 export const sheetNames = () =>
-  G.ch.n === 8
+  G.ch.n === 9
+    ? ['The old workings', 'The round room', 'The root of it']
+    : G.ch.n === 8
     ? ['The hill above', 'The works', 'Under the hill']
     : G.ch.n === 7
     ? ['The hill', 'The landing', 'The river']
@@ -84,6 +94,7 @@ export const sheetNames = () =>
 /** Isaiah's own map: drawn from memory and corrected as he finds things. It never shows a dot unless simplified navigation is on. */
 export function sheetNow() {
   const z = G.player.pos.z;
+  if (G.ch.n === 9) return z > 41 ? 0 : z > -20 ? 1 : 2;
   if (G.ch.n === 8) return z > 60 ? 2 : z > -38 ? 1 : 0;
   if (G.ch.n === 7) return z > 38 ? 0 : z > -22 ? 1 : 2;
   if (G.ch.n === 6) return z > 30 ? 0 : z > -80 ? 1 : 2;
@@ -411,6 +422,31 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
     }
     for (let i = 0; i < 40; i++) tree(r.sign() * r.range(24, 46), r.range(-100, -40));
   };
+  const round = (x: number, z: number, q: number, w = 2) => line(Array.from({ length: 25 }, (_, i) => [x + Math.sin((i / 24) * 6.283) * q, z + Math.cos((i / 24) * 6.283) * q]), w);
+  const deeps = () => {
+    const F9 = G.ch.flags;
+    for (const q of HEADINGS) line(q.pts, q.hw > 3 ? 9 : 4, [], q.hw > 3 ? 0.35 : 0.7);
+    text('the hole in the bricks', 9, 116, 0.8, true);
+    text('tubs', -13, 87, 0.8, true);
+    text('the hoist', 13, 66, 0.8, true);
+    FORKS9.forEach((f, i) => F9['t_wrong' + i] && text('not him', f.wrong[0] + 5, f.wrong[1] - 1, 0.8, true));
+    round(WARD.x, WARD.z, WARD.r2);
+    round(WARD.x, WARD.z, WARD.r1, 1.2);
+    round(WARD.x, WARD.z, WARD.r0, 2);
+    text(F9.dark9 ? 'the lamp. Out' : 'the lamp', WARD.x, WARD.z - 4.6, 0.7, true);
+    const C = G.world.ref.ward?.cells;
+    if (C)
+      for (const [id, t] of [['sarah', 'Sarah'], ['samuel', 'Samuel'], ['isaiah', 'me'], ['records', 'papers'], ['se', F9.easter9 ? 'Easter' : 'beds'], ['sw', 'beds']] as const) text(t, C[id].x, C[id].z, 0.75, true);
+    box(PARLOR9.x, PARLOR9.z, PARLOR9.hx, PARLOR9.hz);
+    text('his front room', PARLOR9.x + 16, PARLOR9.z, 0.9, true);
+    round(HEART9.x, HEART9.z, 17);
+    round(TRUNK9.x, TRUNK9.z, 3, 3);
+    for (let i = 0; i < 9; i++) {
+      const a = -2.4 + i * 0.6;
+      line([[TRUNK9.x + Math.sin(a) * 3, TRUNK9.z + Math.cos(a) * 3], [TRUNK9.x + Math.sin(a + 0.15) * 9, TRUNK9.z + Math.cos(a + 0.15) * 9], [TRUNK9.x + Math.sin(a) * 17, TRUNK9.z + Math.cos(a) * 17]], 1.2, [], 0.5);
+    }
+    text('down, and round', 15, -44, 0.8, true);
+  };
   const river = () => {
     for (const id in OHIO_PATHS) line(OHIO_PATHS[id], id === 'road' ? 2.2 : 1.4, [6, 5], 0.7);
     line(
@@ -446,7 +482,8 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   const F = G.ch.flags,
     R = G.world.ref,
     st = G.ch.idx();
-  if (G.ch.n === 8) works();
+  if (G.ch.n === 9) deeps();
+  else if (G.ch.n === 8) works();
   else if (G.ch.n === 7) river();
   else if (G.ch.n === 6) accord();
   else if (G.ch.n === 5) landing();
@@ -603,7 +640,23 @@ export function nearText() {
   const p = G.player.pos,
     R = G.world.ref;
   const L: [string, number, number][] =
-    G.ch.n === 8
+    G.ch.n === 9
+      ? [
+          ['the hole in the bricks', 0, 116],
+          ['the first parting of the ways', 2, 99],
+          ['the big room', -4.5, 82],
+          ['the hoist', 4.5, 64],
+          ['the long straight', 0, 50],
+          ['the round room', 0, 30],
+          ['the far side of the round room', 0, 18],
+          ['the hall with the carpet', 0, 2],
+          ['his front room', 0, -12],
+          ['the throat', 0, -30],
+          ['the way down', 14, -48],
+          ['the foot of it', 6, -58],
+          ['the pool', 0, -70],
+        ]
+      : G.ch.n === 8
       ? [
           ['the top of the ridge', 2, -94],
           ['the charcoal pits', -8, -78],
