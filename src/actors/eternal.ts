@@ -390,7 +390,7 @@ export class Eternal {
     this.last = this.act;
     this.act = this.phase === 3 ? 'loom' : 'idle';
     this.actT = 0;
-    this.cd = cd / diff().aggro;
+    this.cd = (cd * 0.8) / diff().aggro;
     if (this.phase === 3) this.ch.an.set('both', 'w_idle', { fade: 6 });
   }
   private pick(L: [Act, number][]) {

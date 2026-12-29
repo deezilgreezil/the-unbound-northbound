@@ -1106,7 +1106,7 @@ export class Chapter9 extends Chapter {
     t(
       'hand',
       ['heart9'],
-      () => F.phase9 === 4 && P.z < TRUNK9.z + 7.3 && Math.abs(P.x) < 4,
+      () => F.phase9 === 4 && !F.in9 && P.z > -100 && P.z < TRUNK9.z + 7.3 && Math.abs(P.x) < 4,
       () => G.cine.play(scenes.hand(this), () => this.finish(), false),
     );
   }

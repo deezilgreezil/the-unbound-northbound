@@ -105,7 +105,7 @@ export function* easter(ch: Chapter9): Scene {
   fade(1, 0.7);
   yield 2.4;
   yield mine('They\u2019ve got her tied to it. She never even pulled.', 2.8);
-  low(e, 1, 40);
+  low(e, 1.7, 40, 0.75);
   sound.play('choir', { v: 0.6, r: 0.8 });
   yield 1.6;
   yield speak(null, 'Everybody', 'Lie down. It is easier if you lie down.', 3);
@@ -118,7 +118,7 @@ export function* easter(ch: Chapter9): Scene {
   yield speak(null, 'A little girl, somewhere in it', 'Easter! Easter, you\u2019re burning the bread!', 2.8);
   yield 0.8;
   yield mine('Easter?', 1.2);
-  low(e, -1, 38, 1.0, 9);
+  low(e, 1.9, 32, 0.62, 9);
   yield 1.2;
   yield mine('Is that you? Easter?', 1.8);
   yield 1.4;
@@ -336,7 +336,7 @@ export function* joined(ch: Chapter9): Scene {
   yield 1.6;
   yield speak(a, A, 'It takes a stronger hand. I have always said so.', 3.2);
   yield 0.6;
-  S([4.6, y + 2.0, t.z + 8.6, -1, y + 1.8, t.z + 2, 46], [3.8, y + 1.8, t.z + 7.8, -0.8, y + 2.0, t.z + 2, 38], 6);
+  S([1.9, y + 2.0, t.z + 6.3, -1.1, y + 1.7, t.z + 2.8, 48], [1.3, y + 1.9, t.z + 5.7, -1.2, y + 1.8, t.z + 2.8, 40], 6);
   put(a, -1.3, t.z + 3.1, Math.PI, 'stand');
   a.pos.y = a.ch.g.position.y = 0.62;
   sound.play('splat', { x: 0, y: 1, z: t.z + 3, v: 1, r: 0.6 });
@@ -378,6 +378,7 @@ export function* inside(ch: Chapter9): Scene {
   yield dark(0.3);
   b.put(b.pos.x, b.pos.z, yw, 'w_kneel');
   stand(b.pos.x + Math.sin(yw) * 1.8, b.pos.z + Math.cos(yw) * 1.8, yw + Math.PI);
+  yield 0.4;
   b.ch.g.updateMatrixWorld(true);
   const h = b.ch.bonePos('head', new T.Vector3());
   S([h.x + Math.cos(yw) * 1.9 + Math.sin(yw) * 1.4, h.y + 0.3, h.z - Math.sin(yw) * 1.9 + Math.cos(yw) * 1.4, h.x, h.y - 0.1, h.z, 42], [h.x + Math.cos(yw) * 1.6 + Math.sin(yw) * 1.3, h.y + 0.2, h.z - Math.sin(yw) * 1.6 + Math.cos(yw) * 1.3, h.x, h.y - 0.1, h.z, 34], 6);
@@ -424,7 +425,7 @@ export function* beggar(ch: Chapter9): Scene {
   bus.emit('objective', '');
   ch.cue = 'none';
   yield 1;
-  S([X + 5, MIND9.y + 1.2, Z + 6.5, X, MIND9.y + 1.5, Z, 46], [X + 4, MIND9.y + 1.1, Z + 5.4, X, MIND9.y + 1.3, Z, 38], 6);
+  S([X + 5, MIND9.y + 1.2, Z + 7.5, X, MIND9.y + 2.6, Z, 54], [X + 4, MIND9.y + 1.1, Z + 6.6, X, MIND9.y + 2.4, Z, 46], 6);
   yield 1.6;
   yield speak(null, 'Jonas', 'Put it down, everybody. It\u2019s heavy, and it isn\u2019t ours.', 3.6);
   sound.play('chain', { v: 1, r: 0.8 });
@@ -448,6 +449,7 @@ export function* beggar(ch: Chapter9): Scene {
   fade(1, 1.6);
   yield 3.2;
   a.play('kneel_talk', true);
+  yield 0.5;
   face(a, 1, 31, 0.92, 9);
   yield speak(a, A, 'I can\u2019t hear it. It\u2019s gone quite\u2026 Isaiah? Is that you? I can\u2019t get up.', 5);
   yield 1.2;
@@ -488,7 +490,7 @@ export function* hand(ch: Chapter9): Scene {
   fade(1, 1);
   yield 2.6;
   yield mine('Samuel. Baby. You can stop counting. I\u2019m here.', 3.4);
-  S([h.x + 0.9, y + 1.15, h.z + 1.5, h.x, y + 0.95, h.z, 34], [h.x + 0.7, y + 1.1, h.z + 1.2, h.x, y + 0.97, h.z, 26], 9);
+  S([h.x - 1.5, y + 1.2, h.z + 0.7, h.x + 0.05, y + 1.02, h.z - 0.05, 36], [h.x - 1.3, y + 1.15, h.z + 0.45, h.x + 0.05, y + 1.05, h.z - 0.05, 28], 9);
   yield 1.2;
   yield speak(s, 'Samuel', 'If I stop, it wakes up.', 2.4);
   yield 1;
@@ -498,7 +500,8 @@ export function* hand(ch: Chapter9): Scene {
   sound.play('wood', { x: h.x, y, z: h.z, v: 1, r: 0.5 });
   G.cam.shake(0.4);
   yield 1.6;
-  S([h.x - 0.7, y + 1.0, h.z + 1.1, h.x, y + 0.7, h.z - 0.2, 32], [h.x - 0.5, y + 0.95, h.z + 0.9, h.x, y + 0.7, h.z - 0.2, 26], 7);
+  pose('kneel_talk', { loop: true, fade: 14 });
+  S([h.x - 1.45, y + 1.0, h.z - 0.1, h.x + 0.1, y + 1.02, h.z - 0.05, 32], [h.x - 1.2, y + 1.0, h.z - 0.12, h.x + 0.1, y + 1.05, h.z - 0.05, 26], 9);
   yield 0.8;
   yield speak(s, 'Samuel', 'It\u2019s not got me, Daddy. I\u2019ve got it. It\u2019s scared of the dark. Somebody had to.', 5.2);
   yield 1.4;
@@ -521,6 +524,8 @@ export function* hand(ch: Chapter9): Scene {
   S([L.x + 3.4, L.y + 1.2, L.z - 3.0, L.x, L.y + 2.4, L.z, 48], [L.x + 3.2, L.y + 1.2, L.z - 2.8, L.x, L.y + 5.4, L.z, 48], 5);
   yield 3;
   ch.drop('whitmore');
+  pose('stand', { loop: true, fade: 1 });
+  yield 0.3;
   face(p, 1, 27, 0.84, 8);
   yield 1.6;
   S([h.x + 1.9, y + 1.45, h.z + 2.5, h.x + 0.4, y + 0.95, h.z + 0.4, 40], [h.x + 1.5, y + 1.3, h.z + 2.1, h.x + 0.4, y + 0.95, h.z + 0.4, 30], 12);

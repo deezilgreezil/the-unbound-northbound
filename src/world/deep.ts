@@ -46,7 +46,7 @@ export const DEEP_PATHS: Record<string, number[][]> = { main: HEADINGS[0].pts };
 export const RAMP = { a1: Q };
 const ramp = (a: number) => {
   const k = clamp(a / RAMP.a1);
-  return { r: lerp(26, 17, k), y: lerp(DEEP, HEART9.floor, k) };
+  return { r: lerp(23.4, 17, k), y: lerp(DEEP, HEART9.floor, k) };
 };
 export function rampAt(a: number): [number, number, number] {
   const q = ramp(a);
@@ -76,7 +76,14 @@ function height(x: number, z: number) {
     if (d > 1.7) h = lerp(q.y, 9.5 + n * 6, smooth(1.7, 3.0, d));
     else h = lerp(q.y + n * 0.5, h, smooth(1.7, 2.7, -d));
   }
-  if (z > -44) h = lerp(h, Math.abs(x) < 2.6 ? DEEP : 9.5, smooth(-44, -39.5, z) * (1 - smooth(1.9, 3.0, Math.abs(x)) * 0));
+  // the lip where the hall comes out over it
+  if (z > -44) {
+    if (Math.abs(x) < 2.7) h = lerp(h, DEEP, smooth(-42.9, -42.2, z));
+    else {
+      const d = x > 0 && a < 1 ? Math.abs(r - ramp(a).r) : 9;
+      h = lerp(h, 9.5, smooth(-44, -39.5, z) * smooth(1.7, 2.6, d));
+    }
+  }
   return h;
 }
 export const ISLES = [
@@ -810,7 +817,10 @@ function parlour(w: World) {
     w.ref.views9.push({ m, L });
   });
   // the hearth, with a fire in it. There is no chimney
-  b.slab('brick', hx - 0.45, 1.0, 0, 0.7, 2.0, 0.5, 0.8, 1.0);
+  b.slab('brick', hx - 0.38, 1.0, 0, 0.56, 2.0, 1.56, 0.8, 1.0);
+  dye(b, 0.12);
+  b.board('beam', hx - 0.67, 0.56, 0, 0.02, 1.06, 1.1, { plank: false });
+  dye(b);
   for (const s of [-1, 1]) b.slab('white', hx - 0.4, 0.72, s * 0.95, 0.66, 1.44, 0.42, 0.6, 1.15);
   b.slab('white', hx - 0.42, 1.55, 0, 0.76, 0.26, 2.7, 0.6, 1.2);
   b.solid(hx - 0.4, 0, 0.75, 2.4, 0, 1.7, {});
@@ -894,8 +904,8 @@ function cavern(w: World) {
     r = new Rng(640);
   w.rain.rooms.push({ x: X, z: Z + 2, hx: 32, hz: 34, top: 40 });
   // the roof and the walls of it, all one shell
-  const N = 30,
-    M = 9,
+  const N = 46,
+    M = 13,
     G: number[][][] = [];
   for (let j = 0; j <= M; j++) {
     const t = j / M,
@@ -904,7 +914,7 @@ function cavern(w: World) {
       const a = (i / N) * 6.283,
         q = Math.cos(t * Q),
         s = Math.sin(t * Q),
-        e = j && j < M ? r.range(-1.3, 1.3) : 0;
+        e = j && j < M ? r.range(-0.75, 0.75) + Math.sin(i * 0.9 + j) * 0.7 : 0;
       row.push([X + Math.sin(a) * (31 * Math.pow(q, 0.75) + e), 6.5 + s * 17 + (j === 0 ? -8 : e * 0.8), Z + Math.cos(a) * (31 * Math.pow(q, 0.75) + e)]);
     }
     G.push(row);
@@ -915,7 +925,7 @@ function cavern(w: World) {
         a = G[j][i],
         c = G[j + 1][k];
       if (Math.abs((a[0] + c[0]) / 2) < 3.4 && (a[2] + c[2]) / 2 > Z + 24 && (a[1] + c[1]) / 2 < 10.4) continue;
-      R.quad(G[j][i], G[j][k], G[j + 1][k], G[j + 1][i], r.range(0.7, 1.15), r.next() > 0.7 ? 1 : 0);
+      R.quad(G[j][i], G[j][k], G[j + 1][k], G[j + 1][i], r.range(0.86, 1.0) * (1.05 - 0.45 * (j / M)), 0.35);
     }
   // teeth, down and up
   const spike = (x: number, y0: number, z: number, y1: number, rad: number) => {
@@ -956,7 +966,7 @@ function cavern(w: World) {
   // rubble along the foot of the wall
   for (let k = 0; k < 60; k++) {
     const a = -Math.PI + (k / 60) * 6.283,
-      d = reach(a) + (a > 0 && a < Q ? 0 : 0.6) + r.range(-0.3, 0.6),
+      d = (a > 0 && a < Q ? ramp(a).r + 2.3 : reach(a) + 0.6) + r.range(-0.3, 0.6),
       x = X + Math.sin(a) * d,
       z = Z + Math.cos(a) * d;
     if (z > -40) continue;
@@ -966,7 +976,7 @@ function cavern(w: World) {
   R.put(w);
   // a rail along the outside of the drop, where they brought visitors
   const b = w.b;
-  for (let k = 0; k <= 15; k++) {
+  for (let k = -2; k <= 15; k++) {
     const a = 0.12 + (k / 15) * (Q - 0.2),
       q = rampAt(a),
       ix = q[0] - Math.sin(a) * 1.62,
@@ -1082,8 +1092,8 @@ function cavern(w: World) {
     w.lights.add(tx, 10, tz + 5, 0xff8a4a, 26, 24, { flicker: 0.05, prio: 6 }),
     w.lights.add(X, 12, Z + 10, 0x7f96c8, 14, 26, { flicker: 0, prio: 4 }),
   ];
-  w.halo(tx, 2.4, tz + 3.6, 4.4, 0.14, g[0]);
-  w.halo(tx, 11, tz + 2, 7, 0.1, g[1]);
+  w.halo(tx, 2.4, tz + 3.6, 4.4, 0.05, g[0]);
+  w.halo(tx, 11, tz + 2, 7, 0.07, g[1]);
   // the three it feeds him through. Each comes up out of the floor by itself
   const feeders = [
     [-12.2, -73.4],
