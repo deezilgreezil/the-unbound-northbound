@@ -49,6 +49,15 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 | Chapter 9, calling nobody back | reached the ending |
 | Chapter 9, load at every stage and part of the fight, and from the end of Chapter 8 | all correct |
 | Chapter 9, simulated controller: calling back, name plate, breaking a hold, the islands | all worked |
+| Chapter 10, start to ending, on Story, Survival and Harrowing (finished build) | reached the ending; no deaths on Story, four to eight on Survival, all in the way out |
+| Chapter 10, both choices about the Root, and with a wrong door opened each time | reached the ending |
+| Chapter 10, Harrowing | the way out took eleven deaths by script, after it was made easier |
+| Chapter 10 and the epilogue, load at 23 points, and from the end of the chapter before | all correct |
+| The epilogue, start to the scene after the credits | reached the ending |
+| Chapter 10 and the epilogue, simulated controller: jars, goodbyes, the wall, the wheel, the boat, bellows, anvil, lettering, skipping a scene | all worked |
+| Both new places, walked from the whole road map | every name, paper and person can be reached |
+| Chapter 10 and epilogue triangles drawn, medium quality | 199,000 to 607,000 |
+| Chapters 1 to 9 again on the 0.15.0 build | all reached their endings. Chapter 2 did on a second run; on the first the script stood under the edge of the dock and kept trying to climb it, where a person can walk away |
 | End of Chapter 7 into Chapter 8, a new save and one made in 0.12.0 | gear and choice carried over |
 | A simulated controller: title, settings and its sliders, new game, skipping a scene, walking, every action, satchel, journal, map, whole road, unplugging | all work |
 | Chapter 4, start to ending, telling Ruth (finished build, Survival) | reached the ending, no deaths; other runs died once in the siege |
@@ -76,7 +85,7 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 
 ## Not tested yet
 
-- Chapters 2 to 7 have not been played by hand, and nothing has been measured on a real phone or a real graphics card.
+- Chapters 2 to 10 and the epilogue have not been played by hand, and nothing has been measured on a real phone or a real graphics card.
 - **No frame rate is claimed.** The container draws in software, so its speed says nothing about a phone. The game lowers its own resolution to protect frame rate, and F3 shows the real number.
 - A physical gamepad.
 
