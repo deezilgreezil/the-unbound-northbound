@@ -295,14 +295,16 @@ function drift(w: World) {
     [-1.4, 83.6, 1.2],
     [-7.4, 78.6, 1.5],
     [-2.2, 77.4, 0.2],
-    [6.9, 65.6, 0.1],
+
     [1.7, 65.5, 1.5],
   ])
     tub(w, x, z, a);
   for (const [x, z, a] of [
     [-8.6, 81.8, 1.5],
     [0.2, 86.4, 0.5],
-    [7.2, 61.6, 1.4],
+    [7.1, 60.7, 1.4],
+    [0.85, 55.6, 0.1],
+    [-0.95, 49.4, 0.1],
   ])
     props(w, x, z, a);
   for (const [x, z, y] of [
@@ -321,7 +323,7 @@ function drift(w: World) {
   ])
     miner(w, x, z, y);
   // the hoist: a wheel, a rope and a bucket a man can stand in, going up farther than the light does
-  kibble(w, 6.4, 63.9, 'kibble9');
+  kibble(w, 6.2, 65.9, 'kibble9');
 }
 function tub(w: World, x: number, z: number, yaw: number) {
   const b = w.b.at(x, w.H(x, z), z, yaw),

@@ -154,11 +154,11 @@ export class Chapter9 extends Chapter {
       bus.emit(
         'tip',
         s
-          ? `He can make them get up again. Press [${s}] to listen, [${i}] to break their hold, then hold [${i}] beside each one to call them back by name.`
-          : 'He can make them get up again. Tap Listen, press the gold button to break their hold, then hold it beside each one to call them back by name.',
+          ? `Press [${s}] to listen and [${i}] to break their hold. Then hold [${i}] beside each one, to call them back for good.`
+          : 'Tap Listen and press the gold button to break their hold. Then hold it beside each one, to call them back for good.',
       );
     if (k === 2) bus.emit('tip', 'It is feeding him. Three roots have come up out of the floor. Cut each one with the hammer, and he drops to his knees.');
-    if (k === 3) bus.emit('tip', 'Nothing hurts him here while they are holding him up. Go to each of the four islands and call the one who is there. When he falls, get to him and hit him before he can stand.');
+    if (k === 3) bus.emit('tip', 'Nothing hurts him while they hold him up. Go to each island and call the one who is there. When he falls, get to him and hit him.');
   }
   private thanks() {
     const F = this.flags;
@@ -1275,7 +1275,7 @@ export class Chapter9 extends Chapter {
       at = z < -112 ? 4 : z < -22 ? 3 : z < 9.4 ? 2 : z < 41 ? 1 : 0;
     s.rain.u.amount.value = 0;
     s.sky.u.clear.value = 1;
-    s.lift = damp(s.lift, [2.6, 3.7, 5.2, 2.9, 2.1][at], 3, dt);
+    s.lift = damp(s.lift, [2.6, 3.7, 5.2, 3.6, 2.1][at], 3, dt);
     s.fogTo.c.set([0x120e0e, 0x1d1713, 0x2a2018, 0x200c0a, 0x070610][at]);
     s.fogTo.d = [0.026, 0.012, 0.005, 0.0085, 0.016][at];
     s.sky.u.glow.value.w = 0;

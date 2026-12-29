@@ -11,7 +11,7 @@ import { HEART9, MIND9, TRUNK9 } from '../world/deep';
 const A = new T.Vector3(),
   B = new T.Vector3(),
   UP = new T.Vector3(0, 1, 0);
-const BODY = 900,
+const BODY = 1150,
   SIZE = 1.46,
   /** how tall he is inside, where he has nobody to correct him */
   HUGE = 2.7;

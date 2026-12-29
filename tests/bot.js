@@ -14,6 +14,7 @@ window.bot = (() => {
     guardFor = 0;
   const press = (...a) => a;
   const send = (o) => {
+    if (window.bot?.halt && t > window.bot.halt) throw new Error('halt');
     G.input.script = { mx: 0, my: 0, lx: 0, ly: 0, down: [], ...o };
     game.step(DT);
     t += DT;
