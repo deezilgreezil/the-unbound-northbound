@@ -230,6 +230,10 @@ export class Chapter10 extends Chapter {
     R.skiff10.g.rotation.y = 0;
     R.hold10.visible = !F.loose10;
     const past = this.idx() > this.idx('run10');
+    if (past) {
+      this.roll10 = 20;
+      this.going(0);
+    }
     G.world.setDoor(R.door_work10, !!F.loose10 || (F.wv10 || 0) >= 2, true);
     G.world.setDoor(R.door_glass10, past || n > 1, true);
     R.grate10.set(past || n > 2 ? 1 : (F.turn10 || 0) / 5);
@@ -562,7 +566,7 @@ export class Chapter10 extends Chapter {
       act: () => G.cine.play(scenes.cross(this), () => this.finish(), false),
     });
     // ---- what is lying about
-    if (this.idx() < 4) {
+    if (at !== 'river10') {
       const y = null as any;
       item('10_ball1', 'ball', 8, WORK.x + 9.0, y, WORK.z + 3.6);
       item('10_shell1', 'shell', 5, WORK.x - 8.8, y, WORK.z + 8.8);

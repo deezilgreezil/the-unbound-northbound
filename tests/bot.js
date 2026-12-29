@@ -2074,6 +2074,68 @@ window.play = {
     bot.until(() => g.ch.stage === 'end', 260);
     return g.ch.stage === 'end';
   },
+  // ---- the epilogue
+  shop11() {
+    const g = G(),
+      F = () => g.ch.flags;
+    bot.until(() => g.mode === 'play', 160);
+    bot.until(
+      () => g.ch.stage !== 'shop11' || F().sh11 >= 3,
+      160,
+      () => {
+        const s = F().sh11 || 0,
+          id = s === 0 ? (g.ch.heat < 0.62 ? 'bellows11' : 'take11') : s === 1 ? 'strike11' : 'quench11',
+          u = g.use.list.find((q) => q.id === id),
+          p = g.player,
+          d = Math.hypot(u.x - p.pos.x, u.z - p.pos.z),
+          L = bot.lookAt(u.x, u.y, u.z, 0.4);
+        if (g.mode !== 'play') return bot.send({});
+        if (g.use.cur?.id === id) return bot.send({ ...L, down: id === 'bellows11' || bot.alt() ? ['interact'] : [] });
+        const n = g.world.nav.path(p.pos.x, p.pos.z, u.x, u.z, 4000)?.[0] || [u.x, u.z],
+          y = Math.atan2(n[0] - p.pos.x, n[1] - p.pos.z) - g.cam.yaw;
+        bot.send({ ...L, ...(d > 0.8 ? { mx: -Math.sin(y) * 0.6, my: Math.cos(y) * 0.6 } : {}) });
+      },
+    );
+    bot.until(() => g.ch.stage !== 'shop11', 200);
+    return g.ch.stage !== 'shop11';
+  },
+  town11() {
+    const g = G(),
+      F = () => g.ch.flags;
+    bot.until(() => g.mode === 'play', 60);
+    bot.use('letter11', { opt: true });
+    bot.use('copy11', { opt: true });
+    if (!F().sarah11) {
+      bot.use('porch11', { limit: 60 });
+      bot.until(() => F().sarah11 && g.mode === 'play', 120);
+    }
+    if (!F().board11) (bot.use('board11', { limit: 120 }), bot.until(() => F().board11, 4));
+    if (!F().paint11) (bot.use('paint11', { limit: 160 }), bot.until(() => F().paint11, 4));
+    for (const k of ['theo', 'hiram', 'ruby', 'june']) bot.use('tk11_' + k, { opt: true });
+    bot.go(1, 0.6, { limit: 120 });
+    bot.until(() => g.ch.stage !== 'town11', 6);
+    return g.ch.stage !== 'town11';
+  },
+  sign11() {
+    const g = G();
+    bot.until(() => g.mode === 'play', 60);
+    const u = g.use.list.find((q) => q.id === 'letter11s');
+    bot.go(u.x, u.z + 0.6, { r: 1.2, limit: 20 });
+    bot.until(
+      () => (g.ch.flags.sg11 || 0) >= 4,
+      60,
+      () => bot.send({ ...bot.lookAt(u.x, u.y, u.z, 0.4), down: g.use.cur?.id === 'letter11s' && bot.time() % 1.9 > 0.15 ? ['interact'] : [] }),
+    );
+    bot.wait(2);
+    bot.use('hang11', { limit: 20 });
+    bot.until(() => g.ch.stage !== 'sign11', 300);
+    return g.ch.stage !== 'sign11';
+  },
+  table11() {
+    const g = G();
+    bot.until(() => g.ch.stage === 'end', 300);
+    return g.ch.stage === 'end';
+  },
 };
 function G() {
   return game.G;

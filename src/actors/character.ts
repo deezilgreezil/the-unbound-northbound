@@ -84,7 +84,7 @@ const NINE: string[] = ['enforcer', 'steward', 'whitmore', 'eternal', 'father', 
 /** the way out: who came back for them, and everybody it ever had */
 const TEN: string[] = ['ruth', 'solomon', 'kit', 'enforcer', 'steward', 'phillis', 'cato', 'scipio', 'nell', 'candace', 'sukey'];
 /** Canada West, in the spring, and a room in Washington that is not in the spring at all */
-const ELEVEN: string[] = ['amelia', 'hiram', 'theo', 'ida', 'june', 'ruby', 'lettie', 'gabriel', 'whitmore', 'tablea', 'tableb', 'gent'];
+const ELEVEN: string[] = ['amelia', 'hiram', 'theo', 'ida', 'june', 'ruby', 'gabriel', 'dovie', 'tobias', 'whitmore', 'tablea', 'tableb', 'gent'];
 const LATER = [...new Set([...THREE, ...FIVE, ...SIX, ...SEVEN, ...EIGHT, ...NINE, ...TEN, ...ELEVEN])];
 /** the forge scene on its own needs only these */
 const FORGE: string[] = ['isaiah', 'jeremiah', 'overseer'];

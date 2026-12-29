@@ -316,6 +316,18 @@ export const DOCS: Record<string, { t: string; by: string; b: string; ch?: numbe
     by: 'Dr. Elias Whitmore, on the desk by the cot',
     b: 'Subject 31. Male, nine years, 58 lbs.\n\nSupper: milk, half a biscuit. Asked whether the biscuit was for anybody else. Told no. Put half in his sleeve.\n\n8 p.m. Counting commenced, unprompted.\n\n11 p.m. All forty in the ward asleep. I use the word with care. They were asleep. I have not seen one of them lie down before in four years.\n\n2 a.m. He has it. Nobody has told him to do it, and I cannot find that he is afraid. I asked him what he was doing. He said, sitting up with it.\n\nThirty years I have asked what sort of man could command it. It has never once been commanded. I do not think it can be. I think it can be kept company.\n\nThis is of no commercial use whatever and I have not told Ashcroft.\n\n4 a.m. The boy cried a little. I noted the time.',
   },
+  ruth11: {
+    ch: 11,
+    t: 'A letter from the other side',
+    by: 'Ruth Bell, on the bench in the shop',
+    b: 'Dear Isaiah, dear Sarah,\n\nNinety-one. I said I would tell you, so I am telling you.\n\nThe hill at Harrow has gone in on itself and there is a pond where the works were. A man came down from the state house about the noise. He was told it was the boiler. Nobody had to be asked to say so.\n\nThe house at Nashville is empty. It was children in that one. Kit had them over in two loads and says she has never been bitten so much in her life. One of them will only answer to \u201cCaptain\u201d and I have put it down that way.\n\nThat is two, out of the eleven he had written down. We will want hinges.\n\nSolomon is well and is no use at all since your letter came about the door. He has read it to me four times. Tell Ida he is coming when the corn is in, and tell her he cried, because he will say he did not.\n\nMoses would have liked it where you are. I sat and talked to him about it on Sunday.\n\nYour friend,\nR. Bell',
+  },
+  copy11: {
+    ch: 11,
+    t: 'A copybook',
+    by: 'Samuel Freeman, at the table in the yard',
+    b: 'Samuel Freeman\nSamuel Freeman\nSamuel Freeman\n\nMy name is Samuel Freeman. I am nine but I will be ten in August. I live in Canada West in a house with four rooms.\n\nMy father is a blacksmith. My mother is a nurse and people wait on the porch for her. We have a gate. It does not lock.\n\nploughshare  ploughshare  ploughsare  ploughshare\n\nI can count to more than a thousand but I do not do it at night any more.\n\n(And underneath, in red ink, very neat: Good. Mind your S, Samuel. It is going the right way now.)',
+  },
 };
 export const HISTORY: Record<string, { t: string; b: string }> = {
   about: {

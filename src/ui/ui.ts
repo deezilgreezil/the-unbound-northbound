@@ -14,6 +14,8 @@ import {
   chapterFive,
   chapterEight,
   chapterNine,
+  chapterTen,
+  epilogue,
   chapterSeven,
   chapterSix,
   chapterFour,
@@ -21,6 +23,8 @@ import {
   chapterTwo,
   endEight,
   endNine,
+  endTen,
+  endEleven,
   endFive,
   endSeven,
   endSix,
@@ -76,7 +80,7 @@ const row = (t: string, note: string, f: () => void) => {
   b.append(h('small', '', note));
   return b;
 };
-const CH = ['The Breaking', 'Blood in the Bayou', 'Follow the North Star', 'Sanctuary', 'The Auction', 'The Congregation', 'The Crossing', 'The Foundry', 'The Last Master'];
+const CH = ['The Breaking', 'Blood in the Bayou', 'Follow the North Star', 'Sanctuary', 'The Auction', 'The Congregation', 'The Crossing', 'The Foundry', 'The Last Master', 'Unbound', 'A Name of His Own'];
 const STAGE: Record<string, string> = {
   pro: 'October',
   open: 'The forge',
@@ -142,6 +146,15 @@ const STAGE: Record<string, string> = {
   ward9: 'The round room',
   parlor9: 'The front parlour',
   heart9: 'The root of it',
+  room10: 'The doctor\u2019s workroom',
+  house10: 'The house in his head',
+  hand10: 'The field',
+  run10: 'The way out',
+  river10: 'The river, before light',
+  shop11: 'His own shop',
+  town11: 'Daybreak',
+  sign11: 'Daybreak, evening',
+  table11: 'A room in Washington',
 };
 const svg = (d: string, box: string) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -298,6 +311,7 @@ export class Ui {
         E.lines.replaceChildren(...l.map((t) => h('p', '', t)));
       }
     });
+    on('roll', (v: boolean) => this.roll(v));
     on('title', (v: boolean) => E.title.classList.toggle('on', v));
     on('card', ({ a, b }: any) => {
       (E.card.children[0] as any).textContent = a;
@@ -804,7 +818,7 @@ export class Ui {
       h(
         'p',
         'ver',
-        `Chapters One to Nine, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`,
+        `The whole story, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`,
       ),
     ]);
     this.stack = [];
@@ -896,7 +910,9 @@ export class Ui {
       save.get('ch6end'),
       save.get('ch7end'),
       save.get('ch8end'),
-    ]).then(([s, s2, s3, s4, s5, s6, s7, s8]) =>
+      save.get('ch9end'),
+      save.get('ch10end'),
+    ]).then(([s, s2, s3, s4, s5, s6, s7, s8, s9, s10]) =>
       this.asks('Where does it begin?', [
         line('The prologue', 'One day in October, before all of it', () => go(() => newGame())),
         line('The Breaking', 'Chapter One. The night it begins, in the forge', () => go(() => newGame(true))),
@@ -951,6 +967,18 @@ export class Ui {
             ? 'Chapter Nine. With what you carried out of the casting house'
             : 'Chapter Nine. An old mine under the furnace, a boy counting in the dark, and the man who thinks he owns them both',
           () => go(() => chapterNine()),
+        ),
+        line(
+          'Unbound',
+          s9
+            ? 'Chapter Ten. With what you carried down into the dark, and who you went for'
+            : 'Chapter Ten. Samuel will not wake, the hill is coming down, and somebody is hammering on the door',
+          () => go(() => chapterTen()),
+        ),
+        line(
+          'A Name of His Own',
+          s10 ? 'Epilogue. Canada West, with what you brought over the river' : 'Epilogue. Canada West, the spring of 1858. Nobody is looking for him',
+          () => go(() => epilogue()),
         ),
       ]),
     );
@@ -1337,6 +1365,41 @@ export class Ui {
     );
     this.open === 'settings' ? this.swap('settings', el, () => this.pop()) : this.push('settings', el, () => this.pop());
   }
+  /** everybody's name going by, after it is over */
+  private rollEl: HTMLElement | null = null;
+  private roll(v: boolean) {
+    this.rollEl?.remove();
+    this.rollEl = null;
+    if (!v) return;
+    const s = (a: string, ...b: string[]) => [h('h5', '', a), ...b.map((t) => h('p', '', t))];
+    const el = h('div', 'roll', [
+      h('div', 'rollin', [
+        h('h3', '', 'The Unbound'),
+        h('p', 'sub', 'Northbound'),
+        ...s('Created, written and scored by', 'Deezil Greezil'),
+        ...s('A production of', 'Deezil Greezil Entertainment'),
+        ...s('Music', 'The Road to Redemption', 'The Road to Zion', 'by Deezil Greezil'),
+        ...s('The Freemans', 'Isaiah', 'Sarah', 'Samuel'),
+        ...s('On the road', 'Moses Carter', 'Ruth Bell', 'Kit Marrow', 'Jeremiah', 'Dinah', 'Caleb', 'Ida and Solomon', 'Ruby and June', 'Gabriel', 'Ambrose Tull', 'Viney', 'Tobias', 'Dovie', 'Easter'),
+        ...s('In the field', ...['Nell', 'Primus Tate', 'Sukey', 'Scipio', 'Dorcas', 'Candace', 'Cato', 'Phillis']),
+        ...s('Daybreak', 'Hiram Tully', 'Miss Amelia Shaw', 'Theo'),
+        ...s('Set down along the way', ...(road.names.length ? NAMES.filter((q) => road.names.includes(q.id)).map((q) => q.name) : ['The names on the road are still there to be found.'])),
+        ...s(
+          'Made with',
+          'MakeHuman',
+          'The Quaternius Universal Animation Library',
+          'Poly Haven',
+          'The contributors to OpenGameArt',
+          'three.js',
+          'IM Fell, by Igino Marini',
+          'Old Standard, by Alexey Kryukov',
+        ),
+        ...s('The people in this story are invented.', 'The people it is about were not.'),
+      ]),
+    ]);
+    document.body.append(el);
+    this.rollEl = el;
+  }
   credits() {
     this.push(
       'credits',
@@ -1532,6 +1595,22 @@ export class Ui {
         h('p', 'now', G.ch.objective || 'Survive.'),
         roaming()
           ? h('p', '', 'I have come back down the road. There are people on it nobody wrote down.')
+          : G.ch.n === 11
+            ? h('p', '', G.ch.flags.sarah11 ? 'Freeman. I said it out loud, and nothing fell down.' : 'I keep listening for the horn. There isn\u2019t one.')
+          : G.ch.n === 10
+            ? h(
+                'p',
+                '',
+                G.ch.stage === ('river10' as any)
+                  ? G.ch.flags.mercy10
+                    ? 'It went at eight. Samuel says that is a good number.'
+                    : 'One blow. I hope it was quick. I think it was.'
+                  : G.ch.flags.loose10
+                    ? 'It never was the Colonel\u2019s, or anybody\u2019s. It is only afraid, and it has got hold of my boy.'
+                    : G.ch.flags.dosed10
+                      ? 'It has let go of him. He has not let go of it.'
+                      : 'I cut it, I cut him. So we do it Sarah\u2019s way.',
+              )
           : G.ch.n === 9
           ? h(
               'p',
@@ -1622,8 +1701,16 @@ export class Ui {
             ? road.story && !road.story.over
               ? 'The story is where I left it. I can go on with it whenever I like.'
               : (road.story?.ch || LAST) >= LAST
-                ? 'Samuel has hold of it, and it has hold of him. The whole road is open to me until I go back down.'
+                ? 'It is done, and we are home. The whole road is open to me, and I can go back down it whenever I choose. Nobody can make me.'
                 : 'The next stretch of the road north is waiting for me. I can go on whenever I like.'
+            : G.ch.n === 11
+            ? 'Samuel is learning his letters. His S is going the right way round.'
+            : G.ch.n === 10
+            ? G.ch.stage === ('river10' as any)
+              ? 'All three of us. Down to the boat.'
+              : G.ch.flags.loose10
+                ? 'He is on his own feet. Get him out.'
+                : 'He is lying on the doctor\u2019s table, and he is somewhere else.'
             : G.ch.n === 9
             ? (G.ch.flags.phase9 || 0) >= 4
               ? 'Samuel. He can stop counting now.'
@@ -1751,7 +1838,7 @@ export class Ui {
         );
         return b;
       };
-      const n = Math.min(k, LAST + 1),
+      const n = Math.min(k, NEXT ? LAST + 1 : LAST),
         q = n > LAST ? null : PLACES[n - 1],
         shut = n > road.done,
         docs = q ? Object.keys(DOCS).filter((d) => (DOCS[d].ch ?? 1) === n) : [],
@@ -1761,7 +1848,7 @@ export class Ui {
       const goes = (t: string, f: () => void, cls = '') => h('button', 'btn set ' + cls, t, { ...(why ? { disabled: '' } : {}), onclick: () => (sound.play('paper', { v: 0.5 }), f()) });
       const side = h('div', 'roadp', [
         h('h4', '', shut ? (n === at ? 'Where the story is' : 'Not reached yet') : q!.name),
-        h('p', 'dimt', shut ? (n > LAST ? 'Chapter Nine is not made yet.' : n === at ? q!.ch : `Opens when you finish ${CH[n - 2]}.`) : `${q!.sub}. ${q!.ch}`),
+        h('p', 'dimt', shut ? (n > LAST ? '' : n === at ? q!.ch : `Opens when you finish ${CH[n - 2]}.`) : `${q!.sub}. ${q!.ch}`),
         shut ? null : h('p', '', q!.now),
         shut
           ? null
@@ -1783,7 +1870,7 @@ export class Ui {
         'The whole road',
         [
           h('div', 'roadw', [
-            h('div', 'roadm', [c, ...PLACES.map((p) => pin(p.n, p, p.n > road.done)), pin(LAST + 1, NEXT, true)]),
+            h('div', 'roadm', [c, ...PLACES.map((p) => pin(p.n, p, p.n > road.done)), NEXT ? pin(LAST + 1, NEXT, true) : null]),
             side,
           ]),
         ],
@@ -1969,7 +2056,7 @@ export class Ui {
   }
   ending() {
     const n = G.ch.n;
-    const over = closed(n, [endOne, endTwo, endThree, endFour, endFive, endSix, endSeven, endEight, endNine][n - 1]());
+    const over = closed(n, [endOne, endTwo, endThree, endFour, endFive, endSix, endSeven, endEight, endNine, endTen, endEleven][n - 1]());
     const s = G.stats,
       F = G.ch.flags,
       m = Math.floor(s.time / 60);
@@ -2065,12 +2152,30 @@ export class Ui {
         did:
           (F.papers9 ? 'You kept the papers, for what a paper is good for. ' : 'You burned the papers he had signed. ') +
           ((F.freed9 || 0) === 1 ? 'One person got their name back.' : `${F.freed9 || 0} people got their names back.`),
-        next: 'Colonel Ashcroft is an old man in the dark with nobody to call. Samuel has not let go. It is coming down around them in Chapter Ten: Unbound. It is not made yet.',
+        next: 'Colonel Ashcroft is an old man in the dark with nobody to call. Samuel has not let go. It is coming down around them in Chapter Ten: Unbound. He keeps what he is carrying.',
         true: 'The old workings, the round ward and the Colonel are invented. Enslaved people did work saltpeter under Kentucky, enslaved guides did find and map its caves, and free Black people did have to carry papers that anybody could demand. The record is in the journal.',
+        go: ['Continue to Chapter Ten', () => chapterTen()] as [string, () => any],
+      },
+      {
+        n: 'Ten',
+        t: 'Unbound',
+        did: F.mercy10
+          ? 'You stayed with it until it went out. It went at eight.'
+          : 'You ended it with one blow, as quick as you could make it.',
+        next: 'All three of them are over the river, and the river is not the end of it. There is one more place on the road, and nobody in it is looking for them. He keeps what he is carrying.',
+        true: 'The Root, the doctor and his rooms are invented. Enslaved women did most of the nursing there was, and were written down as knowing nothing. The law of 1850 did reach into Ohio, and did pay a commissioner twice as much to send somebody back. A great many people went on to Canada because of it. The record is in the journal.',
+        go: ['Go on to the epilogue', () => epilogue()] as [string, () => any],
+      },
+      {
+        n: 'Eleven',
+        t: 'A Name of His Own',
+        did: 'Isaiah Freeman, blacksmith. Sarah Freeman, nurse. Samuel Freeman, scholar.',
+        next: 'That is the whole of the story of Northbound. Every place on the road is open to you, Daybreak included, and there are names in them still to be set down.',
+        true: 'Daybreak is invented. The Elgin Settlement at Buxton, its school, its fifty-acre lots and its twelve hundred people were not, and nor was Mary Ann Shadd, or her newspaper, or the town of Chatham. The record is in the journal.',
       },
     ][n - 1];
     const el = h('div', 'page endp', [
-      h('header', '', [h('h3', '', C.t), h('p', 'dimt', `Chapter ${C.n} is done`)]),
+      h('header', '', [h('h3', '', C.t), h('p', 'dimt', n === 11 ? 'The end of The Unbound: Northbound' : `Chapter ${C.n} is done`)]),
       h('section', '', [
         h('p', 'now', C.did),
         h('div', 'cols', [
@@ -2086,7 +2191,7 @@ export class Ui {
             ),
           ]),
           h('div', '', [
-            h('p', 'dimt', C.next + (n === LAST ? ' Until it is, every place on the road is open to you.' : '')),
+            h('p', 'dimt', C.next + ''),
             h('p', 'dimt', C.true),
             C.go ? btn(C.go[0], () => this.start(C.go![1]), 'big') : null,
             btn(C.go ? 'Go back down the road' : 'Walk the whole road', () => this.road(over), C.go ? '' : 'big'),
@@ -2182,6 +2287,7 @@ const BUSY = new Set<string>([
   'night6', 'under', 'chamber', 'shepherd', 'stand7', 'moses7', 'drowned',
   'pay8', 'iron8', 'boy8',
   'parlor9', 'heart9',
+  'room10', 'house10', 'hand10', 'run10', 'sign11', 'table11',
 ]);
 const later0 = (f: () => void) => setTimeout(f, 30);
 declare const __VER__: string;

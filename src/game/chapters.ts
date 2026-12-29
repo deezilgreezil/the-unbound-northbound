@@ -13,12 +13,13 @@ import { Chapter7 } from './chapter7';
 import { Chapter8 } from './chapter8';
 import { Chapter9 } from './chapter9';
 import { Chapter10 } from './chapter10';
+import { Chapter11 } from './chapter11';
 import { Roam } from './roam';
 import { place } from './places';
 import { bare, freshRoad, LAST, opened, pack, road, unpack } from './road';
-import { loadNames, loadCastEight, loadCastFive, loadCastFour, loadCastNine, loadCastSeven, loadCastSix, loadCastTen, loadCastThree } from '../actors/character';
+import { loadNames, loadCastEight, loadCastEleven, loadCastFive, loadCastFour, loadCastNine, loadCastSeven, loadCastSix, loadCastTen, loadCastThree } from '../actors/character';
 /** Which chapter is being played, and the ground that belongs to it. */
-let one: Chapter, two: Chapter2, three: Chapter3, four: Chapter4, five: Chapter5, six: Chapter6, seven: Chapter7, eight: Chapter8, nine: Chapter9, ten: Chapter10, roam: Roam;
+let one: Chapter, two: Chapter2, three: Chapter3, four: Chapter4, five: Chapter5, six: Chapter6, seven: Chapter7, eight: Chapter8, nine: Chapter9, ten: Chapter10, eleven: Chapter11, roam: Roam;
 export const makeChapters = () => {
   one = new Chapter();
   two = new Chapter2();
@@ -30,7 +31,8 @@ export const makeChapters = () => {
   eight = new Chapter8();
   nine = new Chapter9();
   ten = new Chapter10();
-  roam = new Roam(() => [one, two, three, four, five, six, seven, eight, nine, ten] as any);
+  eleven = new Chapter11();
+  roam = new Roam(() => [one, two, three, four, five, six, seven, eight, nine, ten, eleven] as any);
   G.ch = one;
 };
 const quiet = () => {
@@ -48,6 +50,7 @@ const quiet = () => {
   if (G.ch === (eight as any)) eight.leave();
   if (G.ch === (nine as any)) nine.leave();
   if (G.ch === (ten as any)) ten.leave();
+  if (G.ch === (eleven as any)) eleven.leave();
   if (G.ch === (roam as any)) roam.leave();
 };
 /** back on Ashcroft land, with nobody on it */
@@ -110,6 +113,12 @@ async function toTen() {
   standOn('below');
   G.ch = ten as any;
 }
+async function toEleven() {
+  await loadCastEleven();
+  quiet();
+  standOn('daybreak');
+  G.ch = eleven as any;
+}
 export function newGame(skip = false) {
   toOne();
   return one.newGame(skip);
@@ -168,6 +177,12 @@ export async function chapterTen(from: SaveState | null = null) {
   await toTen();
   ten.start(c9);
 }
+/** the epilogue, with whatever he brought over the river */
+export async function epilogue(from: SaveState | null = null) {
+  const c10 = from ?? ((await save.get('ch10end')) as SaveState | null);
+  await toEleven();
+  eleven.start(c10);
+}
 export async function load(s: SaveState) {
   await unpack(s);
   if (s.over) return onward(s);
@@ -179,7 +194,8 @@ export async function load(s: SaveState) {
 }
 /** put him back in the story exactly where it was */
 async function story(s: SaveState) {
-  if (s.ch === 10) await toTen();
+  if (s.ch === 11) await toEleven();
+  else if (s.ch === 10) await toTen();
   else if (s.ch === 9) await toNine();
   else if (s.ch === 8) await toEight();
   else if (s.ch === 7) await toSeven();
@@ -261,6 +277,13 @@ export function endTen() {
   bus.emit('saved', { slot: 'ch10end', ok: true });
   return s;
 }
+/** and for the epilogue, which is the end of it */
+export function endEleven() {
+  const s = eleven.snapshot();
+  save.put('ch11end', s);
+  bus.emit('saved', { slot: 'ch11end', ok: true });
+  return s;
+}
 
 // ---- the road back
 /** the ground of a place already finished, with only the people still in it */
@@ -303,7 +326,7 @@ async function onward(s: SaveState) {
   const n = s.ch || 1;
   if (n >= LAST) return travel(LAST, 'south', { ...s, over: 1 });
   road.story = null;
-  return [chapterTwo, chapterThree, chapterFour, chapterFive, chapterSix, chapterSeven, chapterEight, chapterNine, chapterTen][n - 1](s);
+  return [chapterTwo, chapterThree, chapterFour, chapterFive, chapterSix, chapterSeven, chapterEight, chapterNine, chapterTen, epilogue][n - 1](s);
 }
 /** a chapter is done: open its ground, and leave the checkpoint standing at the end of it */
 export function closed(n: number, s: SaveState) {

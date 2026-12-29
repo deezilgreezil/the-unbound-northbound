@@ -2163,3 +2163,45 @@ summary {
 .calm[data-dev='touch'] .obj {
   top: calc(16px + var(--st));
 }
+
+.roll {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: #000;
+  color: #e9dfc9;
+  text-align: center;
+  pointer-events: none;
+}
+.rollin {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  padding: 0 8vw;
+  animation: roll 60s linear forwards;
+}
+.rollin h3 {
+  font-size: calc(clamp(30px, 6vw, 64px) * var(--ts));
+  margin: 0;
+}
+.rollin .sub {
+  font-size: calc(clamp(18px, 3vw, 30px) * var(--ts));
+  margin-bottom: 9vh;
+}
+.rollin h5 {
+  margin: 7vh 0 1vh;
+  font-size: calc(clamp(12px, 1.5vw, 16px) * var(--ts));
+  letter-spacing: 0.12em;
+  opacity: 0.66;
+}
+.rollin p {
+  margin: 0.4vh 0;
+  font-size: calc(clamp(16px, 2.2vw, 24px) * var(--ts));
+}
+@keyframes roll {
+  to {
+    transform: translateY(calc(-100% - 100vh));
+  }
+}

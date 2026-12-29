@@ -8,6 +8,8 @@ import { BARN, FERRY7, FLATS, OHIO_PATHS, SLIP, STORE } from '../world/ohio';
 import { FORKS9, HEADINGS, HEART9, PARLOR9, TRUNK9, WARD } from '../world/deep';
 import { BUNK, CAST, CELL8, COOK, COUNT, HARROW_PATHS, HELVE, SPOUT, STACK } from '../world/harrow';
 import { ACCORD_PATHS, CHURCH, GUEST, SHED as SHED6, UNDER } from '../world/accord';
+import { GLASS, PIT, STAGE10, VAULT, WORK } from '../world/below';
+import { CREEK11, DAY_PATHS, MILL11, SCHOOL11, SHOP11 } from '../world/daybreak';
 import { Rng } from '../core/math';
 import { settings } from '../core/settings';
 const ONE = [
@@ -55,8 +57,22 @@ const NINE = [
   { n: 'The round room', z0: 44, z1: -24 },
   { n: 'The root of it', z0: -18, z1: -92 },
 ];
+const TEN = [
+  { n: 'The doctor\u2019s rooms', z0: 122, z1: 52 },
+  { n: 'The wheel house and the vault', z0: 58, z1: -20 },
+  { n: 'The bank', z0: -10, z1: -62 },
+];
+const ELEVEN = [
+  { n: 'The school', z0: -14, z1: -62 },
+  { n: 'The road', z0: 26, z1: -26 },
+  { n: 'The mill', z0: 60, z1: 14 },
+];
 const sheets = () =>
-  G.ch.n === 9
+  G.ch.n === 11
+    ? ELEVEN
+    : G.ch.n === 10
+    ? TEN
+    : G.ch.n === 9
     ? NINE
     : G.ch.n === 8
     ? EIGHT
@@ -74,7 +90,11 @@ const sheets = () =>
               ? TWO
               : ONE;
 export const sheetNames = () =>
-  G.ch.n === 9
+  G.ch.n === 11
+    ? ['The school', 'The road', 'The mill']
+    : G.ch.n === 10
+    ? ['The doctor\u2019s rooms', 'The wheel and the vault', 'The bank']
+    : G.ch.n === 9
     ? ['The old workings', 'The round room', 'The root of it']
     : G.ch.n === 8
     ? ['The hill above', 'The works', 'Under the hill']
@@ -94,6 +114,8 @@ export const sheetNames = () =>
 /** Isaiah's own map: drawn from memory and corrected as he finds things. It never shows a dot unless simplified navigation is on. */
 export function sheetNow() {
   const z = G.player.pos.z;
+  if (G.ch.n === 11) return z < -20 ? 0 : z < 20 ? 1 : 2;
+  if (G.ch.n === 10) return z > 55 ? 0 : z > -14 ? 1 : 2;
   if (G.ch.n === 9) return z > 41 ? 0 : z > -20 ? 1 : 2;
   if (G.ch.n === 8) return z > 60 ? 2 : z > -38 ? 1 : 0;
   if (G.ch.n === 7) return z > 38 ? 0 : z > -22 ? 1 : 2;
@@ -447,6 +469,45 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
     }
     text('down, and round', 15, -44, 0.8, true);
   };
+  const below = () => {
+    const F = G.ch.flags;
+    for (const [q, t] of [[WORK, 'the doctor\u2019s workroom'], [GLASS, 'the glass ward'], [PIT, 'the wheel house'], [VAULT, 'the vault']] as [any, string][]) {
+      box(q.x, q.z, q.hx, q.hz);
+      text(t, q.x + q.hx + 14, q.z, 0.85, true);
+    }
+    text('Samuel', 0, WORK.z + 9, 0.8, true);
+    text('hoist', 10.6, WORK.z - 11.4, 0.7, true);
+    round(PIT.x, PIT.z, 2.8);
+    text('the wheel', 8, PIT.z - 7, 0.7, true);
+    text('grate', -5.4, PIT.z - 10, 0.7, true);
+    line([[-1.7, 4], [-1.7, -16]], 1.8);
+    line([[1.7, 4], [1.7, -16]], 1.8);
+    text('the culvert', 12, -8, 0.8, true);
+    line(Array.from({ length: 22 }, (_, i) => [-48 + i * 4.6, -39 + Math.sin(i * 1.9) * 0.9]), 2.2, [], 0.9);
+    box(STAGE10.x, STAGE10.z, 1.4, 3);
+    text('Kit', STAGE10.x + 7, STAGE10.z + 1, 0.85, true);
+    text('the Ohio', 16, -52, 1);
+    void F;
+  };
+  const day = () => {
+    for (const id in DAY_PATHS) line(DAY_PATHS[id], id === 'road' ? 2.4 : 1.6, [6, 5], 0.7);
+    line(CREEK11, 2.2, [], 0.8);
+    const R = G.world.ref;
+    for (const [id, t] of [['own', 'home'], ['tully', 'Mr. Tully'], ['ida', 'Ida'], ['ruby', 'Ruby and June'], ['gab', 'Gabriel'], ['far1', ''], ['far2', '']] as const) {
+      const h = R['h11_' + id];
+      if (!h) continue;
+      box(h.x, h.z, 3.9, 2.9);
+      if (t) text(t, h.x, h.z + (h.z > 6 ? 8.6 : -6), 0.85, true);
+    }
+    box(SHOP11.x, SHOP11.z, SHOP11.hx, SHOP11.hz);
+    text(G.ch.flags.hung11 ? 'Freeman & Son' : 'my shop', SHOP11.x + 3, SHOP11.z - 6, 0.95, true);
+    box(SCHOOL11.x, SCHOOL11.z, SCHOOL11.hx, SCHOOL11.hz);
+    text('the school', SCHOOL11.x + 13, SCHOOL11.z, 0.95, true);
+    box(MILL11.x, MILL11.z, 5.4, 3);
+    text('the mill', MILL11.x + 14, MILL11.z - 3, 0.95, true);
+    round(1.6, 6.4, 1.2, 2);
+    for (let i = 0; i < 46; i++) tree(r.sign() * r.range(6, 50), r.range(-60, 58));
+  };
   const river = () => {
     for (const id in OHIO_PATHS) line(OHIO_PATHS[id], id === 'road' ? 2.2 : 1.4, [6, 5], 0.7);
     line(
@@ -482,7 +543,9 @@ export function drawMap(c: HTMLCanvasElement, k: number) {
   const F = G.ch.flags,
     R = G.world.ref,
     st = G.ch.idx();
-  if (G.ch.n === 9) deeps();
+  if (G.ch.n === 11) day();
+  else if (G.ch.n === 10) below();
+  else if (G.ch.n === 9) deeps();
   else if (G.ch.n === 8) works();
   else if (G.ch.n === 7) river();
   else if (G.ch.n === 6) accord();
@@ -640,7 +703,37 @@ export function nearText() {
   const p = G.player.pos,
     R = G.world.ref;
   const L: [string, number, number][] =
-    G.ch.n === 9
+    G.ch.n === 11
+      ? [
+          ['my own shop', -3, -5],
+          ['my own gate', -17, -6],
+          ['the well', 1.6, 6.4],
+          ['the school', 8, -40],
+          ['the road up to the school', 6, -22],
+          ['the mill', -33, 40],
+          ['the mill lane', -27, 22],
+          ['Mr. Tully\u2019s gate', 25, -3],
+          ['Ida\u2019s gate', 40, 6],
+          ['Ruby\u2019s washing', 8, 12],
+          ['Gabriel\u2019s place', -36, 0],
+          ['the west end', -50, 7],
+        ]
+      : G.ch.n === 10
+      ? p.z < -166
+        ? [['somewhere that is not a place', p.x, p.z]]
+        : [
+            ['Samuel', 0, 112],
+            ['the doctor\u2019s workroom', 0, 102],
+            ['the north doors', 0, 91],
+            ['the glass ward', 0, 70],
+            ['the wheel house', 0, 40],
+            ['the grate', -5.4, 31],
+            ['the vault', 0, 14],
+            ['the culvert', 0, -8],
+            ['the bank', 0, -26],
+            ['Kit\u2019s boat', -4, -40],
+          ]
+      : G.ch.n === 9
       ? [
           ['the hole in the bricks', 0, 116],
           ['the first parting of the ways', 2, 99],

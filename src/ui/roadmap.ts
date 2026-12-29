@@ -57,9 +57,13 @@ export function drawRoad(c: HTMLCanvasElement, here: number, sel: number) {
   word('MISSISSIPPI', 38, 94, 0.5, 0.85, false);
   word('TENNESSEE', 80, 64, 0.42, 0.85, false);
   word('KENTUCKY', 60, 27, 0.5, 0.85, false);
-  word('OHIO', 88, 7, 0.95, 1.3, false);
+  word('OHIO', 88, 9, 0.95, 1.2, false);
+  // and past that, the lake, and the side of it nobody can be sent back from
+  curve([[63, 8.4], [70, 5.4], [80, 3.4], [92, 1.4]], 5, 0.18);
+  curve([[63, 8.4], [70, 5.4], [80, 3.4], [92, 1.4]], 1.4, 0.8, [], 1);
+  word('CANADA WEST', 70, 3.2, 0.8, 0.85, false);
   // hills and woods
-  const near = (x: number, y: number) => PLACES.some((p) => Math.hypot(p.m[0] - x, (p.m[1] - y) * 0.6) < 7) || Math.hypot(NEXT.m[0] - x, NEXT.m[1] - y) < 8;
+  const near = (x: number, y: number) => PLACES.some((p) => Math.hypot(p.m[0] - x, (p.m[1] - y) * 0.6) < 7) || (!!NEXT && Math.hypot(NEXT.m[0] - x, NEXT.m[1] - y) < 8);
   for (let i = 0; i < 90; i++) {
     const x = r.range(12, 98),
       y = r.range(24, 96);
@@ -83,11 +87,11 @@ export function drawRoad(c: HTMLCanvasElement, here: number, sel: number) {
   // the road: what he has walked in ink, what he has not only as a guess
   for (let i = 0; i < PLACES.length; i++) {
     const a = PLACES[i].m,
-      b = i + 1 < PLACES.length ? PLACES[i + 1].m : NEXT.m,
+      b = i + 1 < PLACES.length ? PLACES[i + 1].m : NEXT?.m,
       walked = road.done > i + 1 || (road.done === i + 1 && i + 1 < LAST && here !== 0),
-      mx = (a[0] + b[0]) / 2 + (i % 2 ? 2 : -2),
-      my = (a[1] + b[1]) / 2 + (i % 2 ? 4 : -4);
-    curve([a, [mx, my], b], walked ? 2.4 : 1.1, walked ? 0.85 : 0.35, walked ? [8, 5] : [1, 6]);
+      mx = !b ? 0 : (a[0] + b[0]) / 2 + (i % 2 ? 2 : -2),
+      my = !b ? 0 : (a[1] + b[1]) / 2 + (i % 2 ? 4 : -4);
+    if (b) curve([a, [mx, my], b], walked ? 2.4 : 1.1, walked ? 0.85 : 0.35, walked ? [8, 5] : [1, 6]);
   }
   void sel;
   // the star he has been walking under
