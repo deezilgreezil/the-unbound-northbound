@@ -216,7 +216,7 @@ export class Mother {
       this.hurtN += h.dmg / diff().enemyHp;
       this.say('hollow_scream', 0.7, 0.5, 0.6);
       G.cam.shake(0.3);
-      if (this.hurtN > 105) this.lose();
+      if (this.hurtN > 140) this.lose();
       return;
     }
     if (!l) return;
@@ -383,7 +383,7 @@ export class Mother {
       this.hiddenFoe = false;
     } else this.hiddenFoe = true;
     this.mat.emissiveIntensity = 0.32 + 0.22 * Math.sin(G.time * 3);
-    if (this.heart.visible) this.lamp.power = this.alive ? 10 + 14 * this.open + 3 * Math.sin(G.time * 5) : 0;
+    if (this.heart.visible) this.lamp.power = this.alive ? (10 + 14 * this.open + 3 * Math.sin(G.time * 5)) * this.size : 0;
   }
   private move(l: Limb, dt: number, live: boolean) {
     const p = G.player;
@@ -418,7 +418,7 @@ export class Mother {
           const d = dist2(l.to.x, l.to.z, p.pos.x, p.pos.z);
           G.cam.shake(clamp(1 - d / 12));
           G.input.rumble(0.9, 0.5, 220);
-          if (live && d < 1.55) p.hit(21 * G.mercy, l.to.x, l.to.z + 0.01, { heavy: true, by: this as any });
+          if (live && d < 1.55) p.hit(18 * G.mercy, l.to.x, l.to.z + 0.01, { heavy: true, by: this as any });
           l.s = 'stuck';
           l.t = 0;
           l.ring.visible = false;
@@ -492,6 +492,32 @@ export class Mother {
     const up = l.s === 'rise' || l.s === 'fall' ? -2.2 : l.s === 'stuck' ? -1.7 : l.s === 'grab' ? 0.5 : l.s === 'sweep' ? 0.1 : -0.8;
     l.l.set(A, l.tip, up, l.s === 'grab' ? 0.16 : l.s === 'gone' ? 0.3 : 0.05);
   }
+  /** where somebody else with a gun would aim: the one that is going for the boy, first */
+  aim10(q: T.Vector3) {
+    const l = this.limbs.find((k) => k.s === 'grab') || this.limbs.find((k) => k.s === 'stuck');
+    return l ? q.copy(l.tip).setY(l.tip.y + 0.2) : null;
+  }
+  aid(d: number) {
+    const l = this.limbs.find((k) => k.s === 'grab') || this.limbs.find((k) => k.s === 'stuck');
+    if (!l || !this.active) return;
+    G.stage.fx.blood(l.tip.x, l.tip.y, l.tip.z, 0, 0, 12, true);
+    l.hp -= d;
+    if (l.s === 'grab') l.t = Math.max(0, l.t - 0.7);
+    if (l.hp <= 0) this.cut(l);
+  }
+  /** Sarah's jar: it cannot shut its mouth on that */
+  dosed(t: number) {
+    if (this.wantOpen) this.openT += t;
+  }
+  /** how much of it there is */
+  shrink(k: number) {
+    this.wantOpen = 1;
+    this.openT = 99;
+    this.size = k;
+    this.heart.scale.setScalar(0.35 + 0.4 * k);
+    this.heart.position.y = G.world.floorAt(this.heart.position.x, this.heart.position.z + 1.6) + 0.5 + 0.35 * k;
+  }
+  private size = 1;
   /** there is always more of it */
   regrow() {
     for (const l of this.limbs) if (l.s === 'gone') ((l.s = 'in'), (l.t = 0));

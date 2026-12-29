@@ -55,6 +55,17 @@ export const CAST = [
   'eternal',
   'father',
   'young',
+  'phillis',
+  'amelia',
+  'hiram',
+  'tablea',
+  'tableb',
+  'theo',
+  'cato',
+  'scipio',
+  'nell',
+  'candace',
+  'sukey',
 ] as const;
 /** people met only in Chapter Three, fetched when it starts */
 const THREE: string[] = ['caleb', 'lettie', 'hester', 'ruby', 'gabriel', 'ned', 'crowe', 'huntsman'];
@@ -70,7 +81,11 @@ const SEVEN: string[] = ['kit', 'enforcer', 'ruth', 'ida', 'solomon', 'june', 'r
 const EIGHT: string[] = ['enforcer', 'ambrose', 'viney', 'cyrus', 'royal', 'tobias', 'dovie', 'whitmore', 'ironbound'];
 /** under the hill: who built it, who it was built for, and who Isaiah was before any of it */
 const NINE: string[] = ['enforcer', 'steward', 'whitmore', 'eternal', 'father', 'young'];
-const LATER = [...THREE, ...FIVE, ...SIX, ...SEVEN, ...EIGHT, ...NINE];
+/** the way out: who came back for them, and everybody it ever had */
+const TEN: string[] = ['ruth', 'solomon', 'kit', 'enforcer', 'steward', 'phillis', 'cato', 'scipio', 'nell', 'candace', 'sukey'];
+/** Canada West, in the spring, and a room in Washington that is not in the spring at all */
+const ELEVEN: string[] = ['amelia', 'hiram', 'theo', 'ida', 'june', 'ruby', 'lettie', 'gabriel', 'whitmore', 'tablea', 'tableb', 'gent'];
+const LATER = [...new Set([...THREE, ...FIVE, ...SIX, ...SEVEN, ...EIGHT, ...NINE, ...TEN, ...ELEVEN])];
 /** the forge scene on its own needs only these */
 const FORGE: string[] = ['isaiah', 'jeremiah', 'overseer'];
 const only = new URLSearchParams(location.search).get('only');
@@ -91,6 +106,8 @@ export const loadCastSix = () => fetchCast(SIX.filter((n) => !proto.has(n)));
 export const loadCastSeven = () => fetchCast(SEVEN.filter((n) => !proto.has(n)));
 export const loadCastEight = () => fetchCast(EIGHT.filter((n) => !proto.has(n)));
 export const loadCastNine = () => fetchCast(NINE.filter((n) => !proto.has(n)));
+export const loadCastTen = () => fetchCast(TEN.filter((n) => !proto.has(n)));
+export const loadCastEleven = () => fetchCast(ELEVEN.filter((n) => !proto.has(n)));
 /** just these, for somebody passing through */
 export const loadNames = (l: string[]) => fetchCast(l.filter((n) => !proto.has(n)));
 export const loadCastFour = () => fetchCast(FOUR.filter((n) => !proto.has(n)));

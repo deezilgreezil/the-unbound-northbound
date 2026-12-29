@@ -28,7 +28,9 @@ export type Stage6 = 'ridge6' | 'accord' | 'night6' | 'under' | 'chamber' | 'she
 export type Stage7 = 'bluff7' | 'barn7' | 'wharf7' | 'stand7' | 'moses7' | 'drowned';
 export type Stage8 = 'ridge8' | 'bridge8' | 'quart8' | 'pay8' | 'iron8' | 'boy8';
 export type Stage9 = 'drift9' | 'ward9' | 'parlor9' | 'heart9';
-export type Stage = Stage1 | Stage2 | Stage3 | Stage4 | Stage5 | Stage6 | Stage7 | Stage8 | Stage9 | 'roam';
+export type Stage10 = 'room10' | 'house10' | 'hand10' | 'run10' | 'river10';
+export type Stage11 = 'shop11' | 'town11' | 'sign11' | 'table11';
+export type Stage = Stage1 | Stage2 | Stage3 | Stage4 | Stage5 | Stage6 | Stage7 | Stage8 | Stage9 | Stage10 | Stage11 | 'roam';
 export const ORDER: Stage[] = ['pro', 'open', 'fight', 'forge', 'yard', 'gate', 'field', 'forest', 'gin', 'boss', 'end'];
 export interface SaveState {
   v: 1;

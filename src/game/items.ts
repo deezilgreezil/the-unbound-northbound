@@ -116,6 +116,9 @@ export const ITEMS: Record<string, Item> = Object.fromEntries(
     I('paykey', 'The third key', 'quest', 1, 'Ambrose made one, and they broke the second. This one was filed out of a blank tonight, by eye, to a piece of wax.', { quest: true, model: ['guns', 'key', 1.6] }),
     I('bread8', 'Bread and an egg', 'quest', 1, 'Tied in a clean cloth. She has cut the crust off.', { quest: true, model: ['guns', 'pouch', 1.6] }),
     I('plates9', 'Brass name plates', 'quest', 3, 'The kind that goes on a desk, or a box. Somebody has engraved them very well.', { quest: true, model: ['guns', 'key', 1.6] }),
+    I('jar10_spirits', 'Spirits', 'quest', 1, 'Wood alcohol would have been cheaper. This is good brandy, and he has written what it is for on the label.', { quest: true, model: ['guns', 'medicine', 1.6] }),
+    I('jar10_iron', 'Tincture of iron', 'quest', 1, 'Red-brown, and it smells like a forge. It has never come near this.', { quest: true, model: ['guns', 'medicine', 1.6] }),
+    I('jar10_salt', 'Saltpeter', 'quest', 1, 'White, and cold on the tongue. People were made to dig it out of this same hill.', { quest: true, model: ['guns', 'pouch', 1.6] }),
     I('papers9', 'Free papers', 'quest', 1, 'Three of them, sealed and signed. They say what was always so, and they are signed by the wrong man.', { quest: true, model: ['guns', 'paper', 1.3] }),
     I('names', 'Moses\u2019s book', 'quest', 1, 'A hundred and nineteen names, and one more. It weighs nothing at all.', { quest: true, model: ['guns', 'paper', 1.2] }),
     I('ledger', 'Ashcroft\u2019s ledger', 'quest', 1, 'Every sale in it is false. Sarah and Samuel are in it. So is a place called Providence.', {

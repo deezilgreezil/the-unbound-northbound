@@ -1962,6 +1962,118 @@ window.play = {
     }
     return g.ch.stage === 'end';
   },
+  // ---- Chapter Ten
+  room10() {
+    const g = G(),
+      F = () => g.ch.flags,
+      calm = () => bot.until(() => !g.enemies.some((e) => e.alive), 120);
+    bot.until(() => g.mode === 'play', 160);
+    bot.wait(5);
+    for (const id of ['spirits', 'iron', 'salt'])
+      if (!F()['j_' + id]) {
+        calm();
+        bot.use('jar_' + id, { limit: 60 });
+        bot.until(() => F()['j_' + id], 3);
+      }
+    bot.until(() => (F().wv10 || 0) >= (game.settings.difficulty === 'story' ? 2 : game.settings.difficulty === 'harrowing' ? 4 : 3), 240);
+    calm();
+    if (!F().l_desk) bot.use('desk10', { opt: true });
+    bot.use('give10', { limit: 40 });
+    bot.until(() => g.ch.stage !== 'room10', 200);
+    return g.ch.stage !== 'room10';
+  },
+  house10() {
+    const g = G(),
+      R = [1, 2, 1];
+    bot.until(() => g.mode === 'play', 60);
+    for (let i = 0; i < 12 && g.ch.stage === 'house10'; i++) {
+      const k = g.ch.room,
+        w = bot.wrong && i < 2 ? (R[k] + 1) % 3 : R[k];
+      bot.use(`dr10_${k}_${w}`, { limit: 30 });
+      bot.until(() => g.ch.stage !== 'house10' || (g.mode === 'play' && !g.ch.shut10), 200);
+    }
+    return g.ch.stage !== 'house10';
+  },
+  hand10() {
+    const g = G(),
+      F = () => g.ch.flags,
+      hold = (id, done, lim) =>
+        bot.until(done, lim, () => {
+          const u = g.use.list.find((q) => q.id === id);
+          if (g.mode !== 'play') return bot.send({});
+          bot.send({ ...bot.lookAt(u.x, u.y, u.z, 0.4), down: g.use.cur?.id === id ? ['interact'] : [], my: g.use.cur?.id === id ? 0 : 0.6 });
+        });
+    bot.until(() => g.mode === 'play', 60);
+    for (const u of g.use.list.filter((q) => q.id.startsWith('by10_'))) {
+      const id = u.id.slice(5);
+      if ((F().by10 || []).includes(id)) continue;
+      bot.go(u.x, u.z, { r: 1.6, limit: 30, run: false });
+      hold(u.id, () => (F().by10 || []).includes(id), 14);
+    }
+    bot.wait(4);
+    bot.go(44.6, -200, { limit: 40, run: false });
+    hold('wall10', () => g.ch.stage !== 'hand10' || g.mode !== 'play', 30);
+    bot.until(() => g.ch.stage !== 'hand10', 200);
+    return g.ch.stage !== 'hand10';
+  },
+  run10() {
+    const g = G(),
+      F = () => g.ch.flags,
+      J = { cut: 0 };
+    bot.until(() => g.mode === 'play', 100);
+    const WAY = { 0: [0, 74], 1.5: [0, 44], 2.5: [-5.4, 20], 4: [0, -17] };
+    let ph = -1,
+      side = 1;
+    bot.until(
+      () => g.ch.stage !== 'run10',
+      bot.cap || 500,
+      () => {
+        const b = g.boss,
+          p = g.player,
+          n = F().st10 || 0;
+        if (g.mode !== 'play') return bot.send({});
+        if (n !== ph) bot.say(`st ${(ph = n)} hp ${Math.round(p.hp)} tries ${F().tries10 || 0} t${Math.round(bot.time())}`);
+        const to = (x, z, run, L) => {
+          const q = g.world.nav.path(p.pos.x, p.pos.z, x, z, 4000)?.[0] || [x, z],
+            y = Math.atan2(q[0] - p.pos.x, q[1] - p.pos.z) - g.cam.yaw;
+          return { ...(L || bot.lookAt(x, p.pos.y + 1.2, z, 0.3)), mx: -Math.sin(y), my: Math.cos(y), down: run ? ['sprint'] : [] };
+        };
+        if (!b?.active) {
+          const w = WAY[n];
+          return bot.send(w ? to(w[0], w[1], true) : {});
+        }
+        const L = b.limbs.find((l) => (l.s === 'rise' || l.s === 'fall') && l.ring.visible && Math.hypot(l.to.x - p.pos.x, l.to.z - p.pos.z) < 1.9);
+        if (L && p.stam > 15 && Math.random() < (bot.skill ?? 0.6) * 1.3) return bot.send({ mx: side, down: L.t > 0.75 && bot.alt() ? ['dodge'] : ['sprint'] });
+        if (!L) side = Math.random() < 0.5 ? 1 : -1;
+        const sw = b.limbs.find((l) => l.s === 'sweep');
+        if (sw && sw.t > 0.85 && Math.random() < 0.15) return bot.send({ mx: side, down: bot.alt() ? ['dodge'] : [] });
+        if (p.hp < 45 && !p.over && (g.inv.has('salve') || g.inv.has('cloth'))) return bot.send({ down: bot.alt() ? ['heal'] : [] });
+        const grab = b.limbs.some((l) => l.s === 'grab');
+        if (!b.hiddenFoe) {
+          const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z),
+            look = bot.lookAt(b.pos.x, b.pos.y + 0.8, b.pos.z, 0.4);
+          if (n === 2 && !grab && d > 5 && g.use.cur?.id === 'winch10') return bot.send({ down: ['interact'] });
+          if (d < 16) return d > 1.9 ? bot.send(to(b.pos.x, b.pos.z, true, look)) : bot.send({ ...look, down: bot.alt() ? [Math.floor(bot.time()) % 3 ? 'heavy' : 'melee'] : [] });
+        }
+        if (n === 2) {
+          const q = g.world.ref.wheel10;
+          if (g.use.cur?.id === 'winch10') return bot.send({ ...bot.lookAt(q.x, q.y, q.z, 0.4), down: ['interact'] });
+          return bot.send(to(q.x, q.z, true));
+        }
+        bot.send({});
+      },
+    );
+    return g.ch.stage !== 'run10';
+  },
+  river10() {
+    const g = G();
+    bot.until(() => g.mode === 'play', 100);
+    for (const k of ['ruth', 'solomon', 'sarah']) (bot.use('tk10_' + k, { opt: true }), bot.wait(3));
+    bot.go(-4, -38, { limit: 40 });
+    bot.use('boat10', { limit: 20 });
+    bot.until(() => g.ch.stage === 'end', 260);
+    return g.ch.stage === 'end';
+  },
 };
 function G() {
   return game.G;

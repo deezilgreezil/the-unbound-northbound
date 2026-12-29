@@ -310,6 +310,12 @@ export const DOCS: Record<string, { t: string; by: string; b: string; ch?: numbe
     by: 'Col. Augustus Ashcroft, on the writing table',
     b: 'Gentlemen,\n\nYou ask me again whether October was intended.\n\nIt was not. I had agreed to eleven, at Providence, under observation, in a locked barn. One of them got a board off the wall. She did not run for the road. She went home. She lay down in the quarters with her sister\u2019s children, and by morning there were forty.\n\nI did not order it. I did not foresee it. I have let it be thought that I did both, because nobody gives a second plantation to a man who has mislaid the first.\n\nIt does not matter now who let it out. It will matter who is found holding it.\n\nI have had the parlour put up again down here. I find that I think better in it. The clock is right twice a day, which is as often as I need it.',
   },
+  desk10: {
+    ch: 10,
+    t: 'A day book, open at last night',
+    by: 'Dr. Elias Whitmore, on the desk by the cot',
+    b: 'Subject 31. Male, nine years, 58 lbs.\n\nSupper: milk, half a biscuit. Asked whether the biscuit was for anybody else. Told no. Put half in his sleeve.\n\n8 p.m. Counting commenced, unprompted.\n\n11 p.m. All forty in the ward asleep. I use the word with care. They were asleep. I have not seen one of them lie down before in four years.\n\n2 a.m. He has it. Nobody has told him to do it, and I cannot find that he is afraid. I asked him what he was doing. He said, sitting up with it.\n\nThirty years I have asked what sort of man could command it. It has never once been commanded. I do not think it can be. I think it can be kept company.\n\nThis is of no commercial use whatever and I have not told Ashcroft.\n\n4 a.m. The boy cried a little. I noted the time.',
+  },
 };
 export const HISTORY: Record<string, { t: string; b: string }> = {
   about: {
@@ -463,6 +469,26 @@ export const HISTORY: Record<string, { t: string; b: string }> = {
   freepapers: {
     t: 'Free papers',
     b: 'In Virginia a law of 1801 had county officials list every free Black person each year, with their trade and where they lived. The certificate a clerk gave them had to be carried at all times. Any white person could ask to see it. Someone who could not prove that they were free could be jailed, or sold into slavery. A paper could say that a man was free. It could be lost, or taken off him, on any road.',
+  },
+  healers: {
+    t: 'Who did the nursing',
+    b: 'Most of the nursing on a plantation was done by enslaved women. They grew the herbs and made the medicines, attended births, sat with the sick, and got the dead ready for burial. What they knew came down from older women, and drew on African, Indigenous and European practice together.\n\nThey nursed the families that claimed to own them, too. Doctors depended on their skill, and wrote down that they had none.',
+  },
+  elgin: {
+    t: 'The Elgin Settlement',
+    b: 'In 1849 the Reverend William King opened a settlement for Black families at Buxton, near Chatham in Canada West. The land was laid out in fifty-acre lots, sold only to Black settlers, who had ten years to pay. Houses had to be built to a standard.\n\nPeople had a sawmill, a gristmill, a potash works and a bank there, and some twelve hundred lived in and around it at its height. The school taught Latin and Greek. White families nearby asked if their children could come, and they did.\n\nThe village in this chapter is invented. It owes a great deal to Buxton.',
+  },
+  shadd: {
+    t: 'The Provincial Freeman',
+    b: 'Mary Ann Shadd opened a school at Windsor, Canada West, in 1851 for the children of people who had got away. In March 1853 she started a newspaper, the Provincial Freeman, and is counted the first Black woman in North America to found and edit one.\n\nShe moved it to Chatham in 1855. The words at its head were: self-reliance is the true road to independence.',
+  },
+  newnames: {
+    t: 'A name of his own',
+    b: 'A great many people who had been enslaved had only ever been written down with one name, or with the name of whoever claimed them. Free, they chose. Some took a father\u2019s name, or a grandfather\u2019s. Some kept the one they were known by, because it was the way to be found again. Some wanted one that nobody else had ever used on them.\n\nPeople who had run changed theirs for another reason as well: there were men looking for the old one.',
+  },
+  chatham: {
+    t: 'Chatham, May 1858',
+    b: 'In May 1858 John Brown came to Chatham, Canada West, and held three days of meetings there to gather support for his plan to free people in the South by force. One of them was at the First Baptist Church.\n\nHe came because of who lived there. Chatham was an end of the Underground Railroad, and people in that town had already done the thing he was talking about.',
   },
 };
 export const BARKS: Record<string, string[]> = {
