@@ -23,6 +23,7 @@ const stand = (x: number, z: number, yaw: number, clip = 'stand') => {
 };
 const free = (yaw: number) => {
   const p = G.player;
+  p.ch.morph('fear', 0);
   p.walkTo = null;
   p.act = 'none';
   G.cam.yaw = yaw;
@@ -53,8 +54,10 @@ export function* cot(ch: Chapter10): Scene {
   fade(0, 0);
   bus.emit('objective', '');
   ch.cue = 'none';
+  p.ch.morph('fear', 0.7);
+  for (const n of ['sarah', 'ruth', 'solomon']) ch.drop(n);
   bus.emit('lines', ['At a thousand the boy shut his eyes, and he did not open them again.', 'Isaiah carried him up as far as the doctor\u2019s workroom. That was as far as it would let him go.']);
-  stand(X + 1.15, Z - 0.2, Y(X + 1.15, Z - 0.2, X, Z - 0.6), 'kneel_talk');
+  stand(X + 1.15, Z - 0.2, Y(X + 1.15, Z - 0.2, X, Z - 0.6));
   yield 7.4;
   bus.emit('lines', null);
   yield 0.5;
@@ -83,7 +86,7 @@ export function* cot(ch: Chapter10): Scene {
   yield 1.5;
   sound.play('heart', { v: 0.7, r: 0.8 });
   yield 1.9;
-  stand(X + 1.05, Z - 0.3, Y(X + 1.05, Z - 0.3, X, Z - 0.6), 'kneel_talk');
+  stand(X + 1.05, Z - 0.3, Y(X + 1.05, Z - 0.3, X, Z - 0.6));
   yield 0.4;
   face(p, -1, 27, 0.84);
   yield mine('No. No, no. I\u2019ll leave it be. I\u2019ll leave it. Breathe.', 3.2);
@@ -132,10 +135,10 @@ export function* cot(ch: Chapter10): Scene {
   yield dark(0.5);
   // she goes straight to him
   G.world.setDoor(G.world.ref.door_work10, false, true);
-  put(w, X - 0.95, Z - 0.35, Y(X - 0.95, Z - 0.35, X, Z - 0.65), 'kneel_talk');
+  put(w, X - 0.95, Z - 0.35, Y(X - 0.95, Z - 0.35, X, Z - 0.65), 'hold_k');
   put(r, X + 2.6, Z - 3.4, Math.PI + 0.3, 'hold_k');
   put(o, X - 2.4, Z - 4.2, Math.PI - 0.2);
-  stand(X + 1.05, Z - 0.3, Y(X + 1.05, Z - 0.3, X, Z - 0.6), 'kneel_talk');
+  stand(X + 1.05, Z - 0.3, Y(X + 1.05, Z - 0.3, X, Z - 0.6));
   S([X + 2.6, y + 2.0, Z - 2.8, X - 0.1, y + 1.05, Z - 0.3, 42], [X + 2.2, y + 1.85, Z - 2.4, X - 0.1, y + 1.05, Z - 0.3, 34], 9);
   fade(1, 0.6);
   yield 2.6;
@@ -187,12 +190,14 @@ export function* dose(ch: Chapter10): Scene {
     p = G.player;
   bus.emit('objective', '');
   ch.cue = 'sorrow';
+  p.ch.morph('fear', 0.6);
+  w.ch.morph('fear', 0.4);
   yield dark(0.5);
   ch.boy10();
-  put(w, X - 0.95, Z - 0.45, Y(X - 0.95, Z - 0.45, X, Z - 0.7), 'kneel_give');
+  put(w, X - 0.95, Z - 0.45, Y(X - 0.95, Z - 0.45, X, Z - 0.7), 'hold_k');
   put(r, X + 2.8, Z - 4.2, Math.PI + 0.2, 'hold_k');
   put(o, X - 2.6, Z - 4.4, Math.PI - 0.2);
-  stand(X + 1.02, Z - 0.5, Y(X + 1.02, Z - 0.5, X, Z - 0.7), 'kneel_talk');
+  stand(X + 1.02, Z - 0.5, Y(X + 1.02, Z - 0.5, X, Z - 0.7));
   S([X + 2.3, y + 1.9, Z - 2.6, X - 0.1, y + 1.05, Z - 0.5, 40], [X + 1.9, y + 1.75, Z - 2.2, X - 0.1, y + 1.05, Z - 0.5, 32], 9);
   fade(1, 0.6);
   yield 2.2;
@@ -228,7 +233,7 @@ export function* dose(ch: Chapter10): Scene {
   yield 1;
   yield speak(w, 'Sarah', 'Go and get him. I can keep him this low as long as it takes to say a long grace. Don\u2019t you stop and talk to anybody.', 5.6);
   // one hand for the boy, and one for the other thing
-  stand(X + 1.1, Z + 0.7, Y(X + 1.1, Z + 0.7, X, Z + 0.4), 'kneel_talk');
+  stand(X + 1.1, Z + 0.7, Y(X + 1.1, Z + 0.7, X, Z + 0.4));
   S([X + 2.7, y + 1.4, Z - 0.6, X + 0.6, y + 1.0, Z + 0.7, 36], [X + 2.3, y + 1.35, Z - 0.3, X + 0.6, y + 1.05, Z + 0.7, 28], 8);
   yield 2;
   yield speak(r, 'Ruth Bell', 'Roof\u2019s started. Isaiah? Say it fast.', 2.4);
@@ -274,8 +279,9 @@ export function* stay(ch: Chapter10): Scene {
     pz = bz + 0.55;
   bus.emit('objective', '');
   ch.cue = 'sorrow';
+  p.ch.morph('fear', 0.6);
   yield dark(0.5);
-  stand(px, pz, Y(px, pz, bx, bz), 'kneel_loop');
+  stand(px, pz, Y(px, pz, bx, bz), 'kneel_talk');
   S([R.x + 2.3, y + 1.8, R.z + 1.5, bx + 0.4, y + 0.9, bz, 48], [R.x + 1.9, y + 1.65, R.z + 1.2, bx + 0.4, y + 0.9, bz, 40], 9);
   fade(1, 1);
   yield 3;
@@ -292,7 +298,10 @@ export function* stay(ch: Chapter10): Scene {
   yield speak(s, 'Samuel', 'I can\u2019t. They\u2019re only here because I\u2019m here. If I get up, they stop.', 4.4);
   yield 0.8;
   // they are standing round the outside of the house. They have been the whole time
-  S([R.x + 3.6, y + 2.0, R.z + 2.4, R.x + 9, y + 1.4, R.z - 0.4, 50], [R.x + 4.0, y + 2.0, R.z + 2.0, R.x + 14, y + 1.4, R.z, 42], 6);
+ch.field();
+  const F0 = FIELD10,
+    fy = H(F0.x0 + 2, F0.z);
+  S([F0.x0 + 1, fy + 2.3, F0.z + 2.6, F0.x0 + 14, fy + 1.0, F0.z, 38], [F0.x0 + 3.4, fy + 1.9, F0.z + 1.6, F0.x0 + 16, fy + 1.0, F0.z, 32], 6);
   sound.play('choir', { v: 0.8, r: 0.8 });
   yield 3.6;
   face(s, 1, 27, 0.8, 9);
@@ -367,13 +376,14 @@ export function* apart(ch: Chapter10): Scene {
     o = ch.need('solomon', X, Z);
   ch.wake10();
   ch.boy10();
+  p.ch.morph('fear', 0.7);
   G.stage.fogNow?.();
-  put(w, X - 0.9, Z + 1.5, Y(X - 0.9, Z + 1.5, X, Z + 1.8), 'kneel_give');
+  put(w, X - 0.9, Z + 1.5, Y(X - 0.9, Z + 1.5, X, Z + 1.8), 'hold_k');
   put(r, X + 2.8, Z - 4.2, Math.PI + 0.2, 'hold_k');
   put(o, X - 2.6, Z - 4.4, Math.PI - 0.2);
-  stand(X + 1.1, Z + 0.6, Y(X + 1.1, Z + 0.6, X, Z + 0.3), 'kneel_loop');
+  stand(X + 1.1, Z + 0.6, Y(X + 1.1, Z + 0.6, X, Z + 0.3));
   yield 0.3;
-  S([X + 2.3, yy + 1.5, Z + 0.1, X - 0.4, yy + 1.0, Z + 1.6, 40], [X + 2.0, yy + 1.4, Z + 0.3, X - 0.4, yy + 1.0, Z + 1.6, 32], 6);
+  S([X + 2.6, yy + 2.0, Z + 3.4, X - 0.5, yy + 1.15, Z + 1.0, 40], [X + 2.2, yy + 1.8, Z + 3.0, X - 0.4, yy + 1.0, Z + 1.6, 32], 6);
   fade(1, 0.2);
   yield 0.6;
   yield speak(w, 'Sarah', 'Now. Now. Come off him.', 1.8);
@@ -388,10 +398,12 @@ export function* apart(ch: Chapter10): Scene {
   boy(32, 9, -1);
   yield 3;
   sound.play('gasp', { v: 0.9, r: 1.9 });
-  yield 0.9;
+  yield 0.5;
+  s.ch.morph('blink', 0);
+  yield 0.6;
   yield speak(s, 'Samuel', 'Mama? Your hands smell.', 2);
   yield 0.4;
-  put(w, X - 0.9, Z - 0.35, Y(X - 0.9, Z - 0.35, X, Z - 0.65), 'kneel_talk');
+  put(w, X - 0.9, Z - 0.35, Y(X - 0.9, Z - 0.35, X, Z - 0.65), 'hold_k');
   yield 0.4;
   face(w, 1, 27, 0.82, 8);
   yield 0.9;
@@ -429,6 +441,7 @@ export function* across(ch: Chapter10): Scene {
   bus.emit('objective', '');
   ch.cue = 'none';
   yield dark(0.4);
+  ch.show10();
   const a = G.world.ref.stand10[2];
   put(s, a.x, a.z, Math.PI - 0.5, 'stand_k');
   put(w, a.x - 0.7, a.z + 0.6, Math.PI - 0.5);
@@ -461,6 +474,7 @@ export function* small(ch: Chapter10): Scene {
     y = VAULT.y;
   bus.emit('objective', '');
   ch.cue = 'sorrow';
+  p.ch.morph('fear', 0.5);
   yield dark(0.6);
   ch.shrink10();
   stand(h.x + 0.9, h.z + 2.6, Math.PI + 0.3);
@@ -502,7 +516,7 @@ export function* mercy(ch: Chapter10, k: number): Scene {
     yield 0.8;
     yield mine('Not long.', 1);
   } else {
-    stand(h.x + 0.55, h.z + 2.5, Math.PI, 'kneel_loop');
+    stand(h.x + 0.55, h.z + 2.5, Math.PI, 'kneel_talk');
     put(s, h.x - 0.35, h.z + 2.35, Math.PI, 'stand_k');
     S([h.x + 2.7, y + 1.0, h.z + 3.9, h.x, y + 1.1, h.z + 1.2, 42], [h.x + 2.3, y + 1.0, h.z + 3.5, h.x, y + 1.1, h.z + 1.2, 32], 14);
     yield 2;
@@ -630,7 +644,6 @@ export function* cross(ch: Chapter10): Scene {
   // on the water
   ch.row10 = 0.001;
   ch.aboard10();
-  p.act = 'none';
   yield 0.4;
   const B = () => R.skiff10.g.position as T.Vector3;
   let b = B();

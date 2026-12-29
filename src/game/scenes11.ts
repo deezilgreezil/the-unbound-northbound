@@ -172,7 +172,7 @@ export function* porch(ch: Chapter11): Scene {
   const px = w.pos.x + 1.0,
     pz = w.pos.z + 1.0;
   stand(px, pz, Y(px, pz, w.pos.x, w.pos.z));
-  S([px + 1.7, y + 1.6, pz + 1.9, w.pos.x, y + 1.0, w.pos.z, 46], [px + 1.4, y + 1.55, pz + 1.6, w.pos.x, y + 1.05, w.pos.z, 38], 8);
+  two(p.pos, w.pos, y, -1, 2.7, 46, 38, 8);
   fade(1, 0.5);
   yield 2;
   yield speak(w, 'Sarah', 'Hold still, Dovie. You held still for a hammer mill, you can hold still for me.', 4);
@@ -185,7 +185,7 @@ export function* porch(ch: Chapter11): Scene {
   yield 0.6;
   yield speak(w, 'Sarah', 'They walked in last night, five of them. They\u2019ll want hinges for a door, and they won\u2019t have anything to give you for it. What\u2019s the matter with your face?', 7);
   yield 0.4;
-  face(p, 1, 28, 0.84, 7);
+  face(p, -1, 28, 0.84, 7);
   yield 1;
   yield mine('Hold out your hand.', 1.3);
   sound.play('keys', { v: 0.6, r: 1.6 });
@@ -301,7 +301,6 @@ export function* table(ch: Chapter11): Scene {
   G.player.place();
   const a = ch.need('tablea', A[6].x, A[6].z),
     b = ch.need('tableb', A[0].x, A[0].z),
-    c = ch.need('gent', A[4].x, A[4].z),
     w = ch.need('whitmore', X + 3.9, Z + 0.2),
     sit = (n: any, q: any) => {
       put(n, q.x, q.z, q.yaw, 'sit');
@@ -309,7 +308,6 @@ export function* table(ch: Chapter11): Scene {
     };
   sit(a, A[6]);
   sit(b, A[1]);
-  sit(c, A[3]);
   put(w, X + 4.3, Z + 0.1, -Math.PI / 2);
   G.stage.fogNow();
   bus.emit('lines', ['Washington, D.C. 1858.']);
@@ -370,9 +368,9 @@ export function* table(ch: Chapter11): Scene {
   sound.play('paper', { v: 0.9, r: 0.8 });
   S([X + 0.4, y + 2.7, Z + 1.0, X + 0.4, y + 0.87, Z - 0.1, 44], [X + 0.4, y + 2.3, Z + 0.7, X + 0.4, y + 0.87, Z - 0.1, 38], 8);
   yield 3.6;
-  face(c, 1, 30, 0.9, 6);
+  face(b, 1, 30, 0.9, 6);
   yield 0.4;
-  yield speak(c, 'A third man', 'The country is moving toward war.', 2.2);
+  yield speak(b, 'Another man', 'The country is moving toward war.', 2.2);
   yield 0.6;
   w.ch.morph('warm', 0.8);
   face(w, -1, 25, 0.8, 9);

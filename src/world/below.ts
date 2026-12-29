@@ -175,7 +175,7 @@ function workroom(w: World) {
     for (let k = 0; k < 9; k++) {
       const a = (k / 9) * Math.PI,
         c = ((k + 1) / 9) * Math.PI;
-      P.quad([X - Math.cos(a) * 7.5, y - 1, zz + 0.6 + Math.sin(a) * 6], [X - Math.cos(c) * 7.5, y - 1, zz + 0.6 + Math.sin(c) * 6], [X - Math.cos(c) * 6.5, y + 8, zz + 0.4 + Math.sin(c) * 5], [X - Math.cos(a) * 6.5, y + 8, zz + 0.4 + Math.sin(a) * 5], r.range(0.5, 0.7));
+      P.quad([X - Math.cos(a) * 7.5, y - 1, zz + 0.6 + Math.sin(a) * 6], [X - Math.cos(c) * 7.5, y - 1, zz + 0.6 + Math.sin(c) * 6], [X - Math.cos(c) * 6.5, y + 8, zz + 0.4 + Math.sin(c) * 5], [X - Math.cos(a) * 6.5, y + 8, zz + 0.4 + Math.sin(a) * 5], r.range(0.1, 0.16));
     }
     P.put(w);
     const c = new Cords();
@@ -197,10 +197,12 @@ function workroom(w: World) {
         0.2,
       );
     }
+    c.put(w);
     // and what it has put out across the floor to him
+    const reach = new Cords();
     for (let i = 0; i < 7; i++) {
       const s = r.range(-1, 1);
-      c.add(
+      reach.add(
         [
           [X + s * 2.4, y + r.range(0.1, 1.2), zz + 1.4],
           [X + s * 1.8 + r.range(-0.3, 0.3), y + 0.16, zz - 1.4],
@@ -215,7 +217,7 @@ function workroom(w: World) {
         0.2,
       );
     }
-    w.ref.hold10 = c.put(w);
+    w.ref.hold10 = reach.put(w);
   }
   // tables. Straps on three of them
   for (const [u, v, a] of [
@@ -497,6 +499,24 @@ function vault(w: World) {
   for (const s of [-1, 1]) (stone(w, X + s * 9.6, y, Z - 0.6, 1.6, 0.9, 0.8, s * 0.4, 0.85), w.cover.push({ x: X + s * 9.6, z: Z - 0.6, r: 1.4 }));
   w.ref.heart10 = { x: X, y: y + 2.0, z: Z - hz + 0.9 };
   w.ref.stand10.push({ x: X - 6.2, z: Z + 7.2, y });
+  {
+    // it has hold of all four sides of the way out, and a good deal of the wall
+    const c = new Cords(),
+      zz = Z - hz + 0.25,
+      hy = y + 2.0,
+      r = new Rng(3131);
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * 6.283 + r.range(-0.1, 0.1),
+        L = r.range(2.6, 6.4),
+        q = r.range(-0.5, 0.5),
+        P = (d: number, t: number, o: number) => {
+          const h = hy + Math.sin(a + t) * d * 0.9;
+          return h > y + 0.12 ? [X + Math.cos(a + t) * d, Math.min(h, y + H + 2.6), zz + o] : [X + Math.cos(a + t) * d * 1.1, y + 0.12, zz + o + (y + 0.12 - h) * 1.25];
+        };
+      c.add([P(1.0, 0, 0.45), P(1.9, q * 0.3, 0.5), P(1.9 + L * 0.4, q * 0.7, 0.22), P(1.9 + L * 0.8, q * 0.4, 0.14), P(1.9 + L, q, 0.05)], r.range(0.2, 0.36), 0.03, 70 + i, 16, 5, 0.16);
+    }
+    w.ref.web10 = c.put(w);
+  }
   w.ref.anchors10[2] = [
     { x: X - 4.6, y: y + 5.6, z: Z - hz + 0.3 },
     { x: X + 4.6, y: y + 5.6, z: Z - hz + 0.3 },

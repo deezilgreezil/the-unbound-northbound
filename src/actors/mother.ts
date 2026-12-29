@@ -4,7 +4,7 @@ import { rayCapsule, type HitInfo } from './enemy';
 import { Line, root } from './eternal';
 import { sound } from '../audio/audio';
 import { bus } from '../core/events';
-import { clamp, damp, dist2, lerp, rnd, smooth } from '../core/math';
+import { Rng, clamp, damp, dist2, lerp, rnd, smooth } from '../core/math';
 import { diff } from '../core/settings';
 /**
  * THE MOTHER ROOT, at the end of it. It is not cruel, and it is not clever. It has never been alone in the dark, and it can feel everybody leaving.
@@ -14,6 +14,27 @@ const A = new T.Vector3(),
   B = new T.Vector3(),
   C = new T.Vector3();
 type Way = 'in' | 'rise' | 'fall' | 'stuck' | 'back' | 'grab' | 'gone' | 'sweep';
+/** one finger of it: a root, thick where it starts and bent over at the end */
+function claw(r: Rng, L: number, w: number) {
+  const j = r.range(-0.2, 0.2),
+    k = new T.CatmullRomCurve3([new T.Vector3(0, -0.5, -0.5), new T.Vector3(0, 0, 0), new T.Vector3(j, L * 0.4, 0.22), new T.Vector3(-j, L * 0.75, 0.16), new T.Vector3(j * 0.6, L, -0.25)]),
+    n = 14,
+    m = 6,
+    g = new T.TubeGeometry(k, n, 1, m, false),
+    P = g.attributes.position as T.BufferAttribute,
+    v = new T.Vector3();
+  for (let i = 0; i <= n; i++) {
+    const c = k.getPointAt(i / n),
+      q = w * (1.15 - 1.08 * (i / n)) * (1 + 0.18 * Math.sin(i * 1.9 + j * 9));
+    for (let a = 0; a <= m; a++) {
+      const o = i * (m + 1) + a;
+      v.fromBufferAttribute(P, o).sub(c).multiplyScalar(q).add(c);
+      P.setXYZ(o, v.x, v.y, v.z);
+    }
+  }
+  g.computeVertexNormals();
+  return g;
+}
 export interface Anchor {
   x: number;
   y: number;
@@ -89,18 +110,18 @@ export class Mother {
     this.core = new T.Mesh(new T.IcosahedronGeometry(0.95, 1), new T.MeshBasicMaterial({ color: new T.Color(1.7, 0.42, 0.08) }));
     this.heart.add(this.core);
     // it has folded itself up around it, like a hand
-    for (let i = 0; i < 9; i++) {
+    const rr = new Rng(77);
+    for (let i = 0; i < 11; i++) {
       const q = new T.Group(),
-        b = (i / 9) * 6.283;
+        b = (i / 11) * 6.283 + rr.range(-0.14, 0.14);
       for (let k = 0; k < 3; k++) {
-        const L = 2.5 - k * 0.35,
-          c = new T.Mesh(new T.ConeGeometry(0.34 - k * 0.06, L, 6), this.mat);
-        c.position.set((k - 1) * 0.3, L / 2 - 0.2, 0.08 * k);
-        c.rotation.z = (k - 1) * -0.16;
+        const c = new T.Mesh(claw(rr, rr.range(1.7, 2.9) - k * 0.3, rr.range(0.2, 0.36) - k * 0.05), this.mat);
+        c.position.set((k - 1) * 0.26, 0, 0.1 * k);
+        c.rotation.z = (k - 1) * rr.range(0.05, 0.4);
         c.castShadow = true;
         q.add(c);
       }
-      q.position.set(Math.cos(b) * 1.15, Math.sin(b) * 1.15, 0);
+      q.position.set(Math.cos(b) * rr.range(1.1, 1.5), Math.sin(b) * rr.range(1.1, 1.5), -0.1);
       q.rotation.order = 'ZXY';
       q.rotation.z = b + Math.PI / 2;
       this.petals.push(q);
@@ -338,7 +359,7 @@ export class Mother {
   }
   private shut(k: number) {
     this.open = k;
-    for (const q of this.petals) q.rotation.x = lerp(-0.62, 1.05, k);
+    this.petals.forEach((q, i) => (q.rotation.x = lerp(0.42 + 0.12 * Math.sin(i * 2.3) + 0.03 * Math.sin(G.time * 1.6 + i), 1.75 + 0.35 * Math.sin(i * 1.7), k)));
     this.core.scale.setScalar(lerp(0.55, 1, k) * (1 + 0.06 * Math.sin(G.time * 7)));
     (this.core.material as T.MeshBasicMaterial).color.setRGB(1.7, 0.42, 0.08).multiplyScalar(this.alive ? 0.35 + 0.75 * k + 0.15 * Math.sin(G.time * 5) : 0.05);
   }
@@ -382,7 +403,7 @@ export class Mother {
       this.radius = 1.5;
       this.hiddenFoe = false;
     } else this.hiddenFoe = true;
-    this.mat.emissiveIntensity = 0.32 + 0.22 * Math.sin(G.time * 3);
+    this.mat.emissiveIntensity = 0.12 + 0.1 * Math.sin(G.time * 3);
     if (this.heart.visible) this.lamp.power = this.alive ? (10 + 14 * this.open + 3 * Math.sin(G.time * 5)) * this.size : 0;
   }
   private move(l: Limb, dt: number, live: boolean) {

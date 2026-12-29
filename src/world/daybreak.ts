@@ -504,16 +504,16 @@ function washington(w: World) {
     lay(b, 'plankd', -hz, hz, s * hx, 0, H, [], { axis: 'z', t: 0.2 } as any);
   }
   b.floor('floor', -hx, hx, -hz, hz, 0.02, { along: 'x', w: 0.26 });
-  dye(b, 0.35, 0.2);
+  dye(b, 0.3, 0.12);
   b.slab('plankd', 0, H + 0.1, 0, hx * 2, 0.2, hz * 2, 0.5, 0.5);
   // panelling, in frames
-  dye(b, 0.62, 0.6);
+  dye(b, 0.42, 0.22);
   for (let k = 0; k < 7; k++) for (const s of [-1, 1]) (b.board('beam', -hx + 0.75 + k * 1.45, 1.7, s * (hz - 0.12), 0.1, 3.2, 0.06, { plank: false }), b.board('beam', -hx + 0.75 + k * 1.45, 1.05, s * (hz - 0.12), 1.4, 0.08, 0.06, { plank: false }));
   for (let k = 0; k < 6; k++) for (const s of [-1, 1]) b.board('beam', s * (hx - 0.12), 1.7, -hz + 0.7 + k * 1.4, 0.06, 3.2, 0.1, { plank: false });
   // a carpet, a table as long as the room, and eight chairs
-  dye(b, 0.42, 0.45);
+  dye(b, 0.36, 0.2);
   b.board('cloth', 0, 0.05, 0, 8.6, 0.02, 5.6, { plank: false });
-  dye(b, 0.55, 0.8);
+  dye(b, 0.42, 0.3);
   b.board('floor', 0, 0.8, 0, 5.6, 0.09, 1.7);
   b.board('beam', 0, 0.72, 0, 5.2, 0.1, 1.4, { plank: false });
   for (const u of [-2.3, 2.3]) for (const v of [-0.5, 0.5]) b.board('beam', u, 0.38, v, 0.16, 0.72, 0.16, { plank: false });
@@ -521,7 +521,7 @@ function washington(w: World) {
   const chair = (u: number, v: number, a: number) => {
     const [px, pz] = [X + u, Z + v];
     b.at(px, y, pz, a);
-    dye(b, 0.5, 0.7);
+    dye(b, 0.4, 0.25);
     b.board('beam', 0, 0.45, 0, 0.52, 0.08, 0.5, { plank: false });
     b.board('beam', 0, 0.98, -0.26, 0.52, 1.0, 0.06, { plank: false });
     for (const p of [-0.22, 0.22]) for (const q of [-0.21, 0.21]) b.board('beam', p, 0.22, q, 0.06, 0.45, 0.06, { plank: false });
@@ -536,7 +536,7 @@ function washington(w: World) {
   w.lamp(X - 1.4, y + 0.86, Z - 0.1, 11, 8, 'oillamp');
   w.lamp(X + 1.9, y + 0.86, Z + 0.35, 9, 7, 'oillamp');
   // curtains, and a map of the country nobody has unrolled yet
-  dye(b, 0.4, 0.6);
+  dye(b, 0.36, 0.25);
   for (let k = 0; k < 12; k++) b.board('cloth', hx - 0.3, 1.85, -2.2 + k * 0.38, 0.14 + (k % 2) * 0.1, 3.3, 0.36, { plank: false });
   dye(b);
   const map = new T.Group();

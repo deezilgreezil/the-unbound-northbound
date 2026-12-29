@@ -237,6 +237,7 @@ export class Chapter10 extends Chapter {
     G.world.setDoor(R.door_work10, !!F.loose10 || (F.wv10 || 0) >= 2, true);
     G.world.setDoor(R.door_glass10, past || n > 1, true);
     R.grate10.set(past || n > 2 ? 1 : (F.turn10 || 0) / 5);
+    R.web10.visible = !(past || n >= 4);
   }
   private unboss() {
     G.boss?.dispose();
@@ -296,9 +297,11 @@ export class Chapter10 extends Chapter {
     s.pos.y = s.ch.g.position.y = c.y + 0.1;
     s.ch.g.rotation.order = 'YXZ';
     s.ch.g.rotation.x = -Q;
+    s.ch.morph('blink', 1);
     return s;
   }
   private up(s: Npc) {
+    s.ch.morph('blink', 0);
     s.ch.g.rotation.x = 0;
   }
   /** on the end of his own bed */
@@ -768,7 +771,7 @@ export class Chapter10 extends Chapter {
   left() {
     return STANDING.length - (this.flags.by10 || []).length;
   }
-  private field() {
+  field() {
     STANDING.forEach((q, i) => {
       if ((this.flags.by10 || []).includes(q.id)) return;
       const a = this.spot(i),
@@ -951,6 +954,10 @@ export class Chapter10 extends Chapter {
       this.checkpointSoon();
     });
   }
+  /** it, whole, and shut up tight round what it has left */
+  show10() {
+    this.whole();
+  }
   shrink10() {
     const m = this.whole();
     m.still();
@@ -967,6 +974,7 @@ export class Chapter10 extends Chapter {
   out10() {
     this.fade10 = 0;
     this.whole().end();
+    G.world.ref.web10.visible = false;
   }
   free10() {
     this.come();
@@ -1197,7 +1205,7 @@ export class Chapter10 extends Chapter {
     if (t < 10 && Math.random() < dt * 9) {
       const x = rnd.range(-22, 24);
       G.stage.fx.embers(x, 13 + rnd.range(0, 6), DRAIN.z1 + 7, 2, 14);
-      G.stage.fx.dust(x, 12, DRAIN.z1 + 5, 10, 1.5, 3);
+      G.stage.fx.dust(x, 12, DRAIN.z1 + 5, 10, 0.16, 5);
     }
   }
   // ---------------------------------------------------------------- where everybody is
@@ -1206,7 +1214,7 @@ export class Chapter10 extends Chapter {
       F = this.flags;
     if (at === 'room10') {
       this.boy10();
-      put(this.need('sarah', X, Z), X - 0.95, Z + 8.7, yawOf(0.95, -0.2), 'kneel_talk');
+      put(this.need('sarah', X, Z), X - 0.95, Z + 8.7, yawOf(0.95, -0.2), 'hold_k');
       put(this.need('ruth', X, Z), X - 5.9, Z - 0.6, Math.PI, 'long_aim');
       put(this.need('solomon', X, Z), X + 5.8, Z + 6.4, Math.PI, 'pistol');
     }

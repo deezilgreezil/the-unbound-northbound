@@ -651,7 +651,7 @@ export class Chapter11 extends Chapter {
     if (this.set11 && this.set11 < 1) this.set11 = Math.min(1, this.set11 + dt / 13);
     if (this.jar11) {
       const j = R.jar11;
-      j.L.power = 7 * this.jar11 * (0.8 + 0.2 * Math.sin(G.time * 4));
+      j.L.power = 1.7 * this.jar11 * (0.8 + 0.2 * Math.sin(G.time * 4));
       j.live.rotation.y = 0.3 * Math.sin(G.time * 1.3 * this.jar11);
       j.live.scale.setScalar(1 + 0.05 * this.jar11 * Math.sin(G.time * 3.1));
     } else R.jar11.L.power = 0;
