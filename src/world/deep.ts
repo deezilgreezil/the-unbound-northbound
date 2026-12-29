@@ -115,7 +115,7 @@ export function buildDeep(w: World) {
 let RM: T.Material | null = null;
 const rockMat = () => (RM ??= inkify(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: T.DoubleSide }), 'prop') as T.Material);
 /** cut stone: big flat faces, no two the same way up */
-class Rock {
+export class Rock {
   p: number[] = [];
   c: number[] = [];
   tri(a: number[], b: number[], c: number[], k: number, warm = 0) {

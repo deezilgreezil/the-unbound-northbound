@@ -15,9 +15,9 @@ const BODY = 1150,
   SIZE = 1.46,
   /** how tall he is inside, where he has nobody to correct him */
   HUGE = 2.7;
-const root = () => inkify(new T.MeshStandardMaterial({ color: 0x3a1c18, emissive: new T.Color(0.5, 0.06, 0.02), emissiveIntensity: 0.35, roughness: 0.7 }), 'prop') as T.MeshStandardMaterial;
+export const root = () => inkify(new T.MeshStandardMaterial({ color: 0x3a1c18, emissive: new T.Color(0.5, 0.06, 0.02), emissiveIntensity: 0.35, roughness: 0.7 }), 'prop') as T.MeshStandardMaterial;
 /** a length of it, thrown or strung */
-class Line {
+export class Line {
   m: T.InstancedMesh;
   constructor(
     mat: T.Material,
