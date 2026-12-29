@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { World } from './world';
 import { WATER, type Land, type PlantTools } from './terrain';
+import { Cords } from './accord';
 import { Rock } from './deep';
 import { dye, lay, loose, sign } from './landing';
 import { Rng, clamp, fbm2, lerp, noise2, smooth } from '../core/math';
@@ -168,7 +169,54 @@ function workroom(w: World) {
     if (Math.abs(u) < 2.6 && vz < Z + hz) continue;
     stone(w, X + u, y, vz, r.range(0.4, 1.1), h, r.range(0.4, 0.8), r.range(0, 3), 0.8);
   }
-  void P;
+  {
+    // a dark place behind it, and it, all the way up
+    const zz = Z + hz;
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * Math.PI,
+        c = ((k + 1) / 9) * Math.PI;
+      P.quad([X - Math.cos(a) * 7.5, y - 1, zz + 0.6 + Math.sin(a) * 6], [X - Math.cos(c) * 7.5, y - 1, zz + 0.6 + Math.sin(c) * 6], [X - Math.cos(c) * 6.5, y + 8, zz + 0.4 + Math.sin(c) * 5], [X - Math.cos(a) * 6.5, y + 8, zz + 0.4 + Math.sin(a) * 5], r.range(0.5, 0.7));
+    }
+    P.put(w);
+    const c = new Cords();
+    for (let i = 0; i < 16; i++) {
+      const u = r.range(-3.4, 3.4),
+        d = r.range(1.2, 4.6);
+      c.add(
+        [
+          [X + u * 1.5, y - 0.6, zz + d + 0.6],
+          [X + u * 0.7 + r.range(-0.6, 0.6), y + 1.6, zz + d],
+          [X + u * 0.5 + r.range(-0.6, 0.6), y + 3.6, zz + d + r.range(-0.6, 0.6)],
+          [X + u * 1.4, y + 7.6, zz + d + 0.4],
+        ],
+        r.range(0.2, 0.46),
+        0.14,
+        i,
+        12,
+        6,
+        0.2,
+      );
+    }
+    // and what it has put out across the floor to him
+    for (let i = 0; i < 7; i++) {
+      const s = r.range(-1, 1);
+      c.add(
+        [
+          [X + s * 2.4, y + r.range(0.1, 1.2), zz + 1.4],
+          [X + s * 1.8 + r.range(-0.3, 0.3), y + 0.16, zz - 1.4],
+          [X + s * 0.7, y + 0.3, zz - 2.9],
+          [X + s * 0.3, y + 0.98, zz - 3.7 - Math.abs(s)],
+        ],
+        0.13,
+        0.03,
+        40 + i,
+        12,
+        5,
+        0.2,
+      );
+    }
+    w.ref.hold10 = c.put(w);
+  }
   // tables. Straps on three of them
   for (const [u, v, a] of [
     [-3.4, 3.4, 0.06],
@@ -481,15 +529,15 @@ function hill(w: World) {
   const R = new Rock(),
     r = new Rng(404),
     z = DRAIN.z1,
-    N = 34,
-    J = 6,
+    N = 58,
+    J = 9,
     G: number[][][] = [];
   for (let j = 0; j <= J; j++) {
     const row: number[][] = [];
     for (let i = 0; i <= N; i++) {
       const x = lerp(-62, 62, i / N),
         t = j / J;
-      row.push([x + (j % J ? r.range(-0.8, 0.8) : 0), -1 + t * 15 + (j === J ? 2.4 * noise2(x * 0.09, 2) + r.range(-0.3, 0.3) : r.range(-0.4, 0.4)), z + 0.3 + t * 5.2 + r.range(-0.7, 0.7) + 0.0022 * x * x * -1]);
+      row.push([x + (j % J ? r.range(-0.8, 0.8) : 0), -1 + t * (13 + 5 * noise2(x * 0.07, 2) - 4 * smooth(24, 60, Math.abs(x))) + r.range(-0.3, 0.3), z + 0.3 + t * (4 + 6 * noise2(x * 0.11, 9)) + 1.6 * (noise2(x * 0.3, j * 0.8) - 0.5) + r.range(-0.3, 0.3)]);
     }
     G.push(row);
   }
@@ -497,7 +545,7 @@ function hill(w: World) {
     for (let i = 0; i < N; i++) {
       const c = (G[j][i][0] + G[j][i + 1][0]) / 2;
       if (Math.abs(c) < 2.4 && j < 2) continue;
-      R.quad(G[j][i + 1], G[j][i], G[j + 1][i], G[j + 1][i + 1], r.range(0.85, 1.15), 0.2);
+      R.quad(G[j][i + 1], G[j][i], G[j + 1][i], G[j + 1][i + 1], r.range(0.72, 0.9), 0.25);
     }
   R.put(w);
   // a face of dressed brick round the hole
@@ -636,7 +684,7 @@ function cabins(w: World) {
     // black, on the other side of every door
     dye(b, 0.02, 0);
     if (C.id !== 'last')
-      for (const q of D) b.board('iron', q.x - q.nx * 0.5, dh / 2, q.z - q.nz * 0.5, q.nx ? 0.05 : dw * 2.4, dh * 1.1, q.nx ? dw * 2.4 : 0.05, { plank: false }), b.solid(q.x - q.nx * 0.1, q.z - q.nz * 0.1, q.nx ? 0.2 : dw * 2, q.nx ? dw * 2 : 0.2, 0, dh);
+      for (const q of D) b.board('iron', q.x - q.nx * 0.5, dh / 2, q.z - q.nz * 0.5, q.nx ? 0.05 : dw * 5, dh * 1.6, q.nx ? dw * 5 : 0.05, { plank: false }), b.solid(q.x - q.nx * 0.1, q.z - q.nz * 0.1, q.nx ? 0.2 : dw * 2, q.nx ? dw * 2 : 0.2, 0, dh);
     dye(b);
     // what was in it
     const bed = (u: number, v: number, a: number, k: number) => {
