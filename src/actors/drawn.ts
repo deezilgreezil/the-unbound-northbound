@@ -7,10 +7,11 @@ type Axes = Record<string, number[][]>;
 let axes: Axes = {};
 /** covered cloth loses to whatever covers it, by a hand's breadth */
 const BEHIND = '{ vec4 bq=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.11*_ink.w,1.); gl_Position.z=bq.z/bq.w*gl_Position.w; }';
-/** a bright rim suits a coat; on the small folds of an ear it breaks into sparks, like jewelry he does not wear. y is his own standing height in the model */
+/** a bright rim suits a coat; on the small folds of an ear it breaks into sparks, like jewelry he does not wear. y is his own standing height in the model.
+ *  Hair and beard are drawn nearly flat, so a hard shadow across them reads as a strap: it is let go soft there */
 const quiet = (s: any) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHd;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHd=smoothstep(1.50,1.54,position.y);');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHd;').replace('min(iRim*inkRim*.26', 'min(iRim*inkRim*mix(.26,.04,vHd)');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHd;').replace('min(iRim*inkRim*.26', 'min(iRim*inkRim*mix(.26,.04,vHd)').replace('mix(S1,L1,lit);', 'mix(mix(S1,L1,vHd*.78*(1.-smoothstep(.02,.06,max(iB.r,max(iB.g,iB.b))))),L1,lit);');
 };
 const behind = (s: any) =>
   (s.vertexShader = s.vertexShader
