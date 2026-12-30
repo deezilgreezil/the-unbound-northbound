@@ -191,7 +191,7 @@ async function fetchCast(names: readonly string[]) {
   );
 }
 async function fetchOne(n: string) {
-  const g = await assets.loadGlb(`ink/${n}.glb`);
+  const g = await assets.loadPak(`pak/${n}.pak`, n);
   const mats: Record<string, T.Material> = {};
   g.scene.traverse((o: any) => {
     if (!o.isSkinnedMesh) return;
@@ -205,7 +205,7 @@ async function fetchOne(n: string) {
     o.receiveShadow = true;
     o.frustumCulled = false;
   });
-  lighter(g.scene, await assets.loadBuf(`ink/${n}_l.bin`));
+  lighter(g.scene, g.light);
   if (n in HEADS) {
     if (!proto.has(bodyOf(n))) await (coming.get(bodyOf(n)) || fetchCast([bodyOf(n)]));
     proto.set(n, reheaded(n, g.scene, mats));

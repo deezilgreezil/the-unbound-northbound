@@ -1,5 +1,25 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+/** a drawn sheet out of a handful of bytes; older phones go the long way round */
+async function picture(b: Blob): Promise<ImageBitmap | HTMLImageElement> {
+  if (typeof createImageBitmap === 'function')
+    try {
+      return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    } catch {
+      try {
+        return await createImageBitmap(b);
+      } catch {}
+    }
+  const u = URL.createObjectURL(b);
+  try {
+    const i = new Image();
+    i.src = u;
+    await i.decode();
+    return i;
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(u), 5000);
+  }
+}
 /** loads with progress, retries interrupted downloads, and never leaves the loading screen hanging */
 export class Assets {
   total = 0;
@@ -55,6 +75,37 @@ export class Assets {
     });
     this.glb.set(url, g);
     return g;
+  }
+  /** one person in one file: body, lighter lists and every sheet, read straight out of memory with no addresses for a strict host to refuse */
+  async loadPak(url: string, name: string) {
+    const b = await this.loadBuf(url),
+      n = new DataView(b).getUint32(0, true),
+      F = new Map<string, Uint8Array<ArrayBuffer>>();
+    for (const [f, o, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) as [string, number, number][]) F.set(f, new Uint8Array(b, 4 + n + o, l));
+    const own = (u: string) => F.get(u.split('/').pop()!);
+    const L = new GLTFLoader();
+    L.register((p: any) => {
+      p.textureLoader = {
+        load: (u: string, ok: (t: T.Texture) => void, _: any, bad: (e: any) => void) => {
+          const d = own(u);
+          if (!d) return bad(new Error('no ' + u));
+          picture(new Blob([d], { type: 'image/webp' })).then((im) => {
+            const t = new T.Texture(im as any);
+            t.needsUpdate = true;
+            ok(t);
+          }, bad);
+        },
+      };
+      return { name: 'pictures-from-pak' } as any;
+    });
+    const at = F.get(name + '.glb')!;
+    const g = await this.retry(url + ' unpacking', () => L.parseAsync(at.slice().buffer, ''));
+    const seen = new Set<T.Texture>();
+    g.scene.traverse((o: any) => {
+      const t = o.material?.map as T.Texture | null | undefined;
+      if (t && !seen.has(t)) seen.add(t), this.shrink('_d.webp', t);
+    });
+    return { scene: g.scene as T.Object3D, animations: g.animations, light: F.get(name + '_l.bin')!.slice().buffer };
   }
   loadBuf(url: string): Promise<ArrayBuffer> {
     return this.retry(url, async () => {

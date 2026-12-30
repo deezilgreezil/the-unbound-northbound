@@ -107,3 +107,7 @@ On the finished build, by script: Chapter 1 and the epilogue to their endings, a
 ## 0.16.0 (30 December 2026)
 
 On the finished build, by script: the prologue, Chapter 1 and the epilogue to their endings, no errors. The eighteen new heads looked at one by one in the game's light: calm, talking with the mouth wide, blinking, angry and afraid. Not checked yet: Chapters 2 to 10 again (they are replayed when everybody is redrawn), a real phone, a physical controller, play by hand, frame rate.
+
+## 0.17.0 (30 December 2026)
+
+On the finished build, by script, with everybody redrawn: the prologue and Chapters 1 to 10 and the epilogue, each played to its ending with no errors. Then Chapters 1, 4, 6, 10 once more after the change to how people are loaded. Every face looked at in the game's light, close; kill scenes with the knife, from behind, and the release of a Hollow; hats and headwraps; groups in Chapters 3, 4 and 6. Dearest view among the most people, old heads against new: Chapter 4 934,000 triangles against 948,000 and 405 draw calls against 475, Chapter 6 504,000 against 549,000 and 274 against 295, the epilogue 518,000 against 515,000 and 311 against 353. Not checked: a real phone, a physical controller, play by hand, frame rate.
