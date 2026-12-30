@@ -105,7 +105,7 @@ export class Assets {
       const t = o.material?.map as T.Texture | null | undefined;
       if (t && !seen.has(t)) seen.add(t), this.shrink('_d.webp', t);
     });
-    return { scene: g.scene as T.Object3D, animations: g.animations, light: F.get(name + '_l.bin')!.slice().buffer };
+    return { scene: g.scene as T.Object3D, animations: g.animations, light: F.get(name + '_l.bin')!.slice().buffer, axes: F.has(name + '_axes.json') ? JSON.parse(new TextDecoder().decode(F.get(name + '_axes.json')!)) : null };
   }
   loadBuf(url: string): Promise<ArrayBuffer> {
     return this.retry(url, async () => {

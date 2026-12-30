@@ -254,6 +254,7 @@ function cull(c: T.PerspectiveCamera) {
     far(e.ch);
   }
   for (const n of G.npcs) far(n.ch);
+  far(G.player.ch);
   for (const n of G.npcs) if (!n.hidden) n.ch.g.visible = !G.cine.out.includes(n.ch.g) && f(n.ch.g, 1.5);
 }
 export function draw(dt: number) {

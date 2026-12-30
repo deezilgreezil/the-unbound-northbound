@@ -230,7 +230,7 @@ export class Player {
   constructor() {
     this.ch = new Character('isaiah', G.scene, 1);
     this.ch.ownMats();
-    for (const k in this.ch.mats) if (k !== 'eye') muddy(this.ch.mats[k], k === 'skin' || k.startsWith('hair'));
+    for (const k in this.ch.mats) if (k !== 'eye') muddy(this.ch.mats[k], k === 'skin' || k === 'drawnface' || k.startsWith('hair'));
     for (const [id, w] of Object.entries(WEAPONS)) {
       if (id === 'fists') continue;
       const a = (G.world.at as any)[w.model[0]];
@@ -2278,6 +2278,7 @@ export class Player {
             : this.act === 'use'
               ? 'hammer'
               : w.id;
+    this.ch.drawn?.cloth(dt);
     if (this.disarm) this.setModels('');
     else this.setModels(eq);
     if (this.lantern) {

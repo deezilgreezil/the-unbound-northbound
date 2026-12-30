@@ -4,6 +4,9 @@ import { assets } from '../core/assets';
 import { DEMO } from '../core/demo';
 import { INK, addHull, inkify, smoothNormals } from '../render/ink';
 import { Animator, type ClipSet } from './animator';
+import { Drawn, drawnHull, loadDrawn } from './drawn';
+/** people rebuilt from their approved drawings */
+const DRAWN: string[] = ['isaiah'];
 export const CAST = [
   'isaiah',
   'jeremiah',
@@ -191,6 +194,12 @@ async function fetchCast(names: readonly string[]) {
   );
 }
 async function fetchOne(n: string) {
+  if (DRAWN.includes(n)) {
+    const d = await loadDrawn(n);
+    lighter(d.scene, d.light);
+    proto.set(n, d);
+    return;
+  }
   const g = await assets.loadPak(`pak/${n}.pak`, n);
   const mats: Record<string, T.Material> = {};
   g.scene.traverse((o: any) => {
@@ -362,6 +371,8 @@ export class Character {
   private mv: Record<string, number> = {};
   private mt: Record<string, number> = {};
   own = false;
+  /** only somebody rebuilt from his drawings */
+  drawn: Drawn | null = null;
   constructor(
     public name: CastName,
     scene: T.Object3D,
@@ -395,6 +406,7 @@ export class Character {
       for (const o of L) {
         const h = addHull(o);
         if (!h) continue;
+        if (DRAWN.includes(name)) h.material = drawnHull();
         this.lods.push({ o, h, full: o.geometry, light: o.geometry.userData.light || o.geometry });
         // the outline throws the shadow, since it is the same shape and can be the lighter one
         h.castShadow = true;
@@ -403,6 +415,7 @@ export class Character {
     }
     this.an = new Animator(this.body, name === 'hound' ? houndClips : clips, name !== 'hound');
     if (name === 'hound') this.an.useOffset = false;
+    if (DRAWN.includes(name)) this.drawn = new Drawn(this.an.bones, this.g, this.body);
     this.hand = this.an.bones.hand_R || null;
     this.handL = this.an.bones.hand_L || null;
     this.head = this.an.bones.head;
@@ -443,7 +456,7 @@ export class Character {
   }
   update(dt: number) {
     this.an.update(dt);
-    if (this.morphs.length) {
+    if (this.morphs.length || this.drawn) {
       this.blinkT -= dt;
       const b = this.blinkT < 0.12 ? 1 - Math.abs(this.blinkT - 0.06) / 0.06 : 0;
       if (this.blinkT < 0) this.blinkT = 2 + Math.random() * 3.5;
@@ -456,6 +469,7 @@ export class Character {
           if (i !== undefined) m.morphTargetInfluences[i] = v;
         }
       }
+      this.drawn?.face(dt, this.mv.mouth, this.mv.strain, this.mv.fear, this.mv.blink);
     }
   }
   hold(o: T.Object3D, grip: string, left = false) {

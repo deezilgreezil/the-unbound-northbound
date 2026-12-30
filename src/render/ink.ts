@@ -80,7 +80,7 @@ void RE_Direct_Ink(const in IncidentLight L,const in vec3 gP,const in vec3 gN,co
 }
 const hullU = { hRes: { value: new T.Vector2(1280, 720) }, hPx: { value: 1 } };
 const hulls = new Map<string, T.Material>();
-function hullMat(skin: boolean) {
+export function hullMat(skin: boolean) {
   const k = String(skin);
   let m = hulls.get(k) as T.MeshBasicMaterial | undefined;
   if (!m) {

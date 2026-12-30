@@ -1,0 +1,202 @@
+import * as T from 'three';
+import { assets } from '../core/assets';
+import { hullMat, inkify } from '../render/ink';
+/** Isaiah painted from his own approved drawings: whole drawn faces instead of moving a mesh, and cloth that hangs from him.
+ *  Fitted to this skeleton by fit_to_skeleton.py in the owner's art kit; tools/unpack_drawn.mjs takes the sheets out of the model. */
+type Axes = Record<string, number[][]>;
+let axes: Axes = {};
+/** covered cloth loses to whatever covers it, by a hand's breadth */
+const BEHIND = '{ vec4 bq=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.11*_ink.w,1.); gl_Position.z=bq.z/bq.w*gl_Position.w; }';
+/** a bright rim suits a coat; on the small folds of an ear it breaks into sparks, like jewelry he does not wear. y is his own standing height in the model */
+const quiet = (s: any) => {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHd;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHd=smoothstep(1.50,1.54,position.y);');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHd;').replace('min(iRim*inkRim*.26', 'min(iRim*inkRim*mix(.26,.04,vHd)');
+};
+const behind = (s: any) =>
+  (s.vertexShader = s.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec4 _ink;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\n' + BEHIND));
+let hull: T.Material | null = null;
+/** the game's own outline, with the same rule about what is covered */
+export function drawnHull(): T.Material {
+  if (hull) return hull;
+  const a = hullMat(true) as any,
+    m = a.clone();
+  m.onBeforeCompile = (s: any, r: any) => (a.onBeforeCompile.call(m, s, r), behind(s));
+  m.customProgramCacheKey = () => 'hull-drawn';
+  return (hull = m);
+}
+export async function loadDrawn(name: string) {
+  const g = await assets.loadPak(`pak/${name}_drawn.pak`, name + '_drawn');
+  axes = g.axes;
+  const mats: Record<string, T.Material> = {};
+  g.scene.traverse((o: any) => {
+    if (!o.isSkinnedMesh) return;
+    const face = o.material.name === 'face',
+      m = o.material as T.MeshStandardMaterial,
+      I = o.geometry.getAttribute('_ink'),
+      hn = new Float32Array(I.count * 3);
+    m.name = face ? 'drawnface' : 'drawn';
+    m.envMapIntensity = 0;
+    m.map!.anisotropy = 4;
+    // the line swells along normals already welded when the model was built
+    for (let i = 0; i < I.count; i++) {
+      const l = Math.hypot(I.getX(i), I.getY(i), I.getZ(i)) || 1;
+      hn.set([I.getX(i) / l, I.getY(i) / l, I.getZ(i) / l], i * 3);
+    }
+    o.geometry.setAttribute('hn', new T.BufferAttribute(hn, 3));
+    if (!face) {
+      m.onBeforeCompile = behind;
+      m.customProgramCacheKey = () => 'drawn';
+      inkify(m, 'body');
+      const k = m.onBeforeCompile;
+      m.onBeforeCompile = (s, r) => (k.call(m, s, r), quiet(s));
+    }
+    mats[m.name] = m;
+    o.frustumCulled = false;
+    o.receiveShadow = true;
+  });
+  return { scene: g.scene as T.Object3D, mats, light: g.light };
+}
+/** upper drawings: 0 calm 1 angry 2 afraid 3 shouting 4 soft 5 shut 6 worried 7 warm 8 hurt 9 shut, stern 10 shut, sad 11 half shut
+ *  lower drawings: 0 closed 1 set hard 2 afraid 3 shouting 4 talking 5 open 6 frown 7 smile 8 gritted */
+const JAW = [0, 0, 0.03, 0.2, 0.05, 0.12, 0, 0, 0.03];
+const v = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()];
+const q = [new T.Quaternion(), new T.Quaternion()];
+interface Link { b: T.Object3D; rest: T.Vector3; len: number; tip: T.Vector3; vel: T.Vector3; k: number; c: number; hang: number; legs: boolean; on: boolean }
+const HANG: Record<string, [number, number, number, boolean]> = { a: [165, 15, 0.42, true], k: [150, 8, 0.35, false], b: [70, 5, 0.75, false], po: [110, 7, 0.65, false], ch: [60, 2.6, 1, false] };
+export class Drawn {
+  private pair = { value: new T.Vector2() };
+  private links: Link[] = [];
+  private jaw: T.Object3D;
+  private brow: T.Object3D;
+  private browAt: T.Vector3;
+  private up: T.Vector3;
+  private jx = 0;
+  private by = 0;
+  private t = 0;
+  constructor(
+    private bones: Record<string, T.Object3D>,
+    private root: T.Object3D,
+    body: T.Object3D,
+  ) {
+    body.traverse((o: any) => {
+      if (!o.isSkinnedMesh || o.material.name !== 'drawnface') return;
+      const m = o.material.clone(),
+        u = this.pair;
+      m.onBeforeCompile = (s: any) => {
+        s.uniforms.uPair = u;
+        s.vertexShader = s.vertexShader
+          .replace('#include <common>', '#include <common>\nuniform vec2 uPair;')
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\n{ bool up=uv.y<.38; float k=up?uPair.x:uPair.y; vMapUv+=vec2(mod(k,4.)*.25,floor(k*.25+.001)*(up?111.:174.)/1024.); }');
+      };
+      m.customProgramCacheKey = () => 'drawnface';
+      o.material = inkify(m, 'body');
+    });
+    this.jaw = bones.x_jaw;
+    this.brow = bones.x_brow;
+    this.browAt = this.brow.position.clone();
+    this.up = this.own('x_brow', 0, 1, 0);
+    for (const n in bones) {
+      if (!n.startsWith('x_') || n === 'x_jaw' || n === 'x_brow') continue;
+      const kid = bones[n].children.find((c) => c.name.startsWith('x_')),
+        h = HANG[n.startsWith('x_ch') ? 'ch' : n.startsWith('x_po') ? 'po' : n[2]];
+      const rest = kid ? kid.position.clone() : n.startsWith('x_a') ? this.own(n, 0, -0.17, 0.004) : n.startsWith('x_ch') ? this.own(n, 0, -0.055, 0) : n.startsWith('x_po') ? this.own(n, 0.01, -0.13, 0) : this.own(n, 0, -0.06, 0.004);
+      this.links.push({ b: bones[n], rest, len: rest.length(), tip: new T.Vector3(), vel: new T.Vector3(), k: h[0], c: h[1], hang: h[2], legs: h[3], on: false });
+    }
+  }
+  /** a direction in the drawing, in this joint's own axes */
+  private own(n: string, x: number, y: number, z: number) {
+    const a = axes[n];
+    return new T.Vector3(a[0][0] * x + a[0][1] * y + a[0][2] * z, a[1][0] * x + a[1][1] * y + a[1][2] * z, a[2][0] * x + a[2][1] * y + a[2][2] * z);
+  }
+  /** the game's own four feelings, answered with whole drawings */
+  face(dt: number, mouth: number, strain: number, fear: number, blink: number) {
+    const hard = strain > 0.25,
+      sad = fear > 0.3;
+    const up = blink > 0.75 ? (hard ? 9 : sad ? 10 : 5) : blink > 0.3 && !hard ? 11 : hard ? (mouth > 0.5 ? 3 : 1) : sad ? (fear > 0.55 ? 2 : 6) : mouth > 0.55 ? 8 : 0;
+    const lo = mouth > 0.55 ? (hard ? 3 : 5) : mouth > 0.38 ? 5 : mouth > 0.12 ? (sad ? 2 : 4) : hard ? (strain > 0.8 ? 8 : 1) : sad ? 6 : 0;
+    this.pair.value.set(up, lo);
+    const k = 1 - Math.exp(-26 * dt);
+    this.jx += (JAW[lo] - this.jx) * k;
+    this.by += ((up === 1 || up === 3 || up === 8 ? -0.0022 : up === 2 || up === 6 || up === 10 ? 0.003 : 0) - this.by) * k;
+    this.jaw.rotation.x = this.jx;
+    this.brow.position.copy(this.browAt).addScaledVector(this.up, this.by);
+  }
+  private drape(p: T.Vector3, a: T.Vector3, b: T.Vector3, r0: number, r1: number, fx: number, fz: number) {
+    const d = v[3].subVectors(b, a),
+      len = d.length();
+    d.divideScalar(len);
+    const o = v[2].subVectors(p, a),
+      u = Math.min(1, Math.max(0, o.dot(d) / len)),
+      r = r0 + (r1 - r0) * u;
+    o.addScaledVector(d, -u * len);
+    const n = v[4].set(fx, 0, fz);
+    n.addScaledVector(d, -n.dot(d));
+    if (n.lengthSq() < 0.02) n.set(0, 1, 0);
+    n.normalize();
+    const f = o.dot(n);
+    o.addScaledVector(n, -f).addScaledVector(d, -o.dot(d));
+    const side = o.length();
+    if (side > r) return;
+    const need = Math.sqrt(r * r - side * side);
+    if (f < need) p.addScaledVector(n, need - f);
+  }
+  private was = new T.Vector3();
+  private leg: Record<string, T.Vector3> = {};
+  /** after every pose and twist of the frame, so it hangs from where he really is */
+  cloth(dt: number) {
+    dt = Math.min(dt, 0.05);
+    if (dt <= 0) return;
+    this.t += dt;
+    const R = this.root;
+    R.updateMatrixWorld(true);
+    if (R.position.distanceTo(this.was) > 1.5) for (const l of this.links) l.on = false;
+    this.was.copy(R.position);
+    const f = v[0].set(0, 0, 1).transformDirection(R.matrixWorld),
+      fx = f.x,
+      fz = f.z,
+      g = this.leg;
+    for (const n of ['thigh_L', 'shin_L', 'foot_L', 'thigh_R', 'shin_R', 'foot_R']) this.bones[n].getWorldPosition((g[n] ??= new T.Vector3()));
+    const gust = Math.sin(this.t * 1.7) * 0.5 + Math.sin(this.t * 2.9 + 1) * 0.3;
+    for (const l of this.links) {
+      const at = v[0],
+        want = v[1];
+      l.b.parent!.getWorldQuaternion(q[0]);
+      l.b.getWorldPosition(at);
+      want.copy(l.rest).applyQuaternion(q[0]).multiplyScalar(1 - l.hang);
+      want.y -= l.len * l.hang;
+      want.setLength(l.len);
+      want.x += gust * 0.018 * l.len;
+      want.add(at);
+      if (!l.on) (l.on = true), l.tip.copy(want), l.vel.set(0, 0, 0);
+      const n = dt > 0.02 ? 3 : 2,
+        h = dt / n;
+      for (let i = 0; i < n; i++) {
+        l.vel.multiplyScalar(1 - l.c * h).addScaledVector(v[2].subVectors(want, l.tip), l.k * h);
+        l.tip.addScaledVector(l.vel, h);
+      }
+      if (l.legs) {
+        const x0 = l.tip.x,
+          z0 = l.tip.z;
+        for (const s of ['L', 'R']) {
+          this.drape(l.tip, g['thigh_' + s], g['shin_' + s], 0.172, 0.118, fx, fz);
+          this.drape(l.tip, g['shin_' + s], g['foot_' + s], 0.118, 0.09, fx, fz);
+        }
+        l.vel.x += (l.tip.x - x0) * 6;
+        l.vel.z += (l.tip.z - z0) * 6;
+      }
+      const d = v[2].subVectors(l.tip, at);
+      if (d.lengthSq() < 1e-8) d.set(0, -1, 0);
+      d.normalize();
+      const a = v[3].subVectors(want, at).normalize(),
+        dot = d.dot(a),
+        lim = l.legs ? -0.35 : 0.25;
+      if (dot < lim) d.addScaledVector(a, lim - dot).normalize();
+      l.tip.copy(at).addScaledVector(d, l.len);
+      d.applyQuaternion(q[0].invert());
+      l.b.quaternion.setFromUnitVectors(a.copy(l.rest).normalize(), d);
+      l.b.updateMatrixWorld(true);
+    }
+  }
+}

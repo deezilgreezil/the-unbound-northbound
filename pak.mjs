@@ -8,7 +8,8 @@ export function pak(src = 'public/ink', dst = 'public/pak') {
     const nm = g.slice(0, -4),
       b = fs.readFileSync(`${src}/${g}`),
       j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))),
-      F = [g, nm + '_l.bin', ...(j.images || []).map((i) => i.uri).filter(Boolean)],
+      ax = nm + '_axes.json',
+      F = [g, nm + '_l.bin', ...(j.images || []).map((i) => i.uri).filter(Boolean), ...(fs.existsSync(`${src}/${ax}`) ? [ax] : [])],
       out = `${dst}/${nm}.pak`;
     made.push(...F);
     if (fs.existsSync(out) && F.every((f) => fs.statSync(`${src}/${f}`).mtimeMs < fs.statSync(out).mtimeMs)) continue;
