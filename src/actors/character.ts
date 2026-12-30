@@ -89,7 +89,56 @@ const LATER = [...new Set([...THREE, ...FIVE, ...SIX, ...SEVEN, ...EIGHT, ...NIN
 /** the forge scene on its own needs only these */
 const FORGE: string[] = ['isaiah', 'jeremiah', 'overseer'];
 const only = new URLSearchParams(location.search).get('only');
-export type CastName = (typeof CAST)[number];
+export type CastName = (typeof CAST)[number] | `${'ida' | 'solomon' | 'steward' | 'gent' | 'brother' | 'sister' | 'overseer' | 'enforcer' | 'lady'}_${'b' | 'c' | 'd'}` | `hollow_${'a' | 'b'}${2 | 3}`;
+/** another head for a body that is already there, and how much lighter or darker the hands are to match it (as painted, red green blue) */
+const HEADS: Record<string, [number, number, number]> = {
+  ida_b: [1.28, 1.28, 1.28],
+  ida_c: [0.74, 0.74, 0.74],
+  ida_d: [1.06, 1.06, 1.06],
+  solomon_b: [1.32, 1.32, 1.32],
+  solomon_c: [0.78, 0.78, 0.78],
+  solomon_d: [1.02, 1.02, 1.02],
+  steward_b: [1.03, 0.98, 0.95],
+  steward_c: [0.9, 0.84, 0.8],
+  steward_d: [0.98, 0.92, 0.92],
+  gent_b: [1.02, 1, 1.02],
+  gent_c: [0.94, 0.9, 0.88],
+  lady_b: [1, 1, 1],
+  brother_b: [0.93, 0.88, 0.85],
+  brother_c: [1, 0.95, 0.96],
+  brother_d: [1.04, 1.02, 1],
+  sister_b: [0.93, 0.88, 0.86],
+  sister_c: [1, 0.94, 0.95],
+  sister_d: [1.05, 1.03, 1.02],
+  overseer_b: [1.065, 1.138, 1.217],
+  overseer_c: [1.13, 1.223, 1.362],
+  overseer_d: [0.928, 0.915, 0.942],
+  enforcer_b: [0.867, 0.83, 0.798],
+  enforcer_c: [1.1, 1.08, 1.064],
+  hollow_a2: [0.845, 0.817, 0.827],
+  hollow_a3: [1.113, 1.1, 1.058],
+  hollow_b2: [0.803, 0.783, 0.788],
+  hollow_b3: [1.183, 1.167, 1.154],
+};
+const bodyOf = (n: string) => (n.startsWith('hollow') ? n.slice(0, 8) : n.split('_')[0]);
+/** everybody who can stand in for this one */
+const kin = (n: string) => [n, ...Object.keys(HEADS).filter((k) => bodyOf(k) === n)];
+/** whichever of them is least about just now, so no two side by side have the same face */
+export function pickHead(n: CastName, others: string[], id = ''): CastName {
+  const l = kin(n).filter((k) => proto.has(k));
+  if (l.length < 2) return n;
+  let h = 7;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  let best = n as string,
+    b = 1e9;
+  for (let i = 0; i < l.length; i++) {
+    const k = l[(h + i) % l.length],
+      q = others.filter((o) => o === k).length;
+    if (q < b) (b = q), (best = k);
+  }
+  return best as CastName;
+}
+
 export let clips: ClipSet = {};
 export let houndClips: ClipSet = {};
 export let attach: Record<string, number[]> = {};
@@ -120,28 +169,87 @@ export function restCast(keep: string[]) {
         m.map?.dispose();
       }
 }
+const coming = new Map<string, Promise<void>>();
+/** once each, however many ask */
 async function fetchCast(names: readonly string[]) {
+  const all = new Set<string>();
+  for (const n of names) for (const k of n in HEADS ? [bodyOf(n), n] : kin(n)) if (!proto.has(k)) all.add(k);
   await Promise.all(
-    names.map(async (n) => {
-      const g = await assets.loadGlb(`ink/${n}.glb`);
-      const mats: Record<string, T.Material> = {};
-      g.scene.traverse((o: any) => {
-        if (!o.isSkinnedMesh) return;
-        const m = o.material as T.MeshStandardMaterial;
-        const nm = m.name;
-        if (!mats[nm]) mats[nm] = nm === 'hair' ? hairMat() : nm === 'eye' ? eyeMat(m) : tune(m, nm);
-        inkify(mats[nm], nm === 'hair' ? 'hair' : nm === 'eye' ? 'eye' : nm.startsWith('skin') ? 'skin' : nm === 'hair_t' ? 'coil' : 'body');
-        if (INK && nm !== 'eye') smoothNormals(o.geometry, nm === 'skin');
-        o.material = mats[nm];
-        o.castShadow = nm !== 'hair' && nm !== 'eye';
-        o.receiveShadow = true;
-        o.frustumCulled = false;
-      });
-      lighter(g.scene, await assets.loadBuf(`ink/${n}_l.bin`));
-      proto.set(n, { scene: g.scene, mats });
-      if (n === 'hound') for (const a of g.animations) houndClips[a.name] = a;
+    [...all].map((n) => {
+      // a head that will not come is not worth stopping for: the body still has its first one
+      if (!coming.has(n))
+        coming.set(
+          n,
+          fetchOne(n)
+            .catch((e) => {
+              if (!(n in HEADS)) throw e;
+            })
+            .finally(() => coming.delete(n)),
+        );
+      return coming.get(n)!;
     }),
   );
+}
+async function fetchOne(n: string) {
+  const g = await assets.loadGlb(`ink/${n}.glb`);
+  const mats: Record<string, T.Material> = {};
+  g.scene.traverse((o: any) => {
+    if (!o.isSkinnedMesh) return;
+    const m = o.material as T.MeshStandardMaterial;
+    const nm = m.name;
+    if (!mats[nm]) mats[nm] = nm === 'hair' ? hairMat() : nm === 'eye' ? eyeMat(m) : tune(m, nm);
+    inkify(mats[nm], nm === 'hair' ? 'hair' : nm === 'eye' ? 'eye' : nm.startsWith('skin') ? 'skin' : nm === 'hair_t' ? 'coil' : 'body');
+    if (INK && nm !== 'eye') smoothNormals(o.geometry, nm === 'skin');
+    o.material = mats[nm];
+    o.castShadow = nm !== 'hair' && nm !== 'eye';
+    o.receiveShadow = true;
+    o.frustumCulled = false;
+  });
+  lighter(g.scene, await assets.loadBuf(`ink/${n}_l.bin`));
+  if (n in HEADS) {
+    if (!proto.has(bodyOf(n))) await (coming.get(bodyOf(n)) || fetchCast([bodyOf(n)]));
+    proto.set(n, reheaded(n, g.scene, mats));
+    return;
+  }
+  proto.set(n, { scene: g.scene, mats });
+  if (n === 'hound') for (const a of g.animations) houndClips[a.name] = a;
+}
+/** the same body and clothes with somebody else's head on */
+function reheaded(n: string, from: T.Object3D, mats: Record<string, T.Material>) {
+  const b = proto.get(bodyOf(n))!,
+    scene = skClone(b.scene) as T.Object3D,
+    all: Record<string, T.Material> = { ...b.mats },
+    old: any[] = [],
+    bones: Record<string, T.Bone> = {},
+    k = HEADS[n];
+  scene.traverse((o: any) => {
+    if (o.isBone) bones[o.name] = o;
+    if (o.isSkinnedMesh && (o.material.name === 'skin' || o.material.name === 'eye' || o.material.name.startsWith('hair'))) old.push(o);
+  });
+  const at = old[0].parent as T.Object3D;
+  for (const o of old) {
+    o.removeFromParent();
+    delete all[o.material.name];
+  }
+  const s = b.mats.skin_b as any;
+  if (s) {
+    const m = (all.skin_b = Object.assign(s.clone(), { onBeforeCompile: s.onBeforeCompile, customProgramCacheKey: s.customProgramCacheKey }) as any);
+    m.color.setRGB(k[0] ** 2.2, k[1] ** 2.2, k[2] ** 2.2);
+    scene.traverse((o: any) => {
+      if (o.isSkinnedMesh && o.material === s) o.material = m;
+    });
+  }
+  const add: any[] = [];
+  from.traverse((o: any) => o.isSkinnedMesh && add.push(o));
+  for (const o of add) {
+    const sk = new T.Skeleton(
+      o.skeleton.bones.map((q: T.Bone) => bones[q.name]),
+      o.skeleton.boneInverses,
+    );
+    at.add(o);
+    o.bind(sk, o.bindMatrix);
+  }
+  return { scene, mats: Object.assign(all, mats) };
 }
 /** the same people with a quarter of the triangles, for their outline, their shadow, and anybody a good way off */
 function lighter(scene: T.Object3D, b: ArrayBuffer) {
@@ -259,7 +367,7 @@ export class Character {
     scene: T.Object3D,
     scale = 1,
   ) {
-    const p = proto.get(name)!;
+    const p = proto.get(name) || proto.get(bodyOf(name))!;
     this.body = skClone(p.scene);
     this.body.scale.multiplyScalar(scale);
     this.g.add(this.body);
@@ -309,7 +417,8 @@ export class Character {
     this.lod = l;
     for (const q of this.lods) {
       q.h.geometry = l ? q.light : q.full;
-      q.o.geometry = l > 1 ? q.light : q.full;
+      // hair is the most of anybody, and the first thing nobody can count
+      q.o.geometry = l > 1 || (l && q.o.material.name === 'hair_t') ? q.light : q.full;
     }
   }
   /** give this figure its own materials so it can glow or dissolve alone */

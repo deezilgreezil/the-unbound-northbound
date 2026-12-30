@@ -51,9 +51,9 @@ const THANKS = [
 const HELD: { id: string; nm: string; cast: CastName; who: string; t: string; say: string }[] = [
   { id: 'se0', nm: 'Primus', cast: 'hollow_a' as CastName, who: 'A woman, laughing', t: 'Primus Tate, you get down off that roof before you come through it!', say: 'I never did come through it. Tell her. I never did.' },
   { id: 'se2', nm: 'Dorcas', cast: 'hollow_b' as CastName, who: 'Somebody at a door', t: 'Dorcas? Dorcas, it\u2019s only me. Bring the light.', say: 'I\u2019ve got the light. I\u2019ve got it. Who\u2019s there?' },
-  { id: 'sw0', nm: 'Wash', cast: 'hollow_a' as CastName, who: 'Children, a whole row of them', t: 'Not it! Not it! Not it! Wash is it!', say: 'I was always it.' },
-  { id: 'sw1', nm: 'Hagar', cast: 'hollow_b' as CastName, who: 'An old man, very quiet', t: 'Hagar, that\u2019s the best thing I ever ate, and I wouldn\u2019t say so in front of your mother.', say: 'He said that. Nineteen years, and he said it the once.' },
-  { id: 'sw2', nm: 'Old Ben', cast: 'hollow_a' as CastName, who: 'A boy', t: 'Ben, how\u2019d you get so old? Ben? Can I be old?', say: 'I told him yes. I told him, you be just as old as you like.' },
+  { id: 'sw0', nm: 'Wash', cast: 'hollow_a3' as CastName, who: 'Children, a whole row of them', t: 'Not it! Not it! Not it! Wash is it!', say: 'I was always it.' },
+  { id: 'sw1', nm: 'Hagar', cast: 'hollow_b2' as CastName, who: 'An old man, very quiet', t: 'Hagar, that\u2019s the best thing I ever ate, and I wouldn\u2019t say so in front of your mother.', say: 'He said that. Nineteen years, and he said it the once.' },
+  { id: 'sw2', nm: 'Old Ben', cast: 'hollow_a2' as CastName, who: 'A boy', t: 'Ben, how\u2019d you get so old? Ben? Can I be old?', say: 'I told him yes. I told him, you be just as old as you like.' },
 ];
 /** a boy counting, and something that is trying to sound like one */
 const COUNT: [string[], string[]][] = [
@@ -1025,7 +1025,7 @@ export class Chapter9 extends Chapter {
       C = G.world.ref.ward.cells;
     if (at === 'ward9' || at === 'drift9') {
       const e = C.se.held[1];
-      put(this.need('hollow_b', e.x, e.z, 'easter'), e.x, e.z, e.yaw, F.easter9 ? 'kneel_talk' : 'kneel_loop');
+      put(this.need('hollow_b3', e.x, e.z, 'easter'), e.x, e.z, e.yaw, F.easter9 ? 'kneel_talk' : 'kneel_loop');
       for (const h of HELD) {
         const q = C[h.id.slice(0, 2)].held.find((k: any) => k.id === h.id),
           w = this.need(h.cast, q.x, q.z, h.id);

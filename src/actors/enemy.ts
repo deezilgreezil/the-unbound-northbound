@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { G, later } from '../game/ctx';
-import { Character, type CastName } from './character';
+import { Character, pickHead, type CastName } from './character';
 import { sound } from '../audio/audio';
 import { bus } from '../core/events';
 import { diff } from '../core/settings';
@@ -130,7 +130,7 @@ export abstract class Enemy {
   constructor(cast: CastName, o: EnemyOpt, scale = 1) {
     this.opt = o;
     this.id = o.id;
-    this.ch = new Character(cast, G.scene, scale);
+    this.ch = new Character(pickHead(cast, G.enemies.filter((e) => !(e as any).gone).map((e) => e.ch.name), o.id), G.scene, scale);
     this.pos.set(o.x, G.world.floorAt(o.x, o.z), o.z);
     this.yaw = o.yaw ?? rnd.range(-3, 3);
     this.home = { x: o.x, z: o.z, yaw: this.yaw };

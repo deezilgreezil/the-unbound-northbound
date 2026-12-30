@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { G } from '../game/ctx';
-import { Character, type CastName } from './character';
+import { Character, pickHead, type CastName } from './character';
 import { clamp, damp, dampAngle, dist2, wrap, yawOf } from '../core/math';
 import { sound } from '../audio/audio';
 import { WATER } from '../world/terrain';
@@ -34,7 +34,7 @@ export class Npc {
     z: number,
     yaw: number,
   ) {
-    this.ch = new Character(name, G.scene, 1);
+    this.ch = new Character(name === 'overseer' ? pickHead(name, G.npcs.map((n) => n.ch.name).concat('overseer')) : name, G.scene, 1);
     this.put(x, z, yaw);
   }
   put(x: number, z: number, yaw = this.yaw) {

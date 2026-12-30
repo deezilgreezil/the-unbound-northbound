@@ -452,7 +452,7 @@ export function* outside(ch: Chapter): Scene {
     [3.0, 75.1],
   ];
   at.forEach(([x, z], i) => {
-    const n = new Npc(i === 1 ? 'hollow_b' : 'hollow_a', x, z, 0.1);
+    const n = new Npc((['hollow_a', 'hollow_b', 'hollow_a3', 'hollow_b2', 'hollow_a2', 'hollow_b3'] as const)[i % 6], x, z, 0.1);
     n.idle = 'h_idle';
     n.faceP = false;
     G.npcs.push(n);

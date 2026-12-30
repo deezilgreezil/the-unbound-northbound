@@ -46,9 +46,9 @@ const WHO: Record<string, [CastName, number?, number?]> = {
   ida: ['ida'],
   solomon: ['solomon'],
   gabriel: ['gabriel'],
-  pearl: ['ida', 0.95, 0xb8c4d8],
-  wash: ['solomon', 0.97, 0xc8bca8],
-  tempe: ['ida', 0.98, 0xd8b8a0],
+  pearl: ['ida_b', 0.95, 0xb8c4d8],
+  wash: ['solomon_b', 0.97, 0xc8bca8],
+  tempe: ['ida_c', 0.98, 0xd8b8a0],
 };
 /** who goes on which trip */
 const LOADS = [

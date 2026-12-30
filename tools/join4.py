@@ -16,5 +16,17 @@ def join(n,body=None):
     mats=dict(outfit=(f'{n}_o_d.webp',True,.85),skin_b=(f'{n}_b_d.webp',False,.85),skin=(f'{n}_s_d.webp',False,.85,f'{n}_x_d.webp'),eye=(f'{n}_eye.webp',False,.18)); shutil.copy(BD+n+'_o_d.webp',f'{OUT}/{n}_o_d.webp'); shutil.copy(BD+n+'_b_d.webp',f'{OUT}/{n}_b_d.webp')
     if any(p['mat']=='hair_t' for p in prims): mats['hair_t']=(f'{n}_h_d.webp',False,.85); shutil.copy(HD+n+'_h_d.webp',f'{OUT}/{n}_h_d.webp')
     port.DRAWN.add(f'{n}_eye.webp'); H={b_:H[b_] for b_ in mh.BONES}; write(f'{OUT}/{n}.glb',n,prims,H,mats,0.); return {m:sum(len(p['T']) for p in prims if p['mat']==m) for m in mats}
+BASE=lambda n:n.split('_')[0] if not n.startswith('hollow') else n[:8]
+def headonly(n):
+    """another face for a body that is already there"""
+    a=pickle.load(open(HD+n+'.pkl','rb')); b=pickle.load(open(BD+BASE(n)+'.pkl','rb')); dy=a['fl']-b['fl']; prims=[]
+    for p in a['prims']: p=dict(p); p['P']=p['P']+np.array([0,dy,0]); p['uv']=np.c_[p['uv'][:,0],1-p['uv'][:,1]]; prims.append(p)
+    H=b['H']; H={b_:H[b_] for b_ in mh.BONES}; mats=dict(skin=(f'{n}_s_d.webp',False,.85,f'{n}_x_d.webp'),eye=(f'{n}_eye.webp',False,.18)); S_=['_s_d','_x_d','_eye']
+    if any(p['mat']=='hair_t' for p in prims): mats['hair_t']=(f'{n}_h_d.webp',False,.85); S_.append('_h_d')
+    for s in S_: shutil.copy(HD+n+s+'.webp',f'{OUT}/{n}{s}.webp')
+    port.DRAWN.add(f'{n}_eye.webp'); write(f'{OUT}/{n}.glb',n,prims,H,mats,0.); return {m:sum(len(p['T']) for p in prims if p['mat']==m) for m in mats}
 if __name__=='__main__':
+    if sys.argv[1]=='--heads':
+        for n in sys.argv[2:]: print(n,headonly(n),os.path.getsize(f'{OUT}/{n}.glb')//1024,'KB')
+        sys.exit()
     for n in sys.argv[1:]: print(n,join(n),os.path.getsize(f'{OUT}/{n}.glb')//1024,'KB')

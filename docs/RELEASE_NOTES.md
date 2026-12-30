@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.17.0 (30 December 2026)
+
+Everybody else has a new face: the bosses, the people met along the road, and the crowds. Nobody in the game is left with the old kind of head, and nobody shares one.
+
+- Bosses: Gideon Crowe and the Huntsman, Beaumont and the Collector, Voss and the Shepherd, the Ironbound, Whitmore, Ashcroft and the Eternal Master, the Warden
+- Smaller parts: Rusk, Ruby, Gabriel, Ned, Phillis, Cato, Scipio, Nell, Candace, Sukey, Ambrose, Viney, Cyrus, Royal, Tobias, Dovie, Amelia Shaw, Hiram Tully, Theo, and the men at the table in Washington
+- 27 heads for people who used to borrow somebody else's: Pearl, Tempe and Ann, Wash, Henry and Little Henry, three more stewards, the buyers in Mercy Landing, the congregation at Good Accord, three more overseers, two more iron guards and four more of the Hollow. In a fight the game gives each man the face least seen just then, and tints his hands to match
+- The first eighteen again: softer, wider and more different chins and jaws. Caleb, Abigail, Samuel, June, Lettie and young Isaiah had come out too alike at the chin
+- Smaller sheets for the lines of feeling, and for people in the crowd
+
+
 ## 0.16.0 (30 December 2026)
 
 The eighteen people closest to Isaiah have new faces and hair, drawn to the standard the owner approved on him: Sarah, Samuel, Moses, Jeremiah, Dinah, Esther, Amos, Isaiah's father, Isaiah as a boy, Ruth, Solomon, Kit, Ida, Abigail, June, Caleb, Lettie and Hester. The bosses, the smaller parts and the crowds follow.

@@ -87,7 +87,7 @@ export function* under(ch: Chapter9): Scene {
 /** the first one */
 export function* easter(ch: Chapter9): Scene {
   const c = G.world.ref.ward.cells.se,
-    e = ch.need('hollow_b', c.held[1].x, c.held[1].z, 'easter'),
+    e = ch.need('hollow_b3', c.held[1].x, c.held[1].z, 'easter'),
     y = c.y,
     P = (u: number, v: number) => c.at(u, v),
     p0 = P(0.95, 0.1),

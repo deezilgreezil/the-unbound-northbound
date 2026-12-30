@@ -28,12 +28,12 @@ P_['sarah']=dict(extra=lambda c,F,W,X,g:F.fill([(29,66),(30.8,64.2),(32.6,66),(3
  eye=dict(ix=14.5,iy=5.2,ox=58.,oy=-2.6,hu=11.4,tu=.55,su=.60,hl=6.6,tl=.60,sl=.62,r=9.2,py=.6),ball=BR(.22,.10,.05),
  lid=dict(th=.92,wing=1.05,lash=2,fold=4.2,low=.8),brow=dict(ix=8.5,ox=63,gap=8.8,th=5.2,tilt=-1.5,drop=8,taper=.7,ticks=0),
  nose=dict(w=13.2,out=4.2,root=-17.2),mouth=dict(w=20.5,u=6.0,l=8.2,col=(.36,.150,.120),wt=.85,curve=.8),
- jaw=dict(cheek=.985,mid=.90,low=.755,chin=.62,tip=.70),ridge=1.2,seed=3,hairfn=peek())
+ jaw=dict(cheek=1.0,mid=.94,low=.83,chin=.71,tip=.78,out=4.6),ridge=1.2,seed=3,hairfn=peek())
 P_['samuel']=dict(
  eye=dict(ix=12.5,iy=7.,ox=55.,oy=2.,hu=15.5,tu=.50,su=.52,hl=8.4,tl=.55,sl=.58,r=11.8,py=1.0),ball=BR(.25,.115,.055),
  lid=dict(th=.82,wing=.6,fold=4.6,low=.6),brow=dict(ix=9,ox=54,gap=9.5,th=4.4,tilt=5,drop=7,taper=.8,ticks=0),
  nose=dict(w=11.2,out=1.6,root=-15.5,up=2.5),mouth=dict(w=16.5,u=3.6,l=5.0,col=(.40,.180,.140),wt=.8),
- jaw=dict(cheek=1.0,mid=.96,low=.84,chin=.66,tip=.74),ridge=.4,seed=4,feel=.75,hairfn=crop(.0135,.020,.0100,zmin=10,cap_=.007))
+ jaw=dict(cheek=1.03,mid=1.02,low=.94,chin=.82,tip=.88,cw=1.2,out=3.4),ridge=.4,extra_shape={'cheek/l-cheek-volume-incr':.5,'cheek/r-cheek-volume-incr':.5},seed=4,feel=.75,hairfn=crop(.0135,.020,.0100,zmin=10,cap_=.007))
 P_['moses']=dict(hair=WHITEH,browc=(.56,.54,.51),beardc=(.50,.48,.46),beardhi=1.5,
  eye=dict(ix=17.,iy=4.6,ox=55.,oy=1.6,hu=6.8,tu=.42,su=.58,hl=5.4,tl=.5,sl=.6,r=7.6,py=1.2),ball=BR(.20,.10,.055,white=OLDW),
  lid=dict(th=1.0,wing=.6,up=0,bag=1.8,heavy=2.2),brow=dict(ix=7,ox=65,gap=6.5,th=9.5,tilt=-6,drop=11,taper=.8,ticks=6,tick=4.2),
@@ -43,7 +43,7 @@ P_['moses']=dict(hair=WHITEH,browc=(.56,.54,.51),beardc=(.50,.48,.46),beardhi=1.
 P_['jeremiah']=dict(
  eye=dict(ix=15.,iy=5.4,ox=57.5,oy=-1.2,hu=9.6,tu=.60,su=.60,hl=6.4,tl=.56,sl=.60,r=8.8,py=1.),ball=BR(.29,.145,.065),
  lid=dict(th=1.,wing=.9),brow=dict(ix=7.6,ox=64,gap=7.4,th=8.4,tilt=-5,drop=8,taper=.6,ticks=3,cut=.80),
- nose=dict(w=15.,out=5.2,side=1),mouth=dict(w=21,l=6.2,droop=.6),jaw=dict(cheek=.955,mid=.88,low=.78,chin=.70,tip=.76),
+ nose=dict(w=15.,out=5.2,side=1),mouth=dict(w=21,l=6.2,droop=.6),jaw=dict(cheek=.97,mid=.92,low=.85,chin=.79,tip=.84,cw=1.15),
  beard='full',beardjag=1.6,tash=dict(w=25,th=6,drop=8),age=dict(cheek=.8),seed=8,
  extra=lambda c,F,W,X,g:(g['L']([(2,20),(-3.5,25),(2.6,31)],[.3,1.6,.3]),g['L']([(-6,60-36),(-9.5,30)],[1.0,.2])),
  hairfn=lambda c:ropes(c,sp(c),lambda q:(q[0]*.010,(q[1]-4)*.009,.05),gap=.0185,ln=.078,r0=.0074,steps=5,zmin=30,drop=1.5,ns=5,knots=6))
@@ -67,12 +67,12 @@ P_['amos']=dict(beardc=(.075,.058,.052),hair=(.085,.066,.058),
 P_['father']=dict(hair=(.26,.245,.235),browc=(.115,.10,.095),
  eye=dict(ix=15.,iy=6.0,ox=58.,oy=-2.6,hu=7.6,tu=.62,su=.60,hl=6.4,tl=.54,sl=.62,r=8.,py=1.4),ball=BR(.25,.125,.06,white=(.83,.80,.75)),
  lid=dict(th=1.05,wing=.9,bag=1.4,heavy=1.4),brow=dict(ix=7.2,ox=65,gap=7.8,th=7.6,tilt=-4,drop=9,taper=.6,ticks=4),
- nose=dict(w=14.5,out=5.6,side=1),mouth=dict(w=21.5,l=5.8),jaw=dict(cheek=.955,mid=.89,low=.78,chin=.71,tip=.78),
+ nose=dict(w=14.5,out=5.6,side=1),mouth=dict(w=21.5,l=5.8),jaw=dict(cheek=.97,mid=.93,low=.87,chin=.82,tip=.86,cw=1.25),
  age=dict(brow=3,furrow=.8,crow=3,naso=.6,hollow=.8,cheek=1.),tash=dict(w=25,th=6.5,drop=9,c=(.17,.155,.15)),seed=12,hairfn=crop(.0125,.014,.0088,zmin=-20,cap_=.005))
 P_['young']=dict(hair=(.104,.090,.100),
  eye=dict(ix=13.5,iy=7.,ox=57.,oy=-1.8,hu=13.,tu=.60,su=.55,hl=8.,tl=.56,sl=.60,r=10.6,py=1.6),ball=BR(.27,.135,.065),
  lid=dict(th=.95,wing=.9,low=.8),brow=dict(ix=7.8,ox=60,gap=8.2,th=6.2,tilt=-5,drop=7,taper=.6,ticks=3,tick=2.4),
- nose=dict(w=11.,out=2.4,root=-16.),mouth=dict(w=18,l=4.6),jaw=dict(cheek=.99,mid=.94,low=.82,chin=.68,tip=.75),ridge=1.0,feel=.8,seed=13,
+ nose=dict(w=11.,out=2.4,root=-16.),mouth=dict(w=18,l=4.6),jaw=dict(cheek=1.0,mid=.975,low=.90,chin=.80,tip=.85,cw=1.15),ridge=1.0,feel=.8,extra_shape={'cheek/l-cheek-volume-incr':.3,'cheek/r-cheek-volume-incr':.3},seed=13,
  hairfn=tall(.0150,.022,.0118,zmin=14,cap_=.007,hvary=.45))
 # ================================================================= the road
 P_['ruth']=dict(tip=.985,
@@ -102,27 +102,27 @@ P_['abigail']=dict(tip=.99,
  eye=dict(ix=14.5,iy=3.2,ox=57.5,oy=4.0,hu=13.5,tu=.50,su=.54,hl=7.2,tl=.52,sl=.58,r=10.2,py=.8),ball=BR(.23,.11,.05),
  lid=dict(th=.95,wing=.8,lash=2,fold=4.),brow=dict(ix=7.6,ox=62,gap=9.,th=7.2,tilt=6,drop=9,taper=.6,ticks=2),
  nose=dict(w=12.2,out=5.0),mouth=dict(w=17.5,u=5.0,l=7.2,col=(.34,.145,.115),droop=1.6,wt=.85),
- jaw=dict(cheek=.94,mid=.82,low=.69,chin=.57,tip=.66),extra_shape={'head/head-oval':.5},age=dict(hollow=.35),seed=18,
+ jaw=dict(cheek=.96,mid=.89,low=.81,chin=.74,tip=.80,cw=1.1,out=3.8),extra_shape={'chin/chin-height-decr':.4,'head/head-oval':.5},age=dict(hollow=.35),seed=18,
  hairfn=[lambda c:ropes(c,sp(c),lambda q:(q[0]*.004,1.,.05),gap=.0165,ln=lambda q:.115,r0=.0062,steps=6,zmin=-10,drop=.5,ns=5,knots=7,h=.003,wave=.05),lambda c:cap(c,sp(c),h=.004,tris=450)])
 def bobs(pos,r_=.030,n=44,ln=.012,rad=.0084):
     """puffs, set by where they sit: (x, back, up) in mm from the middle of the head at the eyes"""
     return lambda c:[p for i,(x,y,z) in enumerate(pos) for p in ball((x/1000,c.wrap.cy+y/1000,c.face.cz+z/1000),r_,n=n,ln=ln,rad=rad,seed=i+2)]
 def parted(c): return lay(c,sp(c),lambda q:(np.sign(q[0])*.55 if abs(q[0])>4 else .3,.55,.1),gap=.0135,ln=.050,h=(.002,.005),rad=.0072,steps=4,zmin=-40,wave=.25)
 KID=dict(jaw=dict(cheek=1.0,mid=.955,low=.83,chin=.64,tip=.73))
-P_['june']=dict(KID,
+P_['june']=dict(jaw=dict(cheek=1.04,mid=1.05,low=.97,chin=.84,tip=.90,cw=1.2,out=3.),
  eye=dict(ix=12.5,iy=6.4,ox=56.,oy=1.0,hu=16.,tu=.48,su=.50,hl=8.8,tl=.52,sl=.55,r=12.2,py=1.0),ball=BR(.21,.10,.048),
  lid=dict(th=.85,wing=.7,lash=2,fold=4.,low=.6),brow=dict(ix=10,ox=54,gap=10,th=3.8,tilt=4,drop=7,taper=.8,ticks=0),
- nose=dict(w=11.6,out=1.4,root=-15.,up=3.),mouth=dict(w=15.5,u=3.8,l=5.4,col=(.40,.165,.13),wt=.8),ridge=.3,feel=.75,seed=19,
+ nose=dict(w=11.6,out=1.4,root=-15.,up=3.),mouth=dict(w=15.5,u=3.8,l=5.4,col=(.40,.165,.13),wt=.8),ridge=.3,feel=.75,extra_shape={'cheek/l-cheek-volume-incr':.8,'cheek/r-cheek-volume-incr':.8},seed=19,
  hairfn=[parted,lambda c:cap(c,sp(c),h=.004,tris=450),bobs([(62,18,92),(-62,18,92),(60,72,46),(-60,72,46)],.027,38)])
 P_['lettie']=dict(extra=lambda c,F,W,X,g:[F.fill([(x-1.1*q,y),(x,y-1.1*q),(x+1.1*q,y),(x,y+1.1*q)],g['D'],.9) for x,y,q in ((-48,30,1.2),(-41,35,1),(-33,31,1.1),(-25,37,.9),(-54,37,.9),(-37,42,1),(-12,34,.9),(-3,30,1),(8,35,1),(24,36,1.1),(32,31,.9),(38,38,1.2),(46,33,1),(52,39,.9),(44,43,.9))],
  eye=dict(ix=14.,iy=6.,ox=57.,oy=-1.6,hu=13.4,tu=.54,su=.56,hl=7.6,tl=.56,sl=.6,r=10.6,py=1.),ball=BR(.28,.135,.06),
  lid=dict(th=.88,wing=.95,lash=2,fold=4.2,low=.7),brow=dict(ix=9,ox=58,gap=8.8,th=4.8,tilt=-3,drop=7,taper=.7,ticks=0),
- nose=dict(w=11.8,out=2.6,root=-16.),mouth=dict(w=17.5,u=4.2,l=6.0,col=(.40,.17,.135),wt=.8),jaw=dict(cheek=.985,mid=.91,low=.77,chin=.60,tip=.69),ridge=.6,feel=.8,seed=20,
+ nose=dict(w=11.8,out=2.6,root=-16.),mouth=dict(w=17.5,u=4.2,l=6.0,col=(.40,.17,.135),wt=.8),jaw=dict(cheek=1.0,mid=.95,low=.85,chin=.73,tip=.80,cw=1.05,out=4.),ridge=.6,feel=.8,seed=20,
  hairfn=[parted,lambda c:cap(c,sp(c),h=.004,tris=450),bobs([(74,30,74),(-74,30,74)],.037,60,.015,.0095)])
 P_['caleb']=dict(hair=(.095,.072,.064),
  eye=dict(ix=14.,iy=5.8,ox=57.,oy=.2,hu=11.6,tu=.52,su=.56,hl=7.2,tl=.55,sl=.6,r=9.8,py=1.2),ball=BR(.30,.155,.07),
  lid=dict(th=.95,wing=.7),brow=dict(ix=8,ox=61,gap=8.6,th=6.8,tilt=2,drop=8,taper=.6,ticks=3,tick=2.6),
- nose=dict(w=13.6,out=4.,up=.6),mouth=dict(w=19.5,l=5.4,droop=.4),jaw=dict(cheek=.955,mid=.86,low=.73,chin=.61,tip=.69),ridge=1.4,extra_shape={'head/head-oval':.4},seed=21,
+ nose=dict(w=13.6,out=4.,up=.6),mouth=dict(w=19.5,l=5.4,droop=.4),jaw=dict(cheek=.985,mid=.94,low=.88,chin=.82,tip=.86,cw=1.25,out=5.4),ridge=1.4,extra_shape={'chin/chin-width-incr':.5,'head/head-oval':.4},seed=21,
  hairfn=tall(.0165,.036,.0125,zmin=34,cap_=.008,hvary=.5,sweep=(.10,-.1,.6)))
 P_['hester']=dict(hair=(.66,.64,.61),browc=(.44,.42,.40),
  eye=dict(ix=17.,iy=3.8,ox=54.5,oy=2.2,hu=7.0,tu=.42,su=.58,hl=4.8,tl=.48,sl=.6,r=7.6,py=.8),ball=BR(.22,.12,.07,white=OLDW),
@@ -416,3 +416,58 @@ def grim(c,F,W,X,g):
 P_['warden']=dict(shade=(.62,.52,.60),hair=(.15,.105,.080),browc=(.13,.09,.07),ball=dict(iris=(1.,.60,.14),white=(.78,.50,.34)),
  eye=dict(ix=16.,iy=5.6,ox=54.5,oy=-3.,hu=5.6,tu=.58,su=.52,hl=5.,tl=.52,sl=.56,r=6.4,py=1.),lid=dict(th=1.4,wing=.8,bag=1.4),brow=dict(ix=4.6,ox=67,gap=4.8,th=11.,tilt=-14,drop=8,taper=1.,ticks=4,tick=4.),socket=0,
  nose=dict(w=17.,out=6.6,hump=1.6,root=-15.4),mouth=dict(w=22,droop=2.),jaw=dict(cheek=1.02,mid=1.0,low=.95,chin=.88,tip=.90,cw=1.4),ridge=5.5,age=dict(furrow=1.4,brow=2,cheek=1.3),extra=grim,seed=72,**{'from':'warden2'},hairfn=combed(lambda q:(q[0]*.004,1.,-.2),ln=.05,rad=.0090))
+# ================================================================= nobody shares a chin
+def J_(n,*a,**k): P_[n]['jaw']=dict(zip(('cheek','mid','low','chin','tip','cw','out'),a)); P_[n].update(k)
+J_('ruby',1.0,.95,.84,.70,.77,1.,4.4); J_('gabriel',.95,.88,.80,.73,.79,1.05,6.4); J_('ned',.96,.89,.83,.79,.84,1.2,5.); J_('phillis',1.03,1.0,.92,.82,.87,1.2,6.5)
+J_('cato',.98,.90,.83,.77,.82,1.15,5.2); J_('scipio',.97,.91,.85,.80,.85,1.2,5.6); J_('nell',1.02,.98,.88,.75,.81,1.1,3.8); J_('candace',1.0,.95,.88,.80,.86,1.2,6.8); J_('sukey',1.05,1.06,.98,.83,.89,1.2,2.8)
+J_('viney',.97,.88,.80,.74,.79,1.1,7.); J_('cyrus',.97,.89,.80,.71,.77,1.05,4.2); J_('tobias',.98,.93,.88,.83,.87,1.25,5.4); J_('amelia',.96,.89,.81,.75,.81,1.05,5.8); J_('theo',1.03,1.02,.94,.80,.86,1.2,3.2); J_('hester',.94,.86,.80,.75,.80,1.1,6.4); J_('esther',.93,.84,.78,.74,.80,1.1,6.4)
+J_('overseer_c',.97,.89,.80,.70,.77,1.,3.); J_('crowe',.94,.84,.78,.74,.79,1.1,6.6); J_('ashcroft',.94,.85,.79,.74,.79,1.1,5.8); J_('eternal',.94,.85,.79,.74,.79,1.1,5.8); J_('voss',.95,.88,.83,.79,.84,1.2,5.4)
+J_('beaumont',.965,.88,.79,.70,.76,.95,5.2); J_('collector',.94,.83,.74,.65,.72,.9,5.2); J_('lady',.98,.91,.82,.72,.79,1.,4.4); J_('brother',.96,.89,.83,.77,.82,1.1,5.); J_('sister',.955,.88,.81,.73,.79,1.,4.6)
+J_('hollow_a',.93,.83,.76,.71,.77,1.1,5.); J_('hollow_a2',.95,.87,.82,.79,.83,1.25,5.4); J_('hollow_a3',.91,.80,.73,.67,.73,1.,4.6); J_('hollow_b',.94,.85,.77,.69,.75,1.,4.2); J_('hollow_b2',1.0,.94,.87,.78,.83,1.2,5.); J_('hollow_b3',.97,.90,.80,.71,.78,1.05,3.4)
+P_['ruby']['nose']=dict(w=14.8,out=3.0,root=-16.4,up=1.6); P_['ruby']['tip']=.95
+P_['amelia']['nose']=dict(w=12.4,out=6.6,root=-18.2); P_['amelia']['mouth']=dict(w=18.5,u=4.6,l=6.4,col=(.36,.145,.115),wt=.95,droop=.8); P_['amelia']['eye']=dict(ix=15.5,iy=4.6,ox=56.,oy=-.6,hu=8.4,tu=.50,su=.58,hl=5.8,tl=.56,sl=.62,r=8.6,py=.8)
+P_['nell']['eye']=dict(P_['nell']['eye'],oy=1.8,hu=12.4); P_['nell']['tip']=.94
+P_['viney']['tip']=1.03; P_['candace']['chz']=1.0; P_['phillis']['tip']=1.02
+# ================================================================= people who used to borrow a face
+def var(b,frm=None,drop=(),**k): d={a:v for a,v in P_[b].items() if a not in drop}; d.update(k); d['from']=frm or P_[b].get('from',b); return d
+T=lambda b,m:tuple(np.array(b)*np.array(m))
+IDA=(.345,.212,.150); SOL=(.300,.182,.130)
+# with Ida: Pearl, who is young; Tempe, who is not; Ann, round and tired
+P_['ida_b']=var('ida',drop=('age','extra_shape'),tone=T(IDA,1.28),tip=.94,eye=dict(ix=14.,iy=5.8,ox=58.,oy=-2.0,hu=13.,tu=.52,su=.55,hl=7.4,tl=.56,sl=.60,r=10.2,py=.8),ball=BR(.27,.135,.06),lid=dict(th=.88,wing=.95,lash=2,fold=4.2,low=.7),
+ brow=dict(ix=9.6,ox=61,gap=9.4,th=4.4,tilt=-2,drop=8,taper=.7,ticks=0),nose=dict(w=13.8,out=2.8,root=-16.,up=1.6),mouth=dict(w=18.5,u=6.2,l=8.4,col=(.43,.170,.135),wt=.82,curve=.4),jaw=dict(cheek=1.02,mid=.98,low=.87,chin=.74,tip=.81,cw=1.05,out=3.6),ridge=.7,seed=81,hairfn=peek(front=True,ln=.013))
+P_['ida_c']=var('ida',drop=('extra_shape',),tone=T(IDA,.74),hair=GREYH,browc=(.22,.20,.19),tip=1.04,mz=1.0,chz=1.01,eye=dict(ix=17.,iy=3.6,ox=55.,oy=2.2,hu=6.4,tu=.44,su=.58,hl=4.6,tl=.5,sl=.6,r=7.6,py=1.),ball=BR(.18,.10,.06,white=OLDW),lid=dict(th=.95,wing=.5,up=0,bag=2.2,heavy=2.8),
+ brow=dict(ix=10,ox=63,gap=8.,th=5.6,tilt=4,drop=12,taper=.9,ticks=2,tick=2.4),nose=dict(w=17.,out=6.8,hump=1.,side=1,root=-17.6),mouth=dict(w=21.5,u=3.4,l=5.6,col=(.215,.100,.082),droop=1.8),jaw=dict(cheek=.93,mid=.84,low=.80,chin=.78,tip=.83,cw=1.15,out=6.6),age=dict(brow=3,crow=2,naso=1.5,hollow=1.,cheek=1.2,marion=1),extra_shape={'head/head-oval':.6,'head/head-scale-vert-incr':.3},seed=82,hairfn=peek(ln=.011))
+P_['ida_d']=var('ida',drop=('age',),tone=T(IDA,1.06),tip=.955,eye=dict(ix=16.,iy=5.6,ox=59.,oy=-4.0,hu=7.4,tu=.62,su=.60,hl=5.4,tl=.56,sl=.62,r=8.4,py=.6),ball=BR(.23,.115,.05),lid=dict(th=1.05,wing=1.1,lash=1,fold=3.2,bag=.8),
+ brow=dict(ix=8,ox=66,gap=7.8,th=7.,tilt=-7,drop=6,taper=.8,ticks=1),nose=dict(w=18.4,out=4.6,root=-16.4),mouth=dict(w=23.5,u=7.4,l=9.8,col=(.36,.140,.115),wt=.95,droop=.8),jaw=dict(cheek=1.06,mid=1.06,low=1.0,chin=.88,tip=.92,cw=1.35,out=4.6),extra_shape={'cheek/l-cheek-volume-incr':1.,'cheek/r-cheek-volume-incr':1.,'head/head-round':.8},seed=83,hairfn=peek())
+# with Solomon: Wash, clean shaven; Henry, gray; and Little Henry
+P_['solomon_b']=var('solomon',drop=('beard','tash','beardc','age','extra_shape'),tone=T(SOL,1.32),hair=(.080,.060,.052),tip=.95,eye=dict(ix=15.,iy=6.,ox=57.,oy=-2.2,hu=9.8,tu=.58,su=.56,hl=6.8,tl=.56,sl=.60,r=9.2,py=1.),ball=BR(.30,.15,.065),lid=dict(th=1.,wing=.9),
+ brow=dict(ix=8.4,ox=62,gap=8.8,th=6.4,tilt=-3,drop=7,taper=.6,ticks=2,tick=2.6),nose=dict(w=16.2,out=3.6,root=-16.4,up=1.),mouth=dict(w=21.5,u=4.4,l=6.8,col=(.35,.155,.125),curve=.8),jaw=dict(cheek=1.0,mid=.95,low=.88,chin=.80,tip=.85,cw=1.15,out=4.6),stubble=.05,seed=84,hairfn=tall(.0155,.024,.0118,zmin=20,cap_=.007,hvary=.4))
+P_['solomon_c']=var('solomon',drop=('extra_shape',),tone=T(SOL,.78),hair=(.42,.40,.38),browc=(.38,.36,.34),beardc=(.46,.44,.41),beardhi=1.4,beard='goat',tash=dict(w=26,th=8,drop=10),tip=1.02,eye=dict(ix=17.5,iy=3.8,ox=54.5,oy=2.2,hu=5.8,tu=.44,su=.56,hl=4.8,tl=.5,sl=.6,r=7.4,py=1.1),ball=BR(.18,.10,.06,white=OLDW),lid=dict(th=1.,wing=.5,up=0,bag=2.2,heavy=2.6),
+ brow=dict(ix=7,ox=66,gap=6.8,th=8.6,tilt=2,drop=13,taper=1.,ticks=5,tick=4.),nose=dict(w=20.,out=6.6,hump=1.,root=-16.6),mouth=dict(w=22,l=5.6,droop=1.6),jaw=dict(cheek=.96,mid=.90,low=.85,chin=.82,tip=.86,cw=1.25,out=5.6),age=dict(brow=4,crow=3,naso=1.4,hollow=1.,cheek=1.2),seed=85,hairfn=[crop(.0135,.012,.0092,zmin=8,cap_=.004),lambda c:beard(c,s1=44,gap=.0125,ln=.022,rad=.0080)])
+P_['solomon_d']=var('solomon',drop=('beard','tash','beardc','age','extra_shape'),tone=T(SOL,1.02),hair=(.070,.052,.046),tip=.94,mz=.975,eye=dict(ix=14.,iy=6.4,ox=57.,oy=.4,hu=12.4,tu=.50,su=.55,hl=7.8,tl=.55,sl=.58,r=10.4,py=1.2),ball=BR(.22,.105,.05),lid=dict(th=.92,wing=.7,fold=4.),
+ brow=dict(ix=9.6,ox=58,gap=9.8,th=5.6,tilt=3,drop=8,taper=.7,ticks=2,tick=2.4),nose=dict(w=17.4,out=2.6,root=-15.6,up=2.),mouth=dict(w=19.5,u=5.2,l=7.4,col=(.32,.135,.108),wt=.85),jaw=dict(cheek=1.04,mid=1.03,low=.94,chin=.79,tip=.86,cw=1.15,out=3.4),ridge=.8,seed=86,hairfn=lambda c:ropes(c,sp(c),lambda q:(q[0]*.013,(q[1]-8)*.011,.25),gap=.0175,ln=.040,r0=.0070,steps=4,zmin=22,drop=.7,ns=5,knots=4))
+# the stewards, the buyers and the congregation: each time somebody else
+STW=(.770,.565,.460)
+P_['steward_b']=var('steward',tone=T(STW,(1.03,.98,.95)),hair=(.52,.37,.20),browc=(.44,.31,.17),beardc=(.54,.38,.21),beard='side',tip=1.02,eye=dict(ix=16.5,iy=4.6,ox=54.5,oy=1.0,hu=7.4,tu=.48,su=.54,hl=5.4,tl=.5,sl=.58,r=7.6,py=1.),ball=dict(iris=(.40,.52,.58),white=PALEW),lid=dict(th=.95,wing=.5,bag=1.2),brow=dict(ix=9,ox=60,gap=8.,th=5.,tilt=2,drop=9,taper=.9,ticks=2),
+ nose=dict(w=14.6,out=8.2,root=-17.),mouth=dict(w=19,droop=.4),jaw=dict(cheek=.95,mid=.88,low=.80,chin=.71,tip=.77,out=3.6),ridge=1.8,age=dict(naso=1.),seed=87,hairfn=[combed(lambda q:(-.7,.7,-.1),ln=.055,rad=.0092,wave=.5),stache(23,.022)])
+P_['steward_c']=var('steward',tone=T(STW,(.90,.84,.80)),hair=(.085,.066,.060),browc=(.075,.055,.05),beardc=(.095,.072,.064),beard='full',tash=dict(w=26,th=7,drop=9),eye=dict(ix=16.5,iy=5.,ox=55.,oy=-1.,hu=5.8,tu=.52,su=.52,hl=5.,tl=.5,sl=.55,r=7.4,py=1.2),ball=dict(iris=(.24,.15,.08),white=PALEW),lid=dict(th=1.1,wing=.6,heavy=1.6),brow=dict(ix=5.4,ox=67,gap=5.8,th=9.4,tilt=-5,drop=9,taper=1.,ticks=4,tick=3.8),
+ nose=dict(w=16.,out=7.8,hump=1.4,side=1),mouth=dict(w=22,droop=.8),jaw=dict(cheek=1.02,mid=1.0,low=.95,chin=.88,tip=.90,cw=1.35,out=5.),age=dict(furrow=1.,cheek=.8),seed=88,hairfn=combed(lambda q:(q[0]*.004,1.,-.2),ln=.060,rad=.0100,wave=.25))
+P_['steward_d']=var('steward',tone=T(STW,(.98,.92,.92)),hair=(.56,.54,.52),browc=(.50,.48,.46),tip=1.0,eye=dict(ix=17.5,iy=4.,ox=54.,oy=2.,hu=5.2,tu=.44,su=.54,hl=4.6,tl=.5,sl=.58,r=7.,py=1.),ball=dict(iris=(.36,.42,.44),white=OLDW),lid=dict(th=1.,wing=.4,bag=2.4,heavy=2.8),brow=dict(ix=8,ox=65,gap=6.4,th=8.,tilt=3,drop=13,taper=1.,ticks=6,tick=4.4),
+ nose=dict(w=17.6,out=7.4,root=-15.8),mouth=dict(w=21.5,droop=2.),jaw=dict(cheek=1.05,mid=1.08,low=1.04,chin=.86,tip=.90,cw=1.4,out=3.6),age=dict(brow=4,naso=1.8,crow=3,marion=1),seed=89,hairfn=combed(lambda q:(q[0]*.006,1.,-.5),ln=.050,rad=.0088,wave=.4))
+G0=(.800,.590,.490)
+P_['gent_b']=var('gent',drop=('beard',),tone=T(G0,(1.02,1.0,1.02)),hair=(.50,.48,.46),beardc=(.52,.50,.47),beard='chops',tip=1.02,eye=dict(ix=17.,iy=4.4,ox=54.,oy=1.8,hu=5.2,tu=.46,su=.54,hl=4.8,tl=.5,sl=.58,r=7.2,py=1.),ball=dict(iris=(.42,.48,.52),white=OLDW),lid=dict(th=1.,wing=.4,bag=2.2,heavy=2.),nose=dict(w=17.6,out=8.,root=-15.4),mouth=dict(w=21,droop=1.8),jaw=dict(cheek=1.06,mid=1.08,low=1.04,chin=.88,tip=.90,cw=1.5),age=dict(brow=3,naso=1.6,marion=1),seed=90,hairfn=[lank(.050,gap=.0115)])
+P_['gent_c']=var('gent',drop=('beard',),tone=T(G0,(.94,.90,.88)),hair=(.080,.062,.056),beardc=(.09,.068,.06),beard='goat',tash=dict(w=26,th=5,drop=4),eye=dict(ix=15.5,iy=5.4,ox=57.5,oy=-3.8,hu=6.6,tu=.62,su=.60,hl=4.6,tl=.56,sl=.62,r=7.6,py=.8),ball=dict(iris=(.22,.15,.09),white=PALEW),lid=dict(th=1.1,wing=1.),nose=dict(w=12.2,out=8.,hump=1.,side=1),mouth=dict(w=19),jaw=dict(cheek=.94,mid=.86,low=.80,chin=.76,tip=.81,cw=1.1,out=5.8),age=dict(cheek=1.),seed=91,hairfn=[lank(.070,gap=.0120,wave=.5)])
+P_['lady_b']=var('lady',hair=(.56,.40,.22),eye=dict(ix=16.,iy=4.4,ox=56.,oy=.6,hu=8.6,tu=.50,su=.56,hl=6.,tl=.52,sl=.60,r=8.4,py=.8),ball=dict(iris=(.38,.50,.46),white=(.91,.89,.88)),lid=dict(th=.9,wing=.6,lash=2,bag=1.),nose=dict(w=12.4,out=6.,up=1.6,root=-16.6),mouth=dict(w=15.5,u=3.4,l=5.,droop=1.4,wt=.8,**lips_((.56,.20,.20))),jaw=dict(cheek=1.04,mid=1.03,low=.94,chin=.78,tip=.84,cw=1.15,out=3.6),age=dict(naso=.8),seed=92)
+BRO=(.800,.610,.500)
+P_['brother_b']=var('brother',tone=T(BRO,(.93,.88,.85)),hair=(.095,.074,.066),browc=(.09,.07,.06),beardc=(.10,.078,.068),beard='jaw',eye=dict(ix=16.,iy=5.2,ox=55.,oy=-.8,hu=7.6,tu=.52,su=.54,hl=5.8,tl=.5,sl=.58,r=7.4,py=.6),brow=dict(ix=7,ox=64,gap=7.4,th=7.4,tilt=-1,drop=9,taper=.9,ticks=4,tick=3.4),nose=dict(w=16.,out=7.,hump=1.,root=-16.4),mouth=dict(w=24,curve=2.6),jaw=dict(cheek=1.0,mid=.97,low=.92,chin=.85,tip=.88,cw=1.3,out=4.8),age=dict(crow=1,naso=.6),seed=93)
+P_['brother_c']=var('brother',tone=T(BRO,(1.,.95,.96)),hair=(.58,.56,.53),browc=(.52,.50,.47),eye=dict(ix=17.5,iy=3.8,ox=54.,oy=2.6,hu=6.8,tu=.44,su=.56,hl=5.,tl=.5,sl=.6,r=7.,py=.4),lid=dict(th=.9,wing=.4,bag=2.4,heavy=2.4),brow=dict(ix=9,ox=62,gap=9.,th=6.,tilt=5,drop=12,taper=1.,ticks=5,tick=3.8),nose=dict(w=17.4,out=7.4,root=-15.6),mouth=dict(w=22,curve=2.2),jaw=dict(cheek=.94,mid=.87,low=.83,chin=.80,tip=.84,cw=1.2,out=6.2),age=dict(brow=3,crow=3,naso=1.6,hollow=1.,marion=1),seed=94)
+P_['brother_d']=var('brother',tone=T(BRO,(1.04,1.02,1.0)),hair=(.60,.42,.22),browc=(.52,.36,.19),eye=dict(ix=14.,iy=5.4,ox=56.,oy=.4,hu=11.6,tu=.50,su=.55,hl=7.,tl=.52,sl=.60,r=8.2,py=.4),brow=dict(ix=10,ox=58,gap=10.8,th=4.,tilt=3,drop=7,taper=.7,ticks=1),nose=dict(w=12.4,out=5.,up=2.,root=-16.8),mouth=dict(w=20.5,curve=2.2),jaw=dict(cheek=1.02,mid=1.0,low=.90,chin=.76,tip=.82,cw=1.1,out=3.2),age=dict(),seed=95)
+SIS=(.830,.640,.545)
+P_['sister_b']=var('sister',tone=T(SIS,(.93,.88,.86)),hair=(.10,.075,.066),browc=(.095,.07,.06),eye=dict(ix=15.5,iy=5.,ox=57.,oy=-2.,hu=8.8,tu=.56,su=.58,hl=6.,tl=.54,sl=.60,r=8.,py=.4),brow=dict(ix=8.6,ox=63,gap=8.6,th=5.4,tilt=-3,drop=8,taper=.8,ticks=0),nose=dict(w=13.4,out=6.8,hump=.8,root=-17.4),mouth=dict(w=22,u=2.6,l=4.2,curve=2.2,wt=.9,col=(.58,.28,.26)),jaw=dict(cheek=1.0,mid=.96,low=.90,chin=.82,tip=.86,cw=1.2,out=5.),age=dict(naso=.4),seed=96)
+P_['sister_c']=var('sister',tone=T(SIS,(1.,.94,.95)),hair=(.60,.58,.56),browc=(.54,.52,.50),eye=dict(ix=17.,iy=3.6,ox=54.,oy=2.4,hu=7.,tu=.44,su=.56,hl=5.2,tl=.5,sl=.6,r=7.2,py=.4),lid=dict(th=.85,wing=.4,bag=2.4,heavy=2.6),brow=dict(ix=12,ox=60,gap=9.6,th=3.2,tilt=6,drop=12,taper=.9,ticks=0),nose=dict(w=14.6,out=7.,root=-16.),mouth=dict(w=20,u=1.4,l=2.6,curve=2.,wt=.9,col=(.58,.34,.32)),jaw=dict(cheek=.95,mid=.89,low=.85,chin=.79,tip=.83,cw=1.1,out=6.),age=dict(brow=3,crow=3,naso=1.6,hollow=.8,marion=1),seed=97)
+P_['sister_d']=var('sister',tone=T(SIS,(1.05,1.03,1.02)),hair=(.52,.26,.12),browc=(.46,.24,.12),eye=dict(ix=14.,iy=5.4,ox=57.,oy=.2,hu=12.6,tu=.52,su=.55,hl=7.4,tl=.54,sl=.60,r=8.8,py=.2),brow=dict(ix=10,ox=60,gap=10.6,th=4.,tilt=1,drop=8,taper=.8,ticks=0),nose=dict(w=11.6,out=3.8,up=2.2,root=-16.4),mouth=dict(w=18,u=3.4,l=4.8,curve=2.,wt=.8,col=(.62,.28,.26)),jaw=dict(cheek=1.04,mid=1.03,low=.93,chin=.77,tip=.83,cw=1.1,out=3.),age=dict(),seed=98,
+ extra=lambda c,F,W,X,g:[F.fill([(x-1.0,y),(x,y-1.0),(x+1.0,y),(x,y+1.0)],g['D']) for x,y in ((-34,24),(-27,28),(-39,31),(-21,23),(-31,34),(14,25),(22,29),(29,24),(34,31),(40,26),(26,35),(5,28))])
+for n_ in ('enforcer_b','enforcer_c'): P_[n_]['jaw']=dict(P_['enforcer'].get('jaw',{}))
+P_['enforcer_b']['jaw'].update(cheek=.96,mid=.90,low=.86,chin=.84,tip=.87); P_['enforcer_c']['jaw'].update(cheek=1.04,mid=1.03,low=1.0,chin=.94,tip=.94)
+J_('whitmore',.98,.93,.86,.78,.83,1.1,4.8,age=dict(crow=2,naso=.9)); J_('voss',.96,.90,.86,.83,.87,1.3,5.4)
+P_['warden'].update(beard='full',tash=dict(w=28,th=8.5,drop=10),beardc=(.135,.098,.080))

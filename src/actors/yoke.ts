@@ -92,7 +92,7 @@ export class Yoke {
       return c;
     };
     this.L = mk('hollow_b', 1.15);
-    this.R = mk('hollow_b', 1.1);
+    this.R = mk('hollow_b2', 1.1);
     const m = this.R.mats;
     for (const k in m) if (k !== 'eye') (m[k] as any).color?.multiplyScalar(0.8);
     const bb = new Builder(new Collision());
