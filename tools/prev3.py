@@ -5,7 +5,7 @@ from scipy import ndimage as ndi
 from concurrent.futures import ProcessPoolExecutor
 D='/root/work/head3/'; nm=sys.argv[1]; Z=int(sys.argv[3]) if len(sys.argv)>3 else 620; mv=dict(a.split('=') for a in sys.argv[4:])
 def view(a):
-    yaw,pit=a; d=pickle.load(open(D+nm+'.pkl','rb')); T={'skin':'_s_d','eye':'_eye','hair_t':'_h_d'}; tx={k:np.asarray(Image.open(D+nm+v+'.webp').convert('RGB')).astype(np.float32)/255 for k,v in T.items()}; cx=np.asarray(Image.open(D+nm+'_x_d.webp').convert('RGB')).astype(np.float32)/255
+    yaw,pit=a; d=pickle.load(open(D+nm+'.pkl','rb')); T={'skin':'_s_d','eye':'_eye','hair_t':'_h_d'}; tx={k:np.zeros((8,8,3),np.float32) if not __import__('os').path.exists(D+nm+v+'.webp') else np.asarray(Image.open(D+nm+v+'.webp').convert('RGB')).astype(np.float32)/255 for k,v in T.items()}; cx=np.asarray(Image.open(D+nm+'_x_d.webp').convert('RGB')).astype(np.float32)/255
     ey=d['H']['head'][1]+.095; c,s=np.cos(yaw),np.sin(yaw); R=np.array([[c,0,s],[0,1,0],[-s,0,c]]); cp,sp=np.cos(pit),np.sin(pit); R=np.array([[1,0,0],[0,cp,-sp],[0,sp,cp]])@R; L=np.array((-.55,.55,.62)); L/=np.linalg.norm(L)
     zb=np.full((Z,Z),-9.,np.float32); im=np.ones((Z,Z,3),np.float32)*np.array((.55,.62,.70),np.float32); idb=np.zeros((Z,Z),np.int32); k=Z/float(mv.get('span',.36)); sx=float(mv.get('sx',0))
     for pi,p in enumerate(d['prims']):

@@ -131,7 +131,7 @@ async function fetchCast(names: readonly string[]) {
         const nm = m.name;
         if (!mats[nm]) mats[nm] = nm === 'hair' ? hairMat() : nm === 'eye' ? eyeMat(m) : tune(m, nm);
         inkify(mats[nm], nm === 'hair' ? 'hair' : nm === 'eye' ? 'eye' : nm.startsWith('skin') ? 'skin' : nm === 'hair_t' ? 'coil' : 'body');
-        if (INK && nm !== 'eye') smoothNormals(o.geometry);
+        if (INK && nm !== 'eye') smoothNormals(o.geometry, nm === 'skin');
         o.material = mats[nm];
         o.castShadow = nm !== 'hair' && nm !== 'eye';
         o.receiveShadow = true;
@@ -339,7 +339,8 @@ export class Character {
       const b = this.blinkT < 0.12 ? 1 - Math.abs(this.blinkT - 0.06) / 0.06 : 0;
       if (this.blinkT < 0) this.blinkT = 2 + Math.random() * 3.5;
       for (const k of ['mouth', 'strain', 'fear', 'blink']) {
-        const t = k === 'blink' ? Math.max(b, this.mt.blink || 0) : this.mt[k] || 0;
+        // wide eyes still shut all the way
+        const t = k === 'blink' ? Math.max(b, this.mt.blink || 0) * (1 + 0.3 * (this.mv.fear || 0)) : this.mt[k] || 0;
         const v = (this.mv[k] = k === 'blink' ? t : (this.mv[k] || 0) + (t - (this.mv[k] || 0)) * (1 - Math.exp(-14 * dt)));
         for (const m of this.morphs) {
           const i = m.morphTargetDictionary[k];

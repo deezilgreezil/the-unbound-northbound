@@ -94,7 +94,7 @@ function hullMat(skin: boolean) {
         .replace(
           '#include <project_vertex>',
           `#include <project_vertex>\nvHv=mvPosition.xyz;\n{ vec3 q=${skin ? '-transformedNormal' : 'normalMatrix*hn'}; vec2 d=(projectionMatrix*vec4(q,0.)).xy; d/=max(length(d),1e-5); float wv=.92+.16*sin(position.y*23.+position.x*31.);
- gl_Position.xy+=d*hPx*3.9*wv*clamp(1.9/gl_Position.w,.34,1.)*2./hRes*gl_Position.w; gl_Position.z+=.0006*gl_Position.w; }`,
+ gl_Position.xy+=d*hPx*3.9*wv*clamp(1.9/gl_Position.w,.34,1.)*2./hRes*gl_Position.w; gl_Position.z+=.0006*gl_Position.w; if(dot(hn,hn)<.01) gl_Position=vec4(0.,0.,2.,1.); }`,
         );
       if (skin && !s.vertexShader.includes('skinnormal_vertex')) console.warn('hull: no skin normals');
     };
@@ -104,15 +104,19 @@ function hullMat(skin: boolean) {
   return m;
 }
 /** one normal per place, so a line never splits open at a seam */
-export function smoothNormals(g: T.BufferGeometry) {
+export function smoothNormals(g: T.BufferGeometry, face = false) {
   if (g.getAttribute('hn')) return;
   const p = g.getAttribute('position'),
     n = g.getAttribute('normal'),
     M = new Map<string, number[]>(),
     v = new T.Vector3(),
     q = new T.Vector3();
+  // the inside of a mouth and the backs of the lids share one corner of the sheet: they are never outlined
+  const uv = face ? g.getAttribute('uv') : null,
+    inner = (i: number) => !!uv && uv.getY(i) > 0.9935 && uv.getX(i) > 0.0157 && uv.getX(i) < 0.039;
   const key = (i: number) => (v.fromBufferAttribute(p as any, i), `${Math.round(v.x * 4000)},${Math.round(v.y * 4000)},${Math.round(v.z * 4000)}`);
   for (let i = 0; i < p.count; i++) {
+    if (inner(i)) continue;
     const k = key(i);
     q.fromBufferAttribute(n as any, i);
     const a = M.get(k);
@@ -121,6 +125,7 @@ export function smoothNormals(g: T.BufferGeometry) {
   }
   const o = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
+    if (inner(i)) continue;
     const a = M.get(key(i))!,
       l = Math.hypot(a[0], a[1], a[2]) || 1;
     o[i * 3] = a[0] / l;
@@ -131,7 +136,7 @@ export function smoothNormals(g: T.BufferGeometry) {
 }
 export function addHull(o: any) {
   if (!INK || o.userData.hull || o.userData.hulled) return;
-  smoothNormals(o.geometry);
+  smoothNormals(o.geometry, o.material.name === 'skin');
   const m = hullMat(!!o.isSkinnedMesh);
   let h: any;
   if (o.isSkinnedMesh) {

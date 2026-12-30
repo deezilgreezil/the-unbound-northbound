@@ -103,3 +103,7 @@ On the finished build, by script: Chapter 1, Chapter 9 and the epilogue to their
 ## 0.15.2 (30 December 2026)
 
 On the finished build, by script: Chapter 1 and the epilogue to their endings, a Chapter 10 scene shot by shot, first person. Blink, talk, shout, anger and fear looked at one by one, in daylight and at dusk. Not checked: Chapters 2 to 10 again from start to finish, a real phone, a physical controller, play by hand, frame rate.
+
+## 0.16.0 (30 December 2026)
+
+On the finished build, by script: the prologue, Chapter 1 and the epilogue to their endings, no errors. The eighteen new heads looked at one by one in the game's light: calm, talking with the mouth wide, blinking, angry and afraid. Not checked yet: Chapters 2 to 10 again (they are replayed when everybody is redrawn), a real phone, a physical controller, play by hand, frame rate.

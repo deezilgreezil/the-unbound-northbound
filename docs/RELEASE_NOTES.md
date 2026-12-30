@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.16.0 (30 December 2026)
+
+The eighteen people closest to Isaiah have new faces and hair, drawn to the standard the owner approved on him: Sarah, Samuel, Moses, Jeremiah, Dinah, Esther, Amos, Isaiah's father, Isaiah as a boy, Ruth, Solomon, Kit, Ida, Abigail, June, Caleb, Lettie and Hester. The bosses, the smaller parts and the crowds follow.
+
+- Nobody shares a head. Each has their own bones, age, skin, eyes, brows, nose, mouth, jaw and hair: short coils, locs, puffs, a pinned bun, a tied-back crown, gray at the temples, a long white beard
+- Women, children and old people are drawn as themselves and not from Isaiah's face
+- Clothes, hats and headwraps are as they were. Headwraps sit a finger higher so the brows can be read
+- Everyone blinks, talks, frowns and shows fear on the new face
+- Isaiah's resting face is easier, so calm looks calm; his anger is as strong as before and his shout opens wider. His hair is unchanged
+- Fixed: the outline could show through at the corners of a mouth or an eye, and it blacked out the inside of an open mouth
+- What was left of the old heads inside the bodies is gone, about 1,900 triangles a person
+- `tools/people4.py` describes every person in a short list; `tools/cast4.py` draws the head, `tools/fig4.py` the body, `tools/join4.py` puts them together
+
+
 ## 0.15.2 (30 December 2026)
 
 Isaiah's face built again, because in 0.15.1 it was still the old face with more lines on it. His hair is as it was in 0.15.1.

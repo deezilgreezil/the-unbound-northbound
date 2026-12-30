@@ -71,8 +71,8 @@ def coils(c,poly,st):
     """hair as somebody would draw it: thick twisted coils, each its own shape, thrown up and out from the crown"""
     f=c.face; w=c.wrap; k=f.k; d=hairmask(c,w,poly(k)); P=c.P[:13380]; N=bl.normals(c.body)[:13380]; r=np.random.default_rng(st.get('hseed',3)); zz=(P[:,2]-f.cz)*1000; top=(k['top']-f.cz)*1000
     # points spread evenly over the scalp, not just at the mesh's own corners
-    F=np.array([t for i in c.bf for t in skinp.tris_of(b.F[i])]); F=F[(d[F]>.5).all(1)]; A=np.linalg.norm(np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]),axis=1); i=r.choice(len(F),9000,p=A/A.sum()); u=r.random((9000,2)); u=np.where(u.sum(1,keepdims=True)>1,1-u,u); B=np.c_[1-u.sum(1),u]; Q=(P[F[i]]*B[...,None]).sum(1); Nq=(N[F[i]]*B[...,None]).sum(1); Dq=(d[F[i]]*B).sum(1); Zq=(Q[:,2]-f.cz)*1000
-    ok=Zq>st.get('hzmin',34); Q,Nq,Dq,Zq=Q[ok],Nq[ok],Dq[ok],Zq[ok]; gap=st.get('hgap',.0092); pick=[]; T=None
+    F=np.array([t for i in c.bf for t in skinp.tris_of(b.F[i])]); F=F[(d[F]>.5).any(1)]; A=np.linalg.norm(np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]),axis=1); i=r.choice(len(F),9000,p=A/A.sum()); u=r.random((9000,2)); u=np.where(u.sum(1,keepdims=True)>1,1-u,u); B=np.c_[1-u.sum(1),u]; Q=(P[F[i]]*B[...,None]).sum(1); Nq=(N[F[i]]*B[...,None]).sum(1); Dq=(d[F[i]]*B).sum(1); Zq=(Q[:,2]-f.cz)*1000
+    e_=k['ear']; ok=(Zq>st.get('hzmin',34))&(Zq<st.get('hzmax',400))&(Dq>.4)&~((np.abs(Q[:,0])>k['w']*.84)&(np.hypot((Q[:,1]-e_[1]),(Q[:,2]-e_[2]))<.027)); Q,Nq,Dq,Zq=Q[ok],Nq[ok],Dq[ok],Zq[ok]; gap=st.get('hgap',.0092); pick=[]; T=None
     g=lambda q:gap*(1.0 if Zq[q]>62 else 1.12)
     big=np.clip(1+r.normal(size=len(Q))*st.get('hvary',.30),.62,1.55); sz=[]
     for q in range(len(Q)):
@@ -92,6 +92,7 @@ def coils(c,poly,st):
         base+=nr*m
     V=np.array(V);NO=np.array(NO);UV=np.array(UV);TR=np.array(TR); fn=np.cross(V[TR[:,1]]-V[TR[:,0]],V[TR[:,2]]-V[TR[:,0]]); 
     if (fn*NO[TR[:,0]]).sum(1).mean()<0: TR=TR[:,::-1]
+    if st.get('nocap'): return [dict(mat='hair_t',P=V,N=NO,uv=UV,T=TR,W=np.tile(np.eye(len(mh.BONES))[BI['head']],(len(V),1)),morphs=[])]
     # what they grow out of: a dark cap, so no scalp shows between them
     v,F2=_shell(c,d,lambda P_,dd:.0008+st.get('cap',.0062)*pt.smoothstep(0,9,dd)*pt.smoothstep(st.get('hzmin',34)-6,st.get('hzmin',34)+22,(P_[:,2]-f.cz)*1000)); o=solid('cap',v,F2,.0042,3); m=o.modifiers.new('d','DECIMATE'); m.ratio=min(1,900/max(1,sum(len(p.vertices)-2 for p in o.data.polygons))); bl.apply(o); cv=bl.co(o); cn=bl.normals(o); ct=[t for p in o.data.polygons for t in skinp.tris_of(list(p.vertices))]
     log('coils',len(pick),'tris',len(TR),'cap',len(ct)); wh=lambda n:np.tile(np.eye(len(mh.BONES))[BI['head']],(n,1))
@@ -99,7 +100,7 @@ def coils(c,poly,st):
 from ink2 import _shell
 def hair_tex(path,H,size=(1024,512),seed=2):
     """four ways a tuft can be inked: slate where light reaches, black at the root and down the shadow side, a cut or two between"""
-    W_,H_=size; R=2; r=np.random.default_rng(seed); H=np.array(H); c=lambda k:tuple(int(255*min(1,x)) for x in H*np.array(k)); MID=c((1.55,1.55,1.6)); LT=c((2.55,2.5,2.62)); DK=c((.40,.38,.42)); im=Image.new('RGB',(W_*R,H_*R),MID); D=ImageDraw.Draw(im); w=W_*R/4; h=H_*R
+    W_,H_=size; R=2; r=np.random.default_rng(seed); H=np.array(H); c=lambda k:tuple(int(255*min(1,x)) for x in H*np.array(k)); pale=H.mean()>.2; MID=c((1.25,1.25,1.26) if pale else (1.55,1.55,1.6)); LT=c((1.62,1.60,1.60) if pale else (2.55,2.5,2.62)); DK=c((.70,.68,.72) if pale else (.40,.38,.42)); im=Image.new('RGB',(W_*R,H_*R),MID); D=ImageDraw.Draw(im); w=W_*R/4; h=H_*R
     def st(P,ww,col): q=crom(P,14); g=np.gradient(q,axis=0); n=np.c_[-g[:,1],g[:,0]]/(np.linalg.norm(g,axis=1)[:,None]+1e-9); t=np.linspace(0,1,len(q)); k=np.interp(t,np.linspace(0,1,len(ww)),ww)[:,None]/2; D.polygon([tuple(x) for x in np.vstack([q+n*k,(q-n*k)[::-1]])],fill=col)
     for i in range(4):
         x=lambda u:(i+u)*w; j=lambda a:r.uniform(-a,a)
