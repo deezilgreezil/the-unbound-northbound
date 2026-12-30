@@ -130,7 +130,7 @@ async function fetchCast(names: readonly string[]) {
         const m = o.material as T.MeshStandardMaterial;
         const nm = m.name;
         if (!mats[nm]) mats[nm] = nm === 'hair' ? hairMat() : nm === 'eye' ? eyeMat(m) : tune(m, nm);
-        inkify(mats[nm], nm === 'hair' ? 'hair' : nm === 'eye' ? 'eye' : nm.startsWith('skin') ? 'skin' : 'body');
+        inkify(mats[nm], nm === 'hair' ? 'hair' : nm === 'eye' ? 'eye' : nm.startsWith('skin') ? 'skin' : nm === 'hair_t' ? 'coil' : 'body');
         if (INK && nm !== 'eye') smoothNormals(o.geometry);
         o.material = mats[nm];
         o.castShadow = nm !== 'hair' && nm !== 'eye';
@@ -171,13 +171,23 @@ function lighter(scene: T.Object3D, b: ArrayBuffer) {
 function tune(m: T.MeshStandardMaterial, kind: string) {
   m.envMapIntensity = 0;
   const skin = kind.startsWith('skin');
+  // a second sheet of lines, drawn in only as far as the feeling goes: red for anger, green for an open mouth, blue for fear
+  const crease = skin && !!m.emissiveMap;
   m.onBeforeCompile = (s) => {
+    if (crease) {
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCr;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCr=vec3(0.);\n#ifdef USE_MORPHTARGETS\nvCr=vec3(morphTargetInfluences[2],morphTargetInfluences[1],morphTargetInfluences[3]);\n#endif');
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCr;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float c=smoothstep(.12,.6,dot(texture2D(emissiveMap,vEmissiveMapUv).rgb,vCr)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.006,.002,.002),c); }');
+    }
     s.fragmentShader = s.fragmentShader.replace(
       '#include <opaque_fragment>',
       `{ float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.2); vec3 up=(vec4(normal,0.)*viewMatrix).xyz; outgoingLight+=vec3(.05,.065,.085)*min(f,.55)*(.35+.65*clamp(up.y*.6+.5,0.,1.))*${skin ? '1.25' : '.9'}; }\n#include <opaque_fragment>`,
     );
   };
-  m.customProgramCacheKey = () => 'body' + skin;
+  m.customProgramCacheKey = () => 'body' + skin + crease;
   return m;
 }
 function eyeMat(m: T.MeshStandardMaterial) {

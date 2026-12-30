@@ -53,10 +53,11 @@ def write(path,name,prims,H,mats,fl):
     """prims' `mat` names index into mats: name -> gltf material"""
     import glb
     g=glb.B(); j=g.j; A=rig.bind(H); ms=[];tx=[];im=[];mi={}
-    for m,(tex,ds,ro) in mats.items():
+    for m,(tex,ds,ro,*cr) in mats.items():
         if tex not in im: im.append(tex); tx.append(dict(extensions=dict(EXT_texture_webp=dict(source=len(im)-1))))
         mi[m]=len(ms); x=dict(name=m,pbrMetallicRoughness=dict(baseColorTexture=dict(index=im.index(tex)),metallicFactor=0,roughnessFactor=ro))
         if ds: x['doubleSided']=True
+        if cr: im.append(cr[0]); tx.append(dict(extensions=dict(EXT_texture_webp=dict(source=len(im)-1)))); x['emissiveTexture']=dict(index=len(im)-1)
         ms.append(x)
     al=np.concatenate([p['P'] for p in prims])-[0,fl,0]; mn=al.min(0);mx=al.max(0);sc=float((mx-mn).max()/2);ce=(mn+mx)/2; meshes=[]
     gr={}

@@ -2,7 +2,7 @@ import port,ink,numpy as np,sys
 from port import *
 from PIL import Image
 OUT='/root/work/game/public/ink'; S=float(sys.argv[1]) if len(sys.argv)>1 else 1.07
-t,Ht,dt,bt=figure('/root/work/other/assets/toon/isaiah.gltf.json'); o,Ho,_,_=figure('/root/work/old_isaiah/isaiah.glb')
+t,Ht,dt,bt=figure('/root/work/other/assets/toon/isaiah.gltf.json'); import pickle; HD='/root/work/head3/'; o_=pickle.load(open(HD+'isaiah.pkl','rb')); o,Ho=o_['prims'],o_['H']
 hd,nk,s3=BI['head'],BI['neck'],BI['spine.003']; prims=[]
 char=next(p for p in t if p['mat']=='char')
 # ---- his clothes and arms: everything but the head
@@ -55,29 +55,17 @@ def warp(p):
     q['P']=P/tot[:,None]; q['morphs']=[(n,x*S) for n,x in p['morphs']]; return q
 for p in o:
     w=p['W'][:,hd]+p['W'][:,nk]; keep=w[p['T']].min(1)>.5
-    if p['mat']=='outfit': keep=p['W'][:,hd][p['T']].min(1)>.9
-    if not keep.any(): continue
-    q=warp(sub(p,keep)); q['mat']={'outfit':'hair_t','skin':'skin','eye':'eye'}[p['mat']]; print(q['mat'],keep.sum(),q['P'].min(0).round(3),q['P'].max(0).round(3)); prims.append(q)
+    q=warp(sub(p,keep)); q['uv']=np.c_[q['uv'][:,0],1-q['uv'][:,1]]; print(q['mat'],keep.sum(),q['P'].min(0).round(3),q['P'].max(0).round(3)); prims.append(q)
 # ---- paint
 im=image(dt,bt,0).convert('RGB'); a=np.asarray(im).astype(np.float32)/255; n=a.shape[0]
 sk=a[:,:n//2]; ref=np.array([136,89,65],np.float32)/255; import os
-own=np.asarray(Image.open('/root/work/old_isaiah/isaiah_s_d.webp').convert('RGB')).astype(np.float32)/255
-ow=own.copy(); K=own.shape[0]/900; sk0=np.median(own.reshape(-1,3),0)
-from PIL import ImageDraw as _D, ImageFilter as _F
-def side(flip):
-    f=(lambda y:900-y) if flip else (lambda y:y); q=lambda L:[(x*K,(f(y)+(9 if flip else 0))*K) for x,y in L]; n=own.shape[0]
-    a,b=sorted((f(280)+(9 if flip else 0),f(324)+(9 if flip else 0))); r=ow[int(a*K):int(b*K),int(196*K):int(318*K)]; dk=r.sum(-1)<.62; r[dk]=sk0
-    for m,L in((.80,[(196,276),(230,279),(262,277),(300,280),(330,286),(352,300),(350,322),(330,318),(296,318),(262,320),(230,322),(196,320)]),
-               (.62,[(206,282),(236,285),(268,283),(300,285),(334,292),(350,312),(326,314),(296,313),(262,314),(232,315),(206,312)]),
-               (.42,[(246,290),(272,288),(300,289),(334,294),(350,310),(322,311),(296,309),(270,308),(246,303)]),
-               (.24,[(282,292),(300,291),(336,296),(350,309),(322,309),(300,307),(282,303)])):
-        M=Image.new('L',(n,n),0); _D.Draw(M).polygon(q(L),fill=255); M=np.asarray(M)>0; M&=ow.sum(-1)>sk0.sum()*m; ow[M]=sk0*np.array([m,m*.96,m*.92])
-side(False); side(True)
-Image.fromarray((np.clip(ow,0,1)*255).astype(np.uint8)).save(OUT+'/isaiah_s_d.webp',quality=90,method=6)
+import shutil
+for x in ('_s_d','_h_d','_x_d','_eye'): shutil.copy(HD+'isaiah'+x+'.webp',OUT+'/isaiah'+x+'.webp')
+own=np.array([[tone0]]) if False else np.asarray(Image.open(HD+'isaiah_s_d.webp').convert('RGB')).astype(np.float32)/255
 tone=np.array(eval(os.environ.get('TONE','(.510,.335,.222)')),np.float32); print('their skin',np.median(sk.reshape(-1,3),0)*255,'ours',tone*255, np.median(own.reshape(-1,3),0)*255)
 a[:,:n//2]=np.clip(sk*(tone/np.median(sk.reshape(-1,3),0)),0,1)
 Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save(OUT+'/isaiah_o_d.webp',quality=88,method=6)
-Image.open('/root/work/old_isaiah/isaiah_o_d.webp').convert('RGB').resize((1024,1024),Image.LANCZOS).save(OUT+'/isaiah_h_d.webp',quality=86,method=6)
+pass
 from PIL import ImageDraw,ImageFilter
 R=np.random.default_rng(4); X,Y=1000,1640; A=Image.new('RGB',(X,Y),(118,76,50)); D=ImageDraw.Draw(A); px=lambda x,y:((x+.25)/.5*X,(1.40-y)/.82*Y)
 def blot(cx,cy,r,c):
@@ -99,4 +87,4 @@ for x in np.arange(-.074,.075,.012): D.line([px(x,1.352),px(x+.007,1.352)],fill=
 p0,p1=px(-.05,1.285),px(.045,1.20); D.rectangle([p0,p1],outline=INKC,width=6); D.line([(p0[0],p0[1]+26),(p1[0],p0[1]+26)],fill=S2,width=5)
 A.resize((640,1050),Image.LANCZOS).save(OUT+'/isaiah_a_d.webp',quality=86,method=6)
 fl=min(p['P'][:,1].min() for p in prims); H={b:Ht[b].copy() for b in mh.BONES}; H['hips']=np.array([0,(H['thigh.L'][1]+.035),H['thigh.L'][2]]); print('floor',fl)
-write(OUT+'/isaiah.glb','isaiah',prims,H,dict(outfit=('isaiah_o_d.webp',True,.85),apron=('isaiah_a_d.webp',False,.85),skin_b=('isaiah_o_d.webp',True,.85),hair_t=('isaiah_h_d.webp',True,.85),skin=('isaiah_s_d.webp',False,.85),eye=('isaiah_eye.webp',False,.18)),fl)
+write(OUT+'/isaiah.glb','isaiah',prims,H,dict(outfit=('isaiah_o_d.webp',True,.85),apron=('isaiah_a_d.webp',False,.85),skin_b=('isaiah_o_d.webp',True,.85),hair_t=('isaiah_h_d.webp',False,.85),skin=('isaiah_s_d.webp',False,.85,'isaiah_x_d.webp'),eye=('isaiah_eye.webp',False,.18)),fl)

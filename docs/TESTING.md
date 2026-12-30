@@ -95,3 +95,7 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 - Collision is the game's own (upright boxes and cylinders), not Rapier. It is smaller, repeatable and fast on phones, but nothing in the world tumbles freely.
 - Faces move simply. Cloth does not simulate.
 - The automatic player skips exploring, so its time (about 10 minutes) is shorter than a person's will be.
+
+## 0.15.1 (29 December 2026)
+
+On the finished build, by script: Chapter 1, Chapter 9 and the epilogue to their endings, a Chapter 10 scene shot by shot, first person, a fight. Forge at the start: 526,542 triangles a frame against 510,428 before, 291 draw calls both times. Not checked: Chapters 2 to 8 and the rest of 10 again, a real phone, a physical controller, play by hand, frame rate.

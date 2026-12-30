@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.15.1 (29 December 2026)
+
+Isaiah's head, drawn again to a finer standard set by the owner. Everybody else is as they were until he is approved.
+
+- Hair built from 184 separate tufts, each with its own outline, light and shadow, where there was one smooth cap
+- The shaved sides are hatched in strokes that follow the skull, with a cut hairline
+- A sharper face: cheekbones, brow, lids, nose, lips and ear drawn at eight points to the millimeter, a hard shadow under the cheekbone, a beard with a broken edge
+- A second sheet of lines that is only drawn in as far as he feels it: brow, nose and mouth creases for anger, forehead lines for fear, cheek lines for a shout. The inside of the mouth is drawn, with teeth and tongue
+- About 16,000 more triangles in a frame, no more draw calls, and a light version for distance
+- The old head is kept in the repository history (0.15.0), and restoring it means putting back `public/ink/isaiah*`
+
+
 ## 0.15.0 (29 December 2026)
 
 Chapter 10, *Unbound*, and the epilogue, *A Name of His Own*. The story of Northbound now plays from the forge to the last scene after the credits.
