@@ -49,6 +49,7 @@ def sub(p,keep):
     T=p['T'][keep]; u,inv=np.unique(T,return_inverse=True); q=dict(p,T=inv.reshape(-1,3)); 
     for k in('P','N','uv','W'): q[k]=p[k][u]
     q['morphs']=[(n,x[u]) for n,x in p['morphs']]; return q
+DRAWN={'isaiah_eye.webp'}  # eyes drawn flat, in shadow when the cheek beside them is
 def write(path,name,prims,H,mats,fl):
     """prims' `mat` names index into mats: name -> gltf material"""
     import glb
@@ -58,6 +59,7 @@ def write(path,name,prims,H,mats,fl):
         mi[m]=len(ms); x=dict(name=m,pbrMetallicRoughness=dict(baseColorTexture=dict(index=im.index(tex)),metallicFactor=0,roughnessFactor=ro))
         if ds: x['doubleSided']=True
         if cr: im.append(cr[0]); tx.append(dict(extensions=dict(EXT_texture_webp=dict(source=len(im)-1)))); x['emissiveTexture']=dict(index=len(im)-1)
+        if m=='eye' and mats[m][0] in DRAWN: x['extras']=dict(drawn=1)
         ms.append(x)
     al=np.concatenate([p['P'] for p in prims])-[0,fl,0]; mn=al.min(0);mx=al.max(0);sc=float((mx-mn).max()/2);ce=(mn+mx)/2; meshes=[]
     gr={}

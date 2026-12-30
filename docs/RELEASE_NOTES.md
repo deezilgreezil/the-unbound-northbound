@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.15.2 (30 December 2026)
+
+Isaiah's face built again, because in 0.15.1 it was still the old face with more lines on it. His hair is as it was in 0.15.1.
+
+- The shape of the face is new: long angular eyes set flat behind their lids, a small pointed nose, a plain mouth, straight lines from cheek to a narrower chin, and steps at the brow, nose, lips and chin from the side
+- The drawing is new: heavy upper lids that run out to a point, a broken lower line, brows as two black wedges, flat skin with one hard shadow, a beard cut in clean shapes
+- Blinking, talking, shouting, anger and fear are worked out again for the new face
+- His eyes go into shadow with the cheek beside them, so they no longer shine in the dark
+- `tools/head4.py` builds a face from a short list of numbers; `tools/isaiah_head4.py` holds his
+
+
 ## 0.15.1 (29 December 2026)
 
 Isaiah's head, drawn again to a finer standard set by the owner. Everybody else is as they were until he is approved.

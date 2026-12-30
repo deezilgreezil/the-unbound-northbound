@@ -7,6 +7,25 @@ def bend(V):
     """a set brow is part of his face, not only of his temper"""
     e='expression/units/african/'; return _w(V+sum(mh.target_delta(e+t)*q for t,q in (('eyebrows-left-down',.35),('eyebrows-right-down',.35))))
 HAIR=(.104,.090,.100)
+def sides(Wp,Er,S,D,D2,H,r):
+    K_=INKC
+    # ============ the sides: hair shaved close, in strokes that follow the skull
+    ss=np.linspace(56,262,60); e=np.interp(ss,[56,70,90,112,140,175,215,262],[-68,-66,-64,-62,-56,-39,-15,0]); lo=np.interp(ss,[56,64,80,92,100,108,118,140,160,200,262],[-46,-46,-39,-30,-8,34,-10,-26,36,54,60]); edge=[(63,-70),(63.5,-47),(80,-40),(93,-31),(100,-6),(105,40),(119,42)]; low=[(119,42),(120,-14),(140,-30),(160,-10),(161,34),(200,52),(262,58),(262,-10)]
+    P=[(63,-80)]+edge+low+[(262,-20),(215,-34),(175,-56),(140,-72),(112,-78)]; F1=S*.50+H*.50; F2=S*.70+H*.30
+    Wp.fill(P,F2,curve=False); M=Wp.A.copy()>.5
+    up=[(a,b_) for a,b_ in zip(ss[::6],(e-16)[::6])]; mid=[(a,x+(y-x)*.46+r.uniform(-2,2)) for a,x,y in zip(ss[::3],e[::3],np.maximum(lo[::3],e[::3]+30))][::-1]; Wp.fill(up+mid,F1,curve=False,clip=M)
+    for v in np.linspace(-.12,1.0,38):
+        s0=62+r.uniform(0,10)
+        while s0<262:
+            L=r.uniform(16,44)*(1-.35*v); q=np.linspace(s0,min(262,s0+L),5); z=np.interp(q,[56,70,90,112,140,175,205,235,262],[-68,-66,-64,-62,-56,-39,-21,-11,-9])+(np.interp(q,[56,100,112,160,262],[26,60,78,64,58]))*v+np.linspace(-1.2,1.6,5)+r.uniform(-.6,.6); wd=1.05-.55*v; Wp.line(np.c_[q,z],[.15,wd,wd*.9,.15],H*.8,a=.95-.35*v,clip=M,n=6); s0+=L*r.uniform(.75,1.15)+v*7
+            if s0>250: break
+    Wp.line(edge[:6],[1.0,1.3,1.1,1.2,1.0,.5],H*.7,sharp=True)
+    # under the jaw
+    Wp.fill([(0,139),(30,137),(58,129),(82,116),(100,96),(116,70),(124,46),(134,40),(150,52),(140,90),(128,118),(120,150),(0,164)],D)
+    # ============ ear
+    Er.fill([(-13,-2),(-9,-20),(3,-28),(15,-21),(17,-4),(12,10),(5,20),(-3,24),(-8,14)],D); Er.fill([(-9,0),(-4,-10),(4,-11),(9,-3),(8,7),(2,15),(-4,18),(-6,10)],D2); Er.fill([(-7,2),(-1,-5),(4,1),(2,9),(-3,13),(-6,9)],K_)
+    Er.line([(-11,-4),(-8,-19),(3,-26.5),(14,-20),(16,-4),(11,10),(4,20)],[.4,1.8,2.2,2.2,1.9,1.2,.3],K_); Er.line([(-2,-20),(6,-15),(10,-5)],[.3,1.5,.3],K_); Er.line([(-13,1),(-8.4,6),(-10.5,13),(-8,19)],[.4,2,1.6,.3],K_)
+
 def draw(c,f,w,sh,st):
     F,Wp,Er,X=sh['front'],sh['wrap'],sh['ear'],sh['crease']; S=np.array(st['tone']); D=S*np.array((.60,.49,.49)); D2=S*np.array((.36,.27,.29)); LT=np.minimum(S*np.array((1.16,1.15,1.12)),1); H=np.array(st['hair']); HL=H*np.array((2.0,1.95,2.0)); HD=H*.42; r=np.random.default_rng(5); lz=f.lz; K_=INKC
     # ============ the sides: hair shaved close, in strokes that follow the skull

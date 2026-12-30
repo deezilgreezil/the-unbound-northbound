@@ -60,7 +60,7 @@ void RE_Direct_Ink(const in IncidentLight L,const in vec3 gP,const in vec3 gN,co
  vec3 hue=iAll/max(max(iAll.r,max(iAll.g,iAll.b)),1e-4); hue=mix(vec3(1.),hue,.36)*vec3(.97,1.03,1.08); hue/=max(dot(hue,${LUM}),.35);
  vec3 L1=iB*hue*(.14+1.12*lev), S1=iB*${kind === 'skin' || kind === 'hair' ? 'mix(vec3(.40,.41,.49),inkSh,smoothstep(.16,.42,(max(iB.r,max(iB.g,iB.b))-min(iB.r,min(iB.g,iB.b)))/max(iB.r,max(iB.g,iB.b))))' : kind === 'coil' ? 'vec3(.70,.70,.78)' : 'inkSh'}*(.07+.92*lev);
  outgoingLight=mix(S1,L1,lit);
- ${kind === 'eye' ? 'outgoingLight=iB*mix(vec3(1.),hue,.4)*(.3+.95*lev);' : ''}
+ ${kind === 'eye' ? `outgoingLight=iB*mix(vec3(1.),hue,.4)*(.3+.95*lev)${m.userData.drawn ? '*mix(vec3(.50,.50,.60),vec3(1.),lit)' : ''};` : ''}
  outgoingLight+=min(iRim*inkRim*.26,vec3(.9))*(.02+iB*1.8)*${kind === 'hair' ? '.0' : '1.'};
  ${kind === 'hair' ? '' : 'outgoingLight+=min(iSp*.10,vec3(.5))*max(0.,.8-roughnessFactor)*(.2+iB);'}
  outgoingLight+=totalEmissiveRadiance; }`
@@ -75,7 +75,7 @@ void RE_Direct_Ink(const in IncidentLight L,const in vec3 gP,const in vec3 gN,co
     if (fig && std) f = f.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(inkNear>0.&&length(vViewPosition)<inkNear) discard;');
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'ink' + kind + key();
+  m.customProgramCacheKey = () => 'ink' + kind + (m.userData.drawn ? 'd' : '') + key();
   return m;
 }
 const hullU = { hRes: { value: new T.Vector2(1280, 720) }, hPx: { value: 1 } };

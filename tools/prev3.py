@@ -7,11 +7,11 @@ D='/root/work/head3/'; nm=sys.argv[1]; Z=int(sys.argv[3]) if len(sys.argv)>3 els
 def view(a):
     yaw,pit=a; d=pickle.load(open(D+nm+'.pkl','rb')); T={'skin':'_s_d','eye':'_eye','hair_t':'_h_d'}; tx={k:np.asarray(Image.open(D+nm+v+'.webp').convert('RGB')).astype(np.float32)/255 for k,v in T.items()}; cx=np.asarray(Image.open(D+nm+'_x_d.webp').convert('RGB')).astype(np.float32)/255
     ey=d['H']['head'][1]+.095; c,s=np.cos(yaw),np.sin(yaw); R=np.array([[c,0,s],[0,1,0],[-s,0,c]]); cp,sp=np.cos(pit),np.sin(pit); R=np.array([[1,0,0],[0,cp,-sp],[0,sp,cp]])@R; L=np.array((-.55,.55,.62)); L/=np.linalg.norm(L)
-    zb=np.full((Z,Z),-9.,np.float32); im=np.ones((Z,Z,3),np.float32)*np.array((.55,.62,.70),np.float32); idb=np.zeros((Z,Z),np.int32); k=Z/.36
+    zb=np.full((Z,Z),-9.,np.float32); im=np.ones((Z,Z,3),np.float32)*np.array((.55,.62,.70),np.float32); idb=np.zeros((Z,Z),np.int32); k=Z/float(mv.get('span',.36)); sx=float(mv.get('sx',0))
     for pi,p in enumerate(d['prims']):
         P=p['P'].copy()
         for n,x in p['morphs']: P+=x*float(mv.get(n,0))
-        P=(P-np.array([0,ey,0]))@R.T; N=p['N']@R.T; q=np.c_[P[:,0]*k+Z/2,Z/2-P[:,1]*k-Z*.06]; tex=tx[p['mat']]; back=p['mat']!='hair_t'
+        P=(P-np.array([0,ey,0]))@R.T; N=p['N']@R.T; q=np.c_[P[:,0]*k+Z/2-(.07*k*np.sin(yaw) if yaw else 0),Z/2-P[:,1]*k-Z*float(mv.get('up',.06))]; tex=tx[p['mat']]; back=p['mat']!='hair_t'
         for t in p['T']:
             A,B,C=q[t]; x0,y0=np.floor(np.minimum(np.minimum(A,B),C)).astype(int); x1,y1=np.ceil(np.maximum(np.maximum(A,B),C)).astype(int); x0=max(x0,0);y0=max(y0,0);x1=min(x1,Z-1);y1=min(y1,Z-1)
             if x1<x0 or y1<y0: continue

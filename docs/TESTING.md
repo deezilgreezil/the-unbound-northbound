@@ -99,3 +99,7 @@ An automatic player (`tests/bot.js`) moves only by stick, look and buttons, the 
 ## 0.15.1 (29 December 2026)
 
 On the finished build, by script: Chapter 1, Chapter 9 and the epilogue to their endings, a Chapter 10 scene shot by shot, first person, a fight. Forge at the start: 526,542 triangles a frame against 510,428 before, 291 draw calls both times. Not checked: Chapters 2 to 8 and the rest of 10 again, a real phone, a physical controller, play by hand, frame rate.
+
+## 0.15.2 (30 December 2026)
+
+On the finished build, by script: Chapter 1 and the epilogue to their endings, a Chapter 10 scene shot by shot, first person. Blink, talk, shout, anger and fear looked at one by one, in daylight and at dusk. Not checked: Chapters 2 to 10 again from start to finish, a real phone, a physical controller, play by hand, frame rate.
