@@ -38,11 +38,11 @@ def numbers(c,f,sp,mp,ul,ll):
     sg=.5*(mp.nx+k); J=sp.get('jaw',{}); jy=np.array([15,55,84,104,118,128,150,190.]); js=np.array([1,J.get('cheek',.965),J.get('mid',.895),J.get('low',.77),J.get('chin',.70),J.get('tip',.77),.80,1])
     pr=n.get('out',5.0); hump=n.get('hump',0); up=n.get('up',0); by=n.get('root',-17.8); lip=mth.get('fwd',1.0)
     prof_y=[-7,0,5,18,30,44.5+up*-1,48,53,57.5,62]; ln=lambda y:-15.8+(pr+15.8)*(y-5)/39.5; prof_d=[by+2.8,by,by+2.,ln(18)+hump+n.get('scoop',0),ln(30)+hump*.8+n.get('scoop',0)*1.2,pr,pr-1.4,-4.5+.2*(pr-5)+up,-9.5,-12.5]
-    bs=[(0,76.5-lU*.6,13,2.8+lU*.3,1.8*lip+lU*.12),(0,85+lL*.4,12,3.2+lL*.4,1.5*lip+lL*.16),(0,93.5+lL*.7,14,4,-1.6),(0,117,13*J.get('cw',1),9,J.get('out',4.6)),(30,-17,34,6.5,sp.get('ridge',2.2)),(66,-3,27,25,-14*sp.get('eyewrap',1.)),(25,81,11,12,-9)]+[tuple(b_) for b_ in sp.get('bumps',[])]
+    bs=[(0,76.5-lU*.6,13,2.8+lU*.3,1.8*lip+lU*.12),(0,85+lL*.4,12,3.2+lL*.4,1.5*lip+lL*.16),(0,93.5+lL*.7,14,4,-1.6),(0,117,13*J.get('cw',1)*max(1,sp.get('jawline',{}).get('chin',.25)/.25),9,J.get('out',4.6)),(30,-17,34,6.5,sp.get('ridge',2.2)),(66,-3,27,25,-14*sp.get('eyewrap',1.)),(25,81,11,12,-9)]+[tuple(b_) for b_ in sp.get('bumps',[])]
     smooth=[[(0,-7),(12,-9),(62,-13),(66,12),(34,22),(24,40),(26,64),(30,84),(22,99),(0,101)]]
     nn=[(-7,0,9),(0,0,8),(14,0,8),(28,0,9),(40,0,max(11.5,nw*.86)),(48,0,max(12.5,nw*1.06)),(54,0,max(12.5,nw*1.08)),(62,0,max(10,nw*.8))]
     Y=lambda v:float(mp.y(v)); mask=lambda ax,y:(lambda a,b_:(a<np.where(b_<26,72,60))&(b_>-24)&(b_<128)&(a<74-.28*np.maximum(b_-20,0)))(*mp.ip(ax,y))
-    return dict(up=M(U),lo=M(L),move=move,jawy=mp.y(jy),jaws=js*1.0,smooth=[M(P) for P in smooth],mid=[(Y(y),d*sg) for y,d in ((-6,by+2.3),(0,by-1.2),(20,-18.5),(40,-15.5),(55,-13.2),(66,-11))],nose=[(Y(y),0,w*mp.nx) for y,_,w in nn],prof_y=[Y(y) for y in prof_y],prof_d=[d*sg for d in prof_d],
+    return dict(jaw=sp.get('jawline',{}),up=M(U),lo=M(L),move=move,jawy=mp.y(jy),jaws=js*1.0,smooth=[M(P) for P in smooth],mid=[(Y(y),d*sg) for y,d in ((-6,by+2.3),(0,by-1.2),(20,-18.5),(40,-15.5),(55,-13.2),(66,-11))],nose=[(Y(y),0,w*mp.nx) for y,_,w in nn],prof_y=[Y(y) for y in prof_y],prof_d=[d*sg for d in prof_d],
       bumps=[(x*float(mp.fx(y)),Y(y),sx*float(mp.fx(y)),sy*k,d*sg) for x,y,sx,sy,d in bs],mask=mask,mouth=(mw*mp.jx,mp.lz),set=2.4*k+sp.get('sink',0),
       eye=dict(dict(white=(.86,.845,.82),shade=2.6*k,at=tuple(M([(e.get('px',(e['ix']+e['ox'])*.5-.5),e.get('py',1.6))])[0]),r=(e.get('r',8.2)*mp.ex,e.get('r',8.2)*1.07*mp.ex),iris=(.27,.135,.065)),**sp.get('ball',{})),open=[('mouth-open',sp.get('open',1.05))],gape=(3.0*k,7.0*k),mp=mp,e=e,mw=mw,ch=mp.ch)
 # ------------------------------------------------------------------ drawing

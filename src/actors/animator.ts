@@ -117,6 +117,17 @@ export class Animator {
     if (local) b.quaternion.multiply(q);
     else b.quaternion.premultiply(q);
   }
+  /** the upper body's clips as they are mixed just now, each value counted by its share */
+  share(v: Record<string, number>) {
+    const l = this.layered ? this.hi : this.lo;
+    let s = 0,
+      t = 0;
+    for (const [n, w] of l.w) {
+      t += w;
+      s += w * (v[n] || 0);
+    }
+    return t > 1e-6 ? s / t : v[l.cur] || 0;
+  }
   done(which: 'lo' | 'hi' = 'lo') {
     const l = this[which];
     return !l.loop && l.t >= l.dur - 1e-3;

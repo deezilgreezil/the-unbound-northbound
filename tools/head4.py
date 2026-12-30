@@ -4,6 +4,7 @@ import head3; from head3 import *
 from scipy.interpolate import RBFInterpolator, griddata
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
+from jaw4 import Jaw,bow
 def resample(P,n):
     P=np.array(P,float); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; t=np.linspace(0,d[-1],n); return np.c_[np.interp(t,d,P[:,0]),np.interp(t,d,P[:,1])]
 def inpaint(D,hole):
@@ -30,8 +31,12 @@ def reshape(c,f,F):
     def plane(q):
         d=W2(q[:,:2]); fade=pt.smoothstep(k['ear'][1]*-1000-2,k['ear'][1]*-1000+38,q[:,2])*pt.smoothstep(-70,-50,q[:,1]); r=q.copy(); low=pt.smoothstep(F['ch']+36,F['ch']+12,q[:,1]) if 'ch' in F else 1.; fade=fade*low; r[:,:2]+=d*fade[:,None]
         # the jaw drawn in toward the chin, in straight lines
-        s=np.interp(r[:,1],F['jawy'],F['jaws']); fj=pt.smoothstep(k['ear'][1]*-1000-4,k['ear'][1]*-1000+34,q[:,2]); r[:,0]*=1+(s-1)*fj*low; return r
+        s=np.interp(r[:,1],F['jawy'],F['jaws']) if 'jaw' not in F else 1.; fj=pt.smoothstep(k['ear'][1]*-1000-4,k['ear'][1]*-1000+34,q[:,2]); r[:,0]*=1+(s-1)*fj*low; return r
     q=np.arange(len(Q)); hd=np.zeros(len(Q),bool); hd[:13380]=(Q[:13380,1]>-95)&(Q[:13380,1]<190); R=Q.copy(); R[hd]=plane(Q[hd])
+    if 'jaw' in F:
+        hw=W[:13380,BI['head']]>.35; Tj=np.array([t_ for i in c.bf for t_ in skinp.tris_of(b.F[i])]); Tu=b.T[np.array([t_ for i in c.bf for t_ in skinp.tris_of(b.FT[i])])].mean(1); Tj=Tj[(Tu[:,0]>.62)&(Tu[:,1]>.14)&(Tu[:,1]<.84)]; Tj=Tj[hd[Tj].all(1)&hw[Tj].all(1)]; mp_=F.get('mp'); J=c.jaw=Jaw(R,Tj,k['ear'][1]*-1000,(mp_.y if mp_ is not None else (lambda v:np.asarray(v,float))),F['jaw'],k['w']*820); J0=J.r0.copy(); R[hd]=J(R[hd],pt.smoothstep,F['mouth'])
+        for _ in range(3): J2=Jaw(R,Tj,k['ear'][1]*-1000,(mp_.y if mp_ is not None else (lambda v:np.asarray(v,float))),F['jaw'],k['w']*820); J2.r1=J.r1; J2.F=J.F; R[hd]=J2(R[hd],pt.smoothstep,F['mouth'])
+        log('jaw',round(J.F,1),J2.r0[[0,30,45,60,80]].round(1).tolist(),J.r1[[0,30,45,60,80]].round(1).tolist())
     # ---- how far out each point stands
     h=1.; gx=np.arange(-90,90.1,h);gy=np.arange(-96,150.1,h); X,Y=np.meshgrid(gx,gy); G=griddata(R[vi][:,:2],R[vi][:,2],(X,Y),method='linear'); bad=np.isnan(G); G[bad]=griddata(R[vi][:,:2],R[vi][:,2],(X[bad],Y[bad]),method='nearest'); G=ndi.gaussian_filter(G,1.2); ax=np.abs(X)
     hole=np.zeros_like(G,bool)
@@ -69,11 +74,12 @@ def feelings(c,F):
     return [(k_,o[k_]) for k_ in ('blink','mouth','strain','fear','warm')]
 def eyeplate(c,F,sg,back,mo=None):
     """the eye itself: a piece of the same curve a little way in, with the whole eye drawn on it"""
-    U,L=c.lidU,c.lidL; x0,x1=U[0,0]-4,U[-1,0]+4; y0,y1=U[:,1].min()-3.4,L[:,1].max()+5; nx,ny=10,7; gx=np.linspace(x0,x1,nx);gy=np.linspace(y0,y1,ny); P=[];UV=[];T_=[]
+    U,L=c.lidU,c.lidL; x0,x1=U[0,0]-4,U[-1,0]+(.6 if F.get('tuck') else 4); y0,y1=U[:,1].min()-3.4,L[:,1].max()+5; nx,ny=10,7; gx=np.linspace(x0,x1,nx);gy=np.linspace(y0,y1,ny); P=[];UV=[];T_=[]
     # it keeps behind the lids however they move
     st_=[]
     if mo:
         q=np.where(c.vis&(np.abs(c.front[:,0]-sg*(x0+x1)/2)<(x1-x0)/2+14)&(c.front[:,1]>y0-14)&(c.front[:,1]<y1+12))[0]; st_=[c.P[q]*1000+mo[m_][q]*1000*s_ for m_,s_ in (('strain',.5),('strain',1.),('blink',.5),('blink',1.))]
+        if F.get('tuck'): st_.append(c.P[q]*1000)
     def lim(x,y):
         g=1e9
         for q in st_:
@@ -94,6 +100,13 @@ def eyedraw(path,c,F,box,size=512):
         sx=-1 if h_==0 else 1; C[np.hypot((X-ix)-sx*2.6,(Y-iy+3.0)*.9)<1.75]=(1,.99,.96); C[np.hypot((X-ix)+sx*2.7,(Y-iy-3.4))<.8]=(.95,.90,.82)
         im[:,h_*size:(h_+1)*size]=np.asarray(Image.fromarray((np.clip(C,0,1)*255).astype(np.uint8)).resize((size,size),Image.LANCZOS))/255
     a=(im*255).astype(np.uint8); w=size*2; a[-24:,:40]=(226,218,198); a[-24:,40:80]=(124,42,38); a[-24:,80:120]=(48,14,16); Image.fromarray(a).save(path,quality=94)
+def jawedge(c,f,w):
+    """the lower edge of the jaw on the unrolled head: how far down it lies at each step round"""
+    J=c.jaw; q=bow(np.c_[c.front,-c.P[:13380,1]*1000]); x,y=q[:,0],q[:,1]-J.cy; r=np.hypot(x,y); a=np.arctan2(np.abs(x),y); r1=np.interp(a,J.ph,J.r1); D=-c.P[:13380,1]*1000; m=(np.abs(r/r1-1)<.055)&(a<math.radians(88))&(D>J.eard-10)&(W[:13380,BI['head']]>.35); s_,z_=w.sz(c.P[:13380][m]); s_=np.abs(s_); an=np.degrees(a[m]); B=np.arange(0,89,8); S=[];Z=[]
+    for b0 in B:
+        i=np.abs(an-b0)<6
+        if i.sum()>=2: S.append(np.median(s_[i]));Z.append(np.median(z_[i]))
+    o=np.argsort(S); S=np.array(S)[o];Z=np.array(Z)[o]; g=np.linspace(0,S.max(),40); Z=ndi.gaussian_filter1d(np.interp(g,S,Z),2.,mode='nearest'); Z=np.minimum.accumulate(Z)+5.; log('jaw edge',list(zip(g[::6].round(0).tolist(),Z[::6].round(0).tolist()))); e=S.max(); return np.r_[g,e+7,e+16,e+30],np.r_[Z,Z[-1]-22,Z[-1]-44,Z[-1]-54]
 def build4(cfg,st,F,draw,size=2048,out='/root/work/head3',hairfrom='/root/work/isaiah_0151/',hair=None,c=None):
     nm=cfg['name']; c=c or start(cfg); f=c.face=Face3(c); Wrap.R=8; w=c.wrap=Wrap(c,f); k=f.k; w.k=k; hn=headnormals(c,cfg.get('one',.97)); F=F(c,f,w) if callable(F) else F; c.F=F; reshape(c,f,F); log('reshaped')
     hw=W[:13380,BI['head']]+W[:13380,BI['neck']]; Fa=[];U=[]
@@ -102,13 +115,16 @@ def build4(cfg,st,F,draw,size=2048,out='/root/work/head3',hairfrom='/root/work/i
         for j in range(1,len(q)-1): Fa.append((q[0],q[j],q[j+1]));U.append((t[0],t[j],t[j+1]))
     Fa=np.array(Fa);U=np.array(U); cx=b.T[U].mean(1); isl=(cx[:,0]>.62)&(cx[:,1]>.14)&(cx[:,1]<.84); cen=c.P[Fa].mean(1); own=(hw[Fa].min(1)>.35)&(Wg('shoulder.L','shoulder.R','upper_arm.L','upper_arm.R')[Fa].mean(1)<.35); throat=own&~isl&(cx[:,1]>.86)&(cx[:,0]<.62)&(cen[:,2]<k['chinz']+.075)
     # nostrils and the backs of the lids are not part of a drawing
-    cf=c.front[Fa].mean(1); hid=(~c.vis[Fa]).all(1)&(np.abs(cf[:,0])<60)&(cf[:,1]>-14)&(cf[:,1]<62)&(cen[:,1]<k['ear'][1]-.035); hid|=(~c.vis[Fa]).all(1)&(np.abs(cf[:,0])<42)&(np.abs(cf[:,1]-F['mouth'][1])<26)&(cen[:,1]<k['mf']+.05)&(F.get('lining',0)==0); hd=((own&isl)|throat)&~hid; inm=(~c.vis[Fa]).sum(1)>=2; inm&=(np.abs(cf[:,0])<32)&(np.abs(cf[:,1]-F['mouth'][1])<13)&(cen[:,1]<k['mf']+.05); hd0=set(map(tuple,Fa[own&(isl|throat)])); Fa,U,thr,cen,inm=Fa[hd],U[hd],throat[hd],cen[hd],inm[hd]
-    uvv=headuv2(b.T[U.ravel()]); q_=c.P[Fa[thr].ravel()]; uvv[np.repeat(thr,3)]=np.c_[.902+.094*np.clip((q_[:,2]-(f.cz-.180))/.115,0,1),.5+np.clip(q_[:,0]/.150,-.495,.495)]; uvv[np.repeat(inm,3)]=(.020,.004); ey_=c.front[Fa].mean(1); ax_=np.abs(ey_[:,0]); Ul,Ll=c.lidU,c.lidL; lidm=(~c.vis[Fa]).sum(1)>=2; lidm&=(ax_>Ul[0,0]-7)&(ax_<Ul[-1,0]+9)&(ey_[:,1]>Ul[:,1].min()-8)&(ey_[:,1]<Ll[:,1].max()+8)&(cen[:,1]<k['ear'][1]-.035)&~inm&~thr; upl=ey_[:,1]<(np.interp(ax_,Ul[:,0],Ul[:,1])+np.interp(ax_,Ll[:,0],Ll[:,1]))/2; uvv[np.repeat(lidm&upl,3)]=(.0275,.004); uvv[np.repeat(lidm&~upl,3)]=(.0353,.004); log(f'lining {inm.sum()} {lidm.sum()}'); key=np.c_[Fa.ravel(),np.round(uvv*65536)]; _,ui,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); vi=Fa.ravel()[ui]; pos=c.P[vi]; nor=bl.normals(c.body)[vi]; uv=uvv[ui]; tri=inv.ravel().reshape(-1,3)
+    cf=c.front[Fa].mean(1); ax0=np.abs(cf[:,0]); hid=(~c.vis[Fa]).all(1)&(((ax0<F['mouth'][0]*1.4)&(cf[:,1]>14)&(cf[:,1]<62))|((not F.get('tuck'))&(ax0>c.lidU[0,0]-8)&(ax0<c.lidU[-1,0]+6)&(cf[:,1]>c.lidU[:,1].min()-7)&(cf[:,1]<c.lidL[:,1].max()+7)))&(cen[:,1]<k['ear'][1]-.035); hid|=(~c.vis[Fa]).all(1)&(np.abs(cf[:,0])<42)&(np.abs(cf[:,1]-F['mouth'][1])<26)&(cen[:,1]<k['mf']+.05)&(F.get('lining',0)==0); hd=((own&isl)|throat)&~hid; inm=(~c.vis[Fa]).sum(1)>=2; inm&=(np.abs(cf[:,0])<32)&(np.abs(cf[:,1]-F['mouth'][1])<13)&(cen[:,1]<k['mf']+.05); hd0=set(map(tuple,Fa[own&(isl|throat)])); Fa,U,thr,cen,inm=Fa[hd],U[hd],throat[hd],cen[hd],inm[hd]
+    uvv=headuv2(b.T[U.ravel()]); q_=c.P[Fa[thr].ravel()]; uvv[np.repeat(thr,3)]=np.c_[.902+.094*np.clip((q_[:,2]-(f.cz-.180))/.115,0,1),.5+np.clip(q_[:,0]/.150,-.495,.495)]; uvv[np.repeat(inm,3)]=(.020,.004); ey_=c.front[Fa].mean(1); ax_=np.abs(ey_[:,0]); Ul,Ll=c.lidU,c.lidL; lidm=(~c.vis[Fa]).sum(1)>=2; lidm&=(ax_>Ul[0,0]-7)&(ax_<Ul[-1,0]+(-2. if F.get('tuck') else 9))&(ey_[:,1]>Ul[:,1].min()-8)&(ey_[:,1]<Ll[:,1].max()+8)&(cen[:,1]<k['ear'][1]-.035)&~inm&~thr; upl=ey_[:,1]<(np.interp(ax_,Ul[:,0],Ul[:,1])+np.interp(ax_,Ll[:,0],Ll[:,1]))/2; uvv[np.repeat(lidm&upl,3)]=(.0275,.004); uvv[np.repeat(lidm&~upl,3)]=(.0353,.004); log(f'lining {inm.sum()} {lidm.sum()}'); key=np.c_[Fa.ravel(),np.round(uvv*65536)]; _,ui,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); vi=Fa.ravel()[ui]; pos=c.P[vi]; nor=bl.normals(c.body)[vi]; uv=uvv[ui]; tri=inv.ravel().reshape(-1,3)
     img,mask=pt.raster(uv,tri[~(inm|lidm)],np.c_[pos,nor],size); Pm,Nm=img[mask][:,:3],img[mask][:,3:6]; log('raster')
     front=Sheet(f.W,f.H,f.R,120,120); wrap=Sheet(w.W,w.H,w.R,0,165); ear=Sheet(70*12,90*12,12,35,45); crease=Sheet(f.W,f.H,f.R,120,120); draw(c,f,w,dict(front=front,wrap=wrap,ear=ear,crease=crease),st); log('drawn')
     col=np.ones_like(Pm)*np.array(st['tone']); s_,z_=w.sz(Pm); x=Pm[:,0]*1000; z=(f.cz-Pm[:,2])*1000; e=k['ear']; ex=(Pm[:,1]-e[1])*1000; isear=(np.abs(Pm[:,0])>k['w']*.86)&(((ex-3)/26)**2+((Pm[:,2]-e[2])*1000/37)**2<1); isear2=(np.abs(Pm[:,0])>k['w']*.84)&(((ex-3)/30)**2+((Pm[:,2]-e[2])*1000/43)**2<1); fr=(Pm[:,1]<e[1]-.022)&(Nm[:,2]>-.80)&~isear
     # the shadow under the jaw, one clean shape right round the throat; what is drawn from the side stays off the throat
-    thp=np.zeros((size,size),bool); thp[:,int(size*.898):]=True; thp=thp[mask]; mp_=F.get('mp'); Yc=(mp_.y if mp_ is not None else (lambda v:np.asarray(v,float))); chn=float(Yc(130.)); low_=pt.smoothstep(-.8,.8,z-(chn+21-9*(x/45)**2)); jl=np.interp(s_,[0,30,58,82,100,116,124,134],Yc(np.array([139,137,129,116,96,70,46,40.]))); nkc=((~isear)&(thp|(z>jl))&(thp|(Pm[:,1]<e[1]-.002+.036*pt.smoothstep(float(Yc(52.)),float(Yc(122.)),z)))); D_=np.array(st['tone'])*np.array(st['shade'])
+    thp=np.zeros((size,size),bool); thp[:,int(size*.898):]=True; thp=thp[mask]; mp_=F.get('mp'); Yc=(mp_.y if mp_ is not None else (lambda v:np.asarray(v,float))); chn=float(Yc(130.)); low_=pt.smoothstep(-.8,.8,z-(chn+21-9*(x/45)**2)); jl=np.interp(s_,[0,30,58,82,100,116,124,134],Yc(np.array([139,137,129,116,96,70,46,40.]))); 
+    if getattr(c,'jaw',None) is not None:       # the shadow starts where this jaw turns under, from the chin back to its corner and up behind it
+        sj,zj=jawedge(c,f,w); jl=np.interp(s_,sj,zj)
+    nkc=((~isear)&(thp|(z>jl))&(thp|(Pm[:,1]<e[1]-.002+.036*pt.smoothstep(float(Yc(52.)),float(Yc(122.)),z)))); D_=np.array(st['tone'])*np.array(st['shade'])
     if mp_ is not None or True: col[nkc]=D_*(1-low_[nkc][:,None])+col[nkc]*low_[nkc][:,None]
     for sh,xx,zz,m in ((wrap,s_,z_,~isear&~thp),(front,x,z,fr),(ear,ex,(e[2]-Pm[:,2])*1000,isear2)): C_,A=sh.at(xx,zz); col=col*(1-(A*m)[:,None])+C_*m[:,None]
     if st.get('neckbeard') is not None: col[thp&(z<chn+5-6*(x/40)**2)&(Pm[:,1]<e[1]-.030)]=np.array(st['neckbeard'])

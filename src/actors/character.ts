@@ -319,6 +319,9 @@ function hairMat() {
   };
   return mt;
 }
+/** the clips hold every head some fifteen degrees down, as if nobody wanted to be seen. How far it comes back up, in degrees, clip by clip; where somebody means to look down it stays */
+const LIFT: Record<string, number> = { idle: 9, walk: 10, walkf: 9, jog: 12, sprint: 10, stand: 11, talk: 9, sit: 6, sittalk: 11, point: 10, interact: 5, lookabout: 13, torch: 8, pistol: 8, pistolfire: 7, long_aim: 8, long_idle: 12, long_fire: 6, guard: 13, hammer1: 9, hammer2: 9, hammer3: 9, heavy: 8, shove: 6, f_stance: 13, f_jab: 10, f_cross: 11, f_hook: 9, o_guard: 10, o_swing: 8, w_idle: 13, w_walk: 11, w_sweep: 9, w_slam: 9, h_idle: 9, h_walk: 9, h_run: 7, x_idle: 7, n_beckon: 8, answer: 8, brace: 8, step_l: 10, step_r: 10, step_b: 12, step_f: 12 };
+
 /** contact shade under every figure, since not every room gets a moon shadow */
 let blobGeo: T.PlaneGeometry, blobMat: T.MeshBasicMaterial;
 function blob() {
@@ -406,9 +409,15 @@ export class Character {
     this.hand = this.an.bones.hand_R || null;
     this.handL = this.an.bones.hand_L || null;
     this.head = this.an.bones.head;
+    if (this.head) {
+      this.g.updateMatrixWorld(true);
+      this.liftX.set(1, 0, 0).applyQuaternion(this.g.quaternion).applyQuaternion(this.head.getWorldQuaternion(new T.Quaternion()).invert()).normalize();
+    }
     this.mats = p.mats;
     scene.add(this.g);
   }
+  private liftX = new T.Vector3(1, 0, 0);
+  private liftQ = new T.Quaternion();
   private lods: { o: any; h: any; full: T.BufferGeometry; light: T.BufferGeometry }[] = [];
   private lod = 0;
   /** 0 close to, 1 across a room, 2 across a field */
@@ -443,6 +452,10 @@ export class Character {
   }
   update(dt: number) {
     this.an.update(dt);
+    if (this.head) {
+      const up = this.an.share(LIFT);
+      if (up > 0.5) this.an.add(this.head, this.liftQ.setFromAxisAngle(this.liftX, -up * 0.01745));
+    }
     if (this.morphs.length) {
       this.blinkT -= dt;
       const b = this.blinkT < 0.12 ? 1 - Math.abs(this.blinkT - 0.06) / 0.06 : 0;

@@ -218,6 +218,7 @@ P_['dovie']=dict(
  lid=dict(th=.95,wing=.7,lash=1,fold=3.6,bag=1.2),brow=dict(ix=10,ox=63,gap=9.,th=5.6,tilt=2,drop=9,taper=.9,ticks=0),
  nose=dict(w=20.,out=4.,root=-15.6,up=1.),mouth=dict(w=24,u=6.8,l=9.,col=(.245,.110,.090),curve=1.8),jaw=dict(cheek=1.04,mid=1.0,low=.90,chin=.74,tip=.80,cw=1.2),age=dict(naso=1.,crow=2),seed=37,hairfn=peek(front=True,ln=.011))
 SPECS=lambda c,F,W,X,g:(F.two('line',[(12,3),(14,-8),(27,-13),(46,-13),(59,-6),(61,5),(52,15),(34,18),(18,14),(12,3)],[1.5]*10,np.array((.62,.45,.16))),F.line([(-12,2),(0,-3),(12,2)],[1.5,1.5,1.5],np.array((.62,.45,.16))),W.line([(58,-3),(80,-6),(104,-10)],[1.5,1.5,1.5],np.array((.62,.45,.16))))
+STEEL=lambda c,F,W,X,g:(F.two('fill',[(12,3),(14,-9),(27,-14),(46,-14),(60,-7),(62,5),(53,16),(34,19),(18,15)],np.minimum(g['S']*np.array((1.06,1.13,1.20)),1),.30),F.two('line',[(12,3),(14,-9),(27,-14),(46,-14),(60,-7),(62,5),(53,16),(34,19),(18,15),(12,3)],[3.1]*10,np.array((.105,.085,.085))),F.two('line',[(15,-9.4),(27,-14.2),(45,-14.2),(57,-9.4)],[.3,1.2,1.2,.3],np.array((.80,.76,.66))),F.line([(-12,1),(0,-5),(12,1)],[3.1,3.1,3.1],np.array((.105,.085,.085))),F.line([(45,17),(53,7)],[.4,2.2,.4][:2],np.array((.97,.95,.90))),F.line([(-29,16.4),(-20,8)],[2.2,.4],np.array((.97,.95,.90))),W.line([(58,-4),(80,-7),(104,-11)],[3.1,3.1,3.1],np.array((.105,.085,.085))))
 P_['amelia']=dict(
  eye=dict(ix=15.5,iy=5.,ox=57.,oy=-2.2,hu=10.,tu=.54,su=.58,hl=6.4,tl=.56,sl=.62,r=9.,py=.8),ball=BR(.24,.12,.055),
  lid=dict(th=.9,wing=1.,lash=2,fold=3.8),brow=dict(ix=9,ox=64,gap=11.,th=5.,tilt=-4,drop=8,taper=.8,ticks=0),
@@ -290,7 +291,7 @@ P_['eternal']=dict(P_['ashcroft'],extra=etern,seed=48,feel=1.2,brow=dict(ix=6,ox
 P_['whitmore']=dict(shade=FAIR,hair=(.205,.165,.135),browc=(.20,.16,.13),beardc=(.23,.185,.15),beard='side',
  eye=dict(ix=17.,iy=4.4,ox=55.,oy=.4,hu=7.4,tu=.46,su=.56,hl=5.4,tl=.5,sl=.6,r=7.4,py=.8),ball=dict(iris=(.42,.50,.52),white=PALEW),
  lid=dict(th=.9,wing=.5,bag=1.6,heavy=1.2),brow=dict(ix=9,ox=62,gap=11.,th=4.8,tilt=-3,drop=9,taper=.9,ticks=2,tick=2.4),
- nose=dict(w=12.8,out=7.,side=1),mouth=dict(w=19,droop=.6,wt=.9),jaw=dict(cheek=.97,mid=.91,low=.81,chin=.70,tip=.76),age=dict(brow=3,crow=2,naso=.9),extra=SPECS,seed=49,hairfn=combed(lambda q:(.8 if q[2]>50 else .15*np.sign(q[0]),.75,-.3),ln=.070,rad=.0095,wave=.3))
+ nose=dict(w=12.8,out=7.,side=1),mouth=dict(w=19,droop=.6,wt=.9),jaw=dict(cheek=.97,mid=.91,low=.81,chin=.70,tip=.76),age=dict(brow=3,crow=2,naso=.9),extra=STEEL,seed=49,hairfn=combed(lambda q:(.8 if q[2]>50 else .15*np.sign(q[0]),.75,-.3),ln=.070,rad=.0095,wave=.3))
 P_['voss']=dict(shade=FAIR,hair=(.50,.485,.465),browc=(.46,.44,.42),
  eye=dict(ix=16.,iy=5.,ox=58.,oy=1.6,hu=7.8,tu=.42,su=.60,hl=5.6,tl=.5,sl=.6,r=7.6,py=.8),ball=dict(iris=(.50,.62,.68),white=PALEW),
  lid=dict(th=.95,wing=.6,up=0,bag=1.8,heavy=1.8),brow=dict(ix=9,ox=66,gap=9.,th=6.2,tilt=5,drop=13,taper=.9,ticks=4,tick=3.),
@@ -334,14 +335,14 @@ P_['steward']=dict(shade=FAIR,hair=(.185,.120,.075),browc=(.17,.11,.07),
 def shep(c,F,W,X,g):
     U,L,ic,oc=g['U'],g['Lo'],g['ic'],g['oc']; r=np.random.default_rng(5); lz=g['lz']
     for s in (1,-1):
-        F.fill([(s*a,b_) for a,b_ in [(ic[0]-7,ic[1]+3)]+[tuple(p+(0,-8)) for p in U]+[(oc[0]+10,oc[1]-2)]+[tuple(p+(0,9)) for p in L[::-1]]],BLK,curve=False)
+        F.fill([(s*a,b_) for a,b_ in [(ic[0]-7,ic[1]+3)]+[tuple(p+(0,-8)) for p in U]+[(oc[0]+5,oc[1]-5),(oc[0]+7.5,oc[1]+1),(oc[0]+4,oc[1]+7)]+[tuple(p+(0,9)) for p in L[::-1]]],BLK,curve=False)
         for q in range(4):
             x=s*(ic[0]+5+q*10);z=L[:,1].max()+7;P=[(x,z)]
             for j in range(5): x+=s*r.uniform(-3,3.5);z+=r.uniform(9,16);P.append((x,z))
             F.line(P,[3.8,3.,2.6,2.,1.2,.2],BLK); F.line([(a+.6*s,b_) for a,b_ in P],[1.6,1.3,1.1,.8,.5,.1],RED)
     F.fill([(-24,lz-6),(-10,lz-10),(10,lz-10),(24,lz-6),(26,lz+10),(18,lz+26),(0,lz+30),(-18,lz+26),(-26,lz+10)],BLK,curve=False)
     for x in np.linspace(-19,19,8): F.fill([(x-2.3,lz-9),(x+2.3,lz-9),(x+1.4,lz-2),(x-1.4,lz-2)],TEETH,curve=False); F.fill([(x*.8-1.9,lz+25),(x*.8+1.9,lz+25),(x*.8+1.2,lz+19),(x*.8-1.2,lz+19)],TEETH,curve=False)
-P_['shepherd']=dict(P_['voss'],extra=shep,seed=57,feel=1.2,ball=dict(iris=(1.,.86,.52),white=(1.,.90,.62)),brow=dict(ix=7,ox=68,gap=9.,th=6.8,tilt=10,drop=16,taper=.9,ticks=5,tick=4.))
+P_['shepherd']=dict(P_['voss'],extra=shep,seed=57,feel=1.2,ball=dict(iris=(1.,.86,.52),white=(1.,.90,.62)),brow=dict(ix=7,ox=68,gap=9.,th=6.8,tilt=10,drop=16,taper=.9,ticks=5,tick=4.),F=dict(tuck=1),lid=dict(th=.95,wing=.25,up=0,bag=0.,heavy=1.8),age=dict(brow=2,naso=1.5,cheek=1.,hollow=.5))
 P_['brother']=dict(shade=(.70,.60,.64),hair=(.235,.155,.090),browc=(.23,.15,.09),
  eye=dict(ix=14.5,iy=4.6,ox=56.,oy=1.4,hu=10.4,tu=.48,su=.56,hl=6.4,tl=.5,sl=.6,r=7.8,py=.4),ball=dict(iris=(.68,.72,.68),white=PALEW),lid=dict(th=.85,wing=.4,bag=1.6),brow=dict(ix=9,ox=60,gap=10.,th=4.8,tilt=4,drop=8,taper=.8,ticks=2,tick=2.4),
  nose=dict(w=14.,out=6.,up=.6,root=-17.),mouth=dict(w=23,curve=2.4,wt=.9),jaw=dict(cheek=.955,mid=.87,low=.78,chin=.68,tip=.74),age=dict(crow=2,naso=.8,hollow=.8),seed=58,hairfn=combed(lambda q:(q[0]*.006,-.55 if q[1]<10 else .4,-.55),ln=.055,rad=.0105,wave=.1,free=.15,steps=5))
@@ -471,3 +472,8 @@ for n_ in ('enforcer_b','enforcer_c'): P_[n_]['jaw']=dict(P_['enforcer'].get('ja
 P_['enforcer_b']['jaw'].update(cheek=.96,mid=.90,low=.86,chin=.84,tip=.87); P_['enforcer_c']['jaw'].update(cheek=1.04,mid=1.03,low=1.0,chin=.94,tip=.94)
 J_('whitmore',.98,.93,.86,.78,.83,1.1,4.8,age=dict(crow=2,naso=.9)); J_('voss',.96,.90,.86,.83,.87,1.3,5.4)
 P_['warden'].update(beard='full',tash=dict(w=28,th=8.5,drop=10),beardc=(.135,.098,.080))
+from jawlines import JAWS
+assert not set(P_)^set(JAWS),set(P_)^set(JAWS)
+for n_,v_ in JAWS.items(): P_[n_]['jawline']=v_
+for n_,o_ in dict(june=6.2,sukey=6.2,theo=6.2,samuel=5.8,dinah=5.6).items(): P_[n_]['jaw']=dict(P_[n_].get('jaw',{}),out=o_)
+for n_ in ('eternal','ironbound'): P_[n_]['F']=dict(P_[n_].get('F',{}),tuck=1)
