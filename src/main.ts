@@ -1,3 +1,4 @@
+import { FINS } from './actors/finish';
 import * as T from 'three';
 import { G, newStats, runLater } from './game/ctx';
 import { Stage, TIERS } from './render/stage';
@@ -313,7 +314,7 @@ if (/[?&]debug/.test(location.search)) {
   G.debug = true;
   setTimeout(() => (G.ui.el.dbg.style.display = 'block'), 500);
 }
-(window as any).game = { roadlib, travel, resume, chapterEight, chapterTen, epilogue, chapterFive, chapterFour, chapterNine, chapterSeven, chapterSix, chapterThree, chapterTwo, load, newGame, standOn, Widow, loadWidow, loadCastThree, Character, Npc, G, step, draw, settings, sound, T };
+(window as any).game = { FINS, roadlib, travel, resume, chapterEight, chapterTen, epilogue, chapterFive, chapterFour, chapterNine, chapterSeven, chapterSix, chapterThree, chapterTwo, load, newGame, standOn, Widow, loadWidow, loadCastThree, Character, Npc, G, step, draw, settings, sound, T };
 start().catch((e) => {
   console.error(e);
   msg.textContent =

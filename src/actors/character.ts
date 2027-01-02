@@ -1,3 +1,4 @@
+import { lay } from './lay';
 import * as T from 'three';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assets } from '../core/assets';
@@ -455,8 +456,12 @@ export class Character {
   morph(k: string, v: number) {
     this.mt[k] = v;
   }
+  /** set while he is down: where the ground is under each part of him */
+  air = 0;
+  ground: ((x: number, z: number) => number) | null = null;
   update(dt: number) {
     this.an.update(dt);
+    this.air = this.ground ? lay(this.an, this.ground) : 0;
     if (this.morphs.length || this.drawn) {
       this.blinkT -= dt;
       const b = this.blinkT < 0.12 ? 1 - Math.abs(this.blinkT - 0.06) / 0.06 : 0;

@@ -1,3 +1,4 @@
+import { clearWall } from './lay';
 import * as T from 'three';
 import { G, later } from '../game/ctx';
 import { Character, pickHead, type CastName } from './character';
@@ -114,6 +115,7 @@ export abstract class Enemy {
   private lz = 0;
   onFire = 0;
   deadT = 0;
+  private sunk = 0;
   gone = false;
   marks = 0;
   /** off the ground: height and rise */
@@ -391,9 +393,19 @@ export abstract class Enemy {
       this.deadT += dt;
       if (this.deadT < 4.5) {
         this.ch.update(dt);
+        if (this.deadT > 0.3 && this.deadT < 3.5 && !this.ride) {
+          const q = clearWall(this.ch.an, (x, y, z, dx, dz, l) => G.world.col.ray(x, y, z, dx, 0, dz, l, 'solid', false)?.t ?? 9, this.pos, A),
+            k = Math.min(1, dt * 7),
+            go = (x: number, z: number) => !G.world.col.blocked(x, z, this.pos.y, 0.14, 0.5) && (this.pos.set(x, this.pos.y, z), true),
+            x = this.pos.x + q.x * k,
+            z = this.pos.z + q.z * k;
+          if (q.x || q.z) go(x, z) || go(x, this.pos.z) || go(this.pos.x, z);
+        }
         if (this.deadT < 3.5) {
           this.pos.y = damp(this.pos.y, G.world.col.floor(this.pos.x, this.pos.z, this.pos.y, 0.55).h, 14, dt);
+          this.sunk = Math.min(0.2, this.sunk + this.ch.air * Math.min(1, dt * 5));
           this.ch.g.position.copy(this.ride || this.pos);
+          if (!this.ride) this.ch.g.position.y -= this.sunk;
           this.ch.g.rotation.set(0, this.yaw, 0);
         }
       }
@@ -900,6 +912,7 @@ export abstract class Enemy {
     this.alive = false;
     this.hp = 0;
     this.deadT = 0;
+    this.sunk = 0;
     this.solid = false;
     if (G.player.grabber === this) G.player.release(false);
     G.stats.kills++;
@@ -910,7 +923,13 @@ export abstract class Enemy {
     this.air = null;
     this.vel.set(0, 0, 0);
     // a held figure plays its half of the finisher to the end; one already on the ground stays there
-    if (!h.held && !h.down) this.ch.an.set('both', k ? 'kneel_death' : 'death', { loop: false, rate: k ? 1 : 1.35, fade: 16, restart: true });
+    // with a wall at his back he goes down in front of it
+    const sn = Math.sin(this.yaw),
+      cs = Math.cos(this.yaw),
+      free = (s: number, l: number) => [-0.3, 0.3].every((w) => !G.world.col.ray(this.pos.x + cs * w, this.pos.y + 0.35, this.pos.z - sn * w, sn * s, 0, cs * s, l, 'solid', false)),
+      fore = k || (!free(-1, 1.35) && free(1, 1));
+    if (!h.held && !h.down) this.ch.an.set('both', fore ? 'kneel_death' : 'death', { loop: false, rate: k ? 1 : 1.35, fade: 16, restart: true });
+    if (!this.ride && this.ch.an.bones.head) this.ch.ground = (x, z) => G.world.col.floor(x, z, this.pos.y, 0.4, 0.05).h;
     this.onDeath(h);
     bus.emit('killed', { e: this, h });
     G.pursuit.disturb(this.pos.x, this.pos.z, true);

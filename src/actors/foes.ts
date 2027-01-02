@@ -348,6 +348,7 @@ export class Hollow extends Enemy {
     this.riseAt = -1;
     this.risen = true;
     this.alive = true;
+    this.ch.ground = null;
     this.hp = 58;
     this.solid = true;
     this.kneeling = false;

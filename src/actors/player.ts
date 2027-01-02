@@ -416,6 +416,7 @@ export class Player {
     this.eye = null;
     this.over = '';
     this.alive = true;
+    this.ch.ground = null;
     this.aiming = false;
     this.crouching = false;
     this.cv = this.near4 = this.cvHome = null;
@@ -2227,6 +2228,7 @@ export class Player {
   die() {
     this.hp = 0;
     this.alive = false;
+    this.ch.ground = (x, z) => G.world.col.floor(x, z, this.pos.y, 0.4, 0.05).h;
     this.aiming = false;
     this.over = '';
     this.grabber = null;
