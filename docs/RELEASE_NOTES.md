@@ -1,5 +1,35 @@
 # Release notes
 
+## 0.18.0 (1 January 2027, on the branch `upgrade-phase-1`, not released)
+
+Phase 1 of the upgrade: camera, collision, movement, controls and screen. It also carries Isaiah as the owner drew him. Nothing in the story, the levels, the saves or the other characters has changed.
+
+Camera
+- It is a ball now and not a point: it stops where the lens would touch a wall, not after it has gone in
+- The hood over the forge, every roof and every porch ceiling stop it. They had no collision of their own, which is how it used to end up inside the brickwork
+- Beams, posts and anything else thin that comes between it and Isaiah opens into a window round him
+- With his back to a wall it rises over his head instead of losing him
+- It draws in quickly, waits a moment and eases out again. Two feelers see a corner coming
+- Closer indoors, a little farther outdoors. A wall at his shoulder sends it to the other shoulder until there is room
+- It follows round behind him while he walks, for a thumb or a stick, if nobody is turning it (Settings, Controls)
+- A scene that ends close to him hands the view back in one move. Farther off it is still a cut
+- Looking with a thumb or a stick is smoothed, and a stick held over gathers speed. Up and down has its own speed
+- His walk is just felt in the picture. Camera movement at 0 holds it still
+
+Movement
+- His feet find steps, slopes and the edges of things: the hips sink to the lower foot and the other knee bends
+- He takes a stride to get going and one to stop, and plants a foot when he is turned right round at a run
+- Out of breath, he folds over it. Left alone beside something worth looking at, he looks at it
+
+Phone screen
+- Seven buttons at rest where there were twelve. Weapons, bare hands, the lamp, the satchel, the map, wounds and the view are on one ring behind Gear, and time nearly stops while it is open (hold B on a keyboard, hold up on the D-pad)
+- When all is quiet, the bars, the weapon and the errand leave the screen, and come back when they matter. Tapping the top of the screen brings them back
+- Load appears when there is something to load, Treat when he is hurt enough to need it
+- A thumb stick that stays put, its size, how solid the buttons are, and the size of the bars and writing are all settings
+
+Lessons
+- One at a time, never the same twice running, gone as soon as he has shown he knows it, and the button they are about lights up. They can be turned off. What he has learned, in the pause menu, keeps them all
+
 ## 0.17.0 (30 December 2026)
 
 Everybody else has a new face: the bosses, the people met along the road, and the crowds. Nobody in the game is left with the old kind of head, and nobody shares one.

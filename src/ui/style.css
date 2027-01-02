@@ -1959,8 +1959,8 @@ summary {
   white-space: nowrap;
 }
 .teach.look {
-  left: 56%;
-  top: 46%;
+  left: 50%;
+  top: 64%;
 }
 .lefty .teach {
   display: none;
@@ -2326,4 +2326,24 @@ summary {
   to {
     transform: translateY(calc(-100% - 100vh));
   }
+}
+
+/* in a fight the lesson stands at the side, under the errand, and the errand is only its name */
+.danger .obj p {
+  display: none;
+}
+.danger .tip {
+  left: calc(24px + var(--sl));
+  top: calc(54px + var(--st));
+  transform: none;
+  max-width: min(300px, 30vw);
+  text-align: left;
+  font-size: 0.88em;
+  padding: 4px 10px 5px;
+}
+[data-dev='touch'].danger .tip,
+.danger [data-dev='touch'] .tip {
+  left: calc(22px + var(--sl));
+  top: calc(72px + var(--st));
+  max-width: 27vw;
 }

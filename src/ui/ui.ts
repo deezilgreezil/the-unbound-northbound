@@ -674,9 +674,17 @@ export class Ui {
     const fine = !L && aw < 0.08 && !G.boss?.active && p.hp > 94 && !p.bleeding && p.stam > 70 && !p.aiming && !p.guard && p.fightK < 0.1 && !G.ch.beat && !hy;
     this.calmT = fine ? this.calmT + dt : Math.min(0, this.calmT);
     this.root.classList.toggle('hush', settings.hudFade && this.calmT > 4);
+    // with somebody on him the middle of the screen belongs to the fight
+    this.root.classList.toggle('danger', G.mode === 'play' && G.pursuit.level >= 5);
     // the weapon says its name when it changes, and its count while it has one
     if (w.id !== this.gearId) (this.gearId = w.id), (this.gearT = 3), (this.calmT = Math.min(this.calmT, 1));
     this.gearT -= dt;
+    // the ring is worth telling about once there is something on it, and once only
+    if (!settings.known.ring && this.calmT > 2 && !p.disarm && G.inv.s.quick.filter(Boolean).length > 1) {
+      settings.known.ring = 1;
+      saveSettings();
+      this.tip('gear');
+    }
     E.wpn.classList.toggle('lazy', this.gearT < 0 && w.kind !== 'gun' && (!w.wear || (dd ?? 100) > 30));
     if (thumb) G.touch.mark('wheel', w.id, '');
     G.touch.root.classList.toggle('busy', this.tipT > 0 || p.fightK > 0.1);
