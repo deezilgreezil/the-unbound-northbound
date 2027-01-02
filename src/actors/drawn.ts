@@ -11,8 +11,24 @@ const BEHIND = '{ vec4 bq=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.11*_
  *  Hair and beard are drawn nearly flat, so a hard shadow across them reads as a strap: it is let go soft there */
 const quiet = (s: any) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHd;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHd=smoothstep(1.50,1.54,position.y);');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHd;').replace('min(iRim*inkRim*.26', 'min(iRim*inkRim*mix(.26,.04,vHd)').replace('mix(S1,L1,lit);', 'mix(mix(S1,L1,vHd*.78*(1.-smoothstep(.02,.06,max(iB.r,max(iB.g,iB.b))))),L1,lit);');
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vHd; float iFace=0.;')
+    // the sheet's alpha holds how dark each painted fold is: under a lamp that shines straight on it, the painted shadow lets go
+    .replace(' iOn+=L.color*k', ' iFace+=dot(L.color,vec3(.3,.55,.15))*smoothstep(.55,.92,n); iOn+=L.color*k')
+    .replace('float lit=smoothstep', 'iB/=pow(mix(1.,clamp(diffuseColor.a,.5,1.),.8*clamp(iFace/max(a,1e-4),0.,1.)),2.2);\n float lit=smoothstep')
+    .replace('min(iRim*inkRim*.26', 'min(iRim*inkRim*mix(.26,.04,vHd)')
+    .replace('mix(S1,L1,lit);', 'mix(mix(S1,L1,vHd*.78*(1.-smoothstep(.02,.06,max(iB.r,max(iB.g,iB.b))))),L1,lit);')
+    // the drawings keep a soft brown light along the edge of his hair
+    .replace('outgoingLight+=totalEmissiveRadiance; }', `{ float hr=vHd*smoothstep(1.60,1.66,vHy)*(1.-smoothstep(.012,.03,max(iB.r,max(iB.g,iB.b))))*smoothstep(.66,.72,1.-saturate(dot(normal,normalize(vViewPosition)))); outgoingLight=mix(outgoingLight,vec3(.075,.050,.044)*(.14+1.12*lev),hr*.85); }
+ outgoingLight+=totalEmissiveRadiance; }`);
+  s.vertexShader = s.vertexShader.replace('varying float vHd;', 'varying float vHd; varying float vHy;').replace('vHd=smoothstep', 'vHy=position.y; vHd=smoothstep');
+  s.fragmentShader = s.fragmentShader.replace('varying float vHd;', 'varying float vHd; varying float vHy;');
 };
+/** his drawings are warm in the shade and bright in the light. The night's blue still reaches him, over paint that keeps its own color */
+const warm = (s: any) =>
+  (s.fragmentShader = s.fragmentShader
+    .replace('S1=iB*inkSh*(.07+.92*lev)', 'S1=iB*mix(inkSh*1.25,vec3(.66,.55,.54),.72)*(.10+1.06*lev)')
+    .replace('L1=iB*hue*(.14+1.12*lev)', 'L1=iB*mix(vec3(1.),hue,.8)*(.18+1.30*lev)'));
 const behind = (s: any) =>
   (s.vertexShader = s.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec4 _ink;')
@@ -23,7 +39,18 @@ export function drawnHull(): T.Material {
   if (hull) return hull;
   const a = hullMat(true) as any,
     m = a.clone();
-  m.onBeforeCompile = (s: any, r: any) => (a.onBeforeCompile.call(m, s, r), behind(s));
+  m.onBeforeCompile = (s: any, r: any) => {
+    a.onBeforeCompile.call(m, s, r);
+    behind(s);
+    // near to, his line is as thick against him as the pen was against the drawing
+    s.vertexShader = s.vertexShader.replace('hPx*3.9*wv*clamp(1.9/gl_Position.w,.34,1.)', 'max(hPx*3.9*clamp(1.9/gl_Position.w,.34,1.),min(.0068*projectionMatrix[1][1]*.5*hRes.y/gl_Position.w,hPx*7.))*wv')
+      // the crown is nearly flat: seen edge on, its far side alone leaves the line full of holes
+      .replace('vec3 q=-transformedNormal', 'vec3 q=transformedNormal')
+      .replace('varying vec3 vHv;', 'varying vec3 vHv; varying float vCr;').replace('vHv=mvPosition.xyz;', 'vHv=mvPosition.xyz; vCr=smoothstep(1.845,1.865,position.y);')
+      .replace('gl_Position.z+=.0006*gl_Position.w;', 'gl_Position.z+=.0006*gl_Position.w; if(vCr>0.){ vec4 cq=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.05*vCr,1.); gl_Position.z=cq.z/cq.w*gl_Position.w; }');
+    s.fragmentShader = s.fragmentShader.replace('varying vec3 vHv;', 'varying vec3 vHv; varying float vCr;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(gl_FrontFacing&&vCr<.5) discard;');
+  };
+  m.side = T.DoubleSide;
   m.customProgramCacheKey = () => 'hull-drawn';
   return (hull = m);
 }
@@ -51,7 +78,7 @@ export async function loadDrawn(name: string) {
       m.customProgramCacheKey = () => 'drawn';
       inkify(m, 'body');
       const k = m.onBeforeCompile;
-      m.onBeforeCompile = (s, r) => (k.call(m, s, r), quiet(s));
+      m.onBeforeCompile = (s, r) => (k.call(m, s, r), quiet(s), warm(s));
     }
     mats[m.name] = m;
     o.frustumCulled = false;
@@ -59,15 +86,17 @@ export async function loadDrawn(name: string) {
   });
   return { scene: g.scene as T.Object3D, mats, light: g.light };
 }
-/** upper drawings: 0 calm 1 angry 2 afraid 3 shouting 4 soft 5 shut 6 worried 7 warm 8 hurt 9 shut, stern 10 shut, sad 11 half shut
+/** upper drawings: 0 calm 1 angry 2 afraid 3 shouting 4 soft 5 shut 6 worried 7 warm 8 hurt 9 shut, stern 10 shut, sad 11 half shut; 12, in both: his own profile
  *  lower drawings: 0 closed 1 set hard 2 afraid 3 shouting 4 talking 5 open 6 frown 7 smile 8 gritted */
-const JAW = [0, 0, 0.03, 0.2, 0.05, 0.12, 0, 0, 0.03];
+const JAW = [0, 0, 0.02, 0.07, 0.03, 0.05, 0, 0, 0.03];
 const v = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()];
 const q = [new T.Quaternion(), new T.Quaternion()];
 interface Link { b: T.Object3D; rest: T.Vector3; len: number; tip: T.Vector3; vel: T.Vector3; k: number; c: number; hang: number; legs: boolean; on: boolean }
 const HANG: Record<string, [number, number, number, boolean]> = { a: [165, 15, 0.42, true], k: [150, 8, 0.35, false], b: [70, 5, 0.75, false], po: [110, 7, 0.65, false], ch: [60, 2.6, 1, false] };
 export class Drawn {
   private pair = { value: new T.Vector2() };
+  private want = new T.Vector2();
+  private side = false;
   private links: Link[] = [];
   private jaw: T.Object3D;
   private brow: T.Object3D;
@@ -89,10 +118,26 @@ export class Drawn {
         s.uniforms.uPair = u;
         s.vertexShader = s.vertexShader
           .replace('#include <common>', '#include <common>\nuniform vec2 uPair;')
-          .replace('#include <uv_vertex>', '#include <uv_vertex>\n{ bool up=uv.y<.38; float k=up?uPair.x:uPair.y; vMapUv+=vec2(mod(k,4.)*.25,floor(k*.25+.001)*(up?111.:174.)/1024.); }');
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\n{ bool up=uv.y<.25; float k=up?uPair.x:uPair.y; vMapUv+=vec2(mod(k,4.)*.25,floor(k*.25+.001)*(up?127.:196.)/1344.); }');
       };
       m.customProgramCacheKey = () => 'drawnface';
       o.material = inkify(m, 'body');
+      const k = m.onBeforeCompile,
+        out = this.own('x_brow', 0, 0, 1),
+        d = new T.Vector3(),
+        e = new T.Vector3();
+      m.onBeforeCompile = (s: any, r: any) => (k.call(m, s, r), warm(s));
+      // an eye drawn from the front lies flat seen from the side: there he wears the eye and nose of his profile drawing
+      o.onBeforeRender = (_r: any, _s: any, cam: T.Camera) => {
+        const b = this.brow;
+        d.copy(out).transformDirection(b.matrixWorld);
+        e.setFromMatrixPosition(cam.matrixWorld).sub(d.length() ? v[0].setFromMatrixPosition(b.matrixWorld) : v[0]).normalize();
+        const c = d.dot(e);
+        this.side = c < (this.side ? 0.44 : 0.36);
+        const w = this.want;
+        u.value.set(this.side && (w.x < 2 || w.x === 4 || w.x === 7) ? 12 : w.x, this.side && (w.y < 2 || w.y === 6 || w.y === 7) ? 12 : w.y);
+        m.uniformsNeedUpdate = true;
+      };
     });
     this.jaw = bones.x_jaw;
     this.brow = bones.x_brow;
@@ -117,7 +162,7 @@ export class Drawn {
       sad = fear > 0.3;
     const up = blink > 0.75 ? (hard ? 9 : sad ? 10 : 5) : blink > 0.3 && !hard ? 11 : hard ? (mouth > 0.5 ? 3 : 1) : sad ? (fear > 0.55 ? 2 : 6) : mouth > 0.55 ? 8 : 0;
     const lo = mouth > 0.55 ? (hard ? 3 : 5) : mouth > 0.38 ? 5 : mouth > 0.12 ? (sad ? 2 : 4) : hard ? (strain > 0.8 ? 8 : 1) : sad ? 6 : 0;
-    this.pair.value.set(up, lo);
+    this.want.set(up, lo);
     const k = 1 - Math.exp(-26 * dt);
     this.jx += (JAW[lo] - this.jx) * k;
     this.by += ((up === 1 || up === 3 || up === 8 ? -0.0022 : up === 2 || up === 6 || up === 10 ? 0.003 : 0) - this.by) * k;
