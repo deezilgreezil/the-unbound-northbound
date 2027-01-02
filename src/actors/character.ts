@@ -6,7 +6,7 @@ import { INK, addHull, inkify, smoothNormals } from '../render/ink';
 import { Animator, type ClipSet } from './animator';
 import { Drawn, drawnHull, loadDrawn } from './drawn';
 /** people rebuilt from their approved drawings */
-const DRAWN: string[] = ['isaiah'];
+const DRAWN: string[] = ['isaiah', 'jeremiah'];
 export const CAST = [
   'isaiah',
   'jeremiah',
@@ -406,7 +406,7 @@ export class Character {
       for (const o of L) {
         const h = addHull(o);
         if (!h) continue;
-        if (DRAWN.includes(name)) h.material = drawnHull();
+        if (DRAWN.includes(name)) h.material = drawnHull(name);
         this.lods.push({ o, h, full: o.geometry, light: o.geometry.userData.light || o.geometry });
         // the outline throws the shadow, since it is the same shape and can be the lighter one
         h.castShadow = true;
@@ -415,7 +415,7 @@ export class Character {
     }
     this.an = new Animator(this.body, name === 'hound' ? houndClips : clips, name !== 'hound');
     if (name === 'hound') this.an.useOffset = false;
-    if (DRAWN.includes(name)) this.drawn = new Drawn(this.an.bones, this.g, this.body);
+    if (DRAWN.includes(name)) this.drawn = new Drawn(name, this.an.bones, this.g, this.body);
     this.hand = this.an.bones.hand_R || null;
     this.handL = this.an.bones.hand_L || null;
     this.head = this.an.bones.head;
@@ -450,6 +450,7 @@ export class Character {
       }
     });
     this.mats = m;
+    if (this.drawn?.skin) m.skin = this.drawn.skin as any;
   }
   morph(k: string, v: number) {
     this.mt[k] = v;

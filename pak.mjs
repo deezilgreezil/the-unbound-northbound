@@ -9,7 +9,7 @@ export function pak(src = 'public/ink', dst = 'public/pak') {
       b = fs.readFileSync(`${src}/${g}`),
       j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))),
       ax = nm + '_axes.json',
-      F = [g, nm + '_l.bin', ...(j.images || []).map((i) => i.uri).filter(Boolean), ...(fs.existsSync(`${src}/${ax}`) ? [ax] : [])],
+      F = [g, nm + '_l.bin', ...(j.images || []).map((i) => i.uri).filter(Boolean), ...(fs.existsSync(`${src}/${ax}`) ? [ax] : []), ...[`${nm}_taken_b.webp`, `${nm}_taken_f.webp`].filter((f) => fs.existsSync(`${src}/${f}`))],
       out = `${dst}/${nm}.pak`;
     made.push(...F);
     if (fs.existsSync(out) && F.every((f) => fs.statSync(`${src}/${f}`).mtimeMs < fs.statSync(out).mtimeMs)) continue;

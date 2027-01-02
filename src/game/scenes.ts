@@ -212,6 +212,8 @@ export function* opening(ch: Chapter): Scene {
       sk.emissive.setRGB(0.35, 0.06, 0.015);
       sk.emissiveIntensity = k * (0.5 + 0.5 * Math.sin(i * 1.7));
     }
+    // the gray comes up through him along the veins
+    if (jos.ch.drawn) jos.ch.drawn.turn.value = k;
     if (i === 4) {
       jos.play('n_convulse', true);
       sound.play('bone', { x: -12.6, y: 0.4, z: 109.7, v: 0.8 });
@@ -244,13 +246,31 @@ export function* opening(ch: Chapter): Scene {
   sound.play('pick', { v: 0.9 });
   sound.play('iron', { v: 0.3 });
   yield 0.5;
-  jos.hidden = true;
+  // behind him, what was Jeremiah gets to its feet
+  if (jos.ch.drawn) jos.ch.drawn.turn.value = 1;
+  if (sk?.emissive) sk.emissiveIntensity = 0;
+  jos.ch.morph('strain', 0);
+  jos.put(JOS.x, JOS.z, yawOf(p.pos.x - JOS.x, p.pos.z - JOS.z));
+  jos.play('h_rise', false, { rate: 0.6, fade: 999 });
+  jos.ch.an.set('both', 'h_rise', { loop: false, rate: 0.6, fade: 999, t: 1.24, restart: true });
+  {
+    const gx = Math.sin(jos.yaw),
+      gz = Math.cos(jos.yaw),
+      at = (a: number, h: number, r = 0): [number, number, number] => [JOS.x + gx * a + gz * r, y + h, JOS.z + gz * a - gx * r];
+    G.cine.shot([...at(1.55, 0.8, 0.5), ...at(-0.55, 0.85), 40], [...at(1.25, 1.42, 0.3), ...at(0.06, 1.5), 31], 1.35);
+    sound.play('hollow', { x: JOS.x, y: 0.5, z: JOS.z, v: 0.9 });
+    yield 1.3;
+    sound.play('hollow_scream', { x: JOS.x, y: 1.4, z: JOS.z, v: 1 });
+    jos.gape = 1;
+    yield 0.75;
+  }
+  jos.play('h_idle', true, { fade: 8 });
+  jos.gape = 0;
+  jos.ch.morph('strain', 0.5);
   ch.flags.josCam = 1;
   p.act = 'none';
   p.yaw = yawOf(JOS.x - p.pos.x, JOS.z - p.pos.z);
   p.place();
-  jos.dispose();
-  G.npcs.splice(G.npcs.indexOf(jos), 1);
   G.cam.yaw = p.yaw;
   G.cam.pitch = -0.1;
   G.cam.snap(); // settle straight into the player's own shoulder view
@@ -268,8 +288,9 @@ export function* opening(ch: Chapter): Scene {
     G.cam.fov,
   ];
   G.cine.shot([p.pos.x - fx * 1.2 + rx * 0.9, y + 1.5, p.pos.z - fz * 1.2 + rz * 0.9, JOS.x, y + 0.7, JOS.z, 46], e, 1.1);
-  sound.play('hollow_scream', { x: JOS.x, y: 0.5, z: JOS.z, v: 1 });
   yield 1.1;
+  jos.dispose();
+  G.npcs.splice(G.npcs.indexOf(jos), 1);
   R.forgeLight.power = 19;
 }
 export function* jeremiahGone(ch: Chapter): Scene {

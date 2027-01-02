@@ -1,10 +1,22 @@
 import * as T from 'three';
 import { assets } from '../core/assets';
 import { hullMat, inkify } from '../render/ink';
-/** Isaiah painted from his own approved drawings: whole drawn faces instead of moving a mesh, and cloth that hangs from him.
+/** People painted from their own approved drawings: whole drawn faces instead of moving a mesh, and cloth that hangs from them.
  *  Fitted to this skeleton by fit_to_skeleton.py in the owner's art kit; tools/unpack_drawn.mjs takes the sheets out of the model. */
 type Axes = Record<string, number[][]>;
-let axes: Axes = {};
+/** what each of them brought: the way their extra joints are turned, and, for somebody the Root took, a second pair of sheets */
+interface Brought { axes: Axes; taken: { b: T.Texture; f: T.Texture } | null }
+const brought = new Map<string, Brought>();
+/** the gray creeps in along the veins first; where the two sheets differ is skin, and there the heat under it shows */
+const turning = (s: any, map: T.Texture, turn: { value: number }, hot: { value: T.Color }) => {
+  s.uniforms.uTk = { value: map };
+  s.uniforms.uTurn = turn;
+  s.uniforms.uHot = hot;
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform sampler2D uTk; uniform float uTurn; uniform vec3 uHot; float tkS=0.;')
+    .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 tk=texture2D(uTk,vMapUv).rgb; tkS=smoothstep(.015,.07,distance(tk,diffuseColor.rgb)); diffuseColor.rgb=mix(diffuseColor.rgb,tk,smoothstep(0.,1.,clamp(uTurn*1.7-.7*smoothstep(.10,.34,tk.g),0.,1.))); }')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uHot*tkS;');
+};
 /** covered cloth loses to whatever covers it, by a hand's breadth */
 const BEHIND = '{ vec4 bq=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.11*_ink.w,1.); gl_Position.z=bq.z/bq.w*gl_Position.w; }';
 /** a bright rim suits a coat; on the small folds of an ear it breaks into sparks, like jewelry he does not wear. y is his own standing height in the model.
@@ -33,10 +45,12 @@ const behind = (s: any) =>
   (s.vertexShader = s.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec4 _ink;')
     .replace('#include <project_vertex>', '#include <project_vertex>\n' + BEHIND));
-let hull: T.Material | null = null;
-/** the game's own outline, with the same rule about what is covered */
-export function drawnHull(): T.Material {
-  if (hull) return hull;
+const hulls: Record<string, T.Material> = {};
+/** the game's own outline, with the same rule about what is covered. flat: a short-haired crown, which needs its far side too */
+export function drawnHull(name: string): T.Material {
+  const flat = name === 'isaiah',
+    key = flat ? 'flat' : 'round';
+  if (hulls[key]) return hulls[key];
   const a = hullMat(true) as any,
     m = a.clone();
   m.onBeforeCompile = (s: any, r: any) => {
@@ -46,17 +60,18 @@ export function drawnHull(): T.Material {
     s.vertexShader = s.vertexShader.replace('hPx*3.9*wv*clamp(1.9/gl_Position.w,.34,1.)', 'max(hPx*3.9*clamp(1.9/gl_Position.w,.34,1.),min(.0068*projectionMatrix[1][1]*.5*hRes.y/gl_Position.w,hPx*7.))*wv')
       // the crown is nearly flat: seen edge on, its far side alone leaves the line full of holes
       .replace('vec3 q=-transformedNormal', 'vec3 q=transformedNormal')
-      .replace('varying vec3 vHv;', 'varying vec3 vHv; varying float vCr;').replace('vHv=mvPosition.xyz;', 'vHv=mvPosition.xyz; vCr=smoothstep(1.845,1.865,position.y);')
+      .replace('varying vec3 vHv;', 'varying vec3 vHv; varying float vCr;').replace('vHv=mvPosition.xyz;', 'vHv=mvPosition.xyz; vCr='+(flat?'smoothstep(1.845,1.865,position.y)':'0.')+';')
       .replace('gl_Position.z+=.0006*gl_Position.w;', 'gl_Position.z+=.0006*gl_Position.w; if(vCr>0.){ vec4 cq=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.05*vCr,1.); gl_Position.z=cq.z/cq.w*gl_Position.w; }');
     s.fragmentShader = s.fragmentShader.replace('varying vec3 vHv;', 'varying vec3 vHv; varying float vCr;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(gl_FrontFacing&&vCr<.5) discard;');
   };
   m.side = T.DoubleSide;
-  m.customProgramCacheKey = () => 'hull-drawn';
-  return (hull = m);
+  m.customProgramCacheKey = () => 'hull-drawn-' + key;
+  return (hulls[key] = m);
 }
 export async function loadDrawn(name: string) {
   const g = await assets.loadPak(`pak/${name}_drawn.pak`, name + '_drawn');
-  axes = g.axes;
+  const [b, f] = await Promise.all([g.sheet(name + '_drawn_taken_b.webp'), g.sheet(name + '_drawn_taken_f.webp')]);
+  brought.set(name, { axes: g.axes, taken: b && f ? { b, f } : null });
   const mats: Record<string, T.Material> = {};
   g.scene.traverse((o: any) => {
     if (!o.isSkinnedMesh) return;
@@ -105,11 +120,41 @@ export class Drawn {
   private jx = 0;
   private by = 0;
   private t = 0;
+  private axes: Axes;
+  /** how far the Root has him, 0 to 1, and how hot it runs under the skin. Only for somebody drawn both ways */
+  readonly turn = { value: 0 };
+  private hot = { value: new T.Color(0, 0, 0) };
+  readonly skin: { emissive: T.Color; emissiveIntensity: number } | null = null;
   constructor(
+    name: string,
     private bones: Record<string, T.Object3D>,
     private root: T.Object3D,
     body: T.Object3D,
   ) {
+    const mine = brought.get(name)!,
+      tk = mine.taken;
+    this.axes = mine.axes;
+    if (tk) {
+      const hot = this.hot.value;
+      // the same handle the other Hollow give for the glow under their skin
+      this.skin = {
+        emissive: new T.Color(0.32, 0.05, 0.015),
+        get emissiveIntensity() {
+          return 0;
+        },
+        set emissiveIntensity(x: number) {
+          hot.copy(this.emissive).multiplyScalar(x * 0.55);
+        },
+      };
+      body.traverse((o: any) => {
+        if (!o.isSkinnedMesh || o.material.name !== 'drawn') return;
+        const was = o.material,
+          m = was.clone();
+        m.onBeforeCompile = (s: any, r: any) => (was.onBeforeCompile.call(m, s, r), turning(s, tk.b, this.turn, this.hot));
+        m.customProgramCacheKey = () => was.customProgramCacheKey() + '-tk';
+        o.material = m;
+      });
+    }
     body.traverse((o: any) => {
       if (!o.isSkinnedMesh || o.material.name !== 'drawnface') return;
       const m = o.material.clone(),
@@ -120,13 +165,17 @@ export class Drawn {
           .replace('#include <common>', '#include <common>\nuniform vec2 uPair;')
           .replace('#include <uv_vertex>', '#include <uv_vertex>\n{ bool up=uv.y<.25; float k=up?uPair.x:uPair.y; vMapUv+=vec2(mod(k,4.)*.25,floor(k*.25+.001)*(up?127.:196.)/1344.); }');
       };
-      m.customProgramCacheKey = () => 'drawnface';
+      m.customProgramCacheKey = () => 'drawnface' + (tk ? '-tk' : '');
       o.material = inkify(m, 'body');
       const k = m.onBeforeCompile,
         out = this.own('x_brow', 0, 0, 1),
         d = new T.Vector3(),
         e = new T.Vector3();
-      m.onBeforeCompile = (s: any, r: any) => (k.call(m, s, r), warm(s));
+      m.onBeforeCompile = (s: any, r: any) => {
+        k.call(m, s, r);
+        warm(s);
+        if (tk) turning(s, tk.f, this.turn, this.hot);
+      };
       // an eye drawn from the front lies flat seen from the side: there he wears the eye and nose of his profile drawing
       o.onBeforeRender = (_r: any, _s: any, cam: T.Camera) => {
         const b = this.brow;
@@ -136,7 +185,7 @@ export class Drawn {
         this.side = c < (this.side ? 0.44 : 0.36);
         const w = this.want;
         u.value.set(this.side && (w.x < 2 || w.x === 4 || w.x === 7) ? 12 : w.x, this.side && (w.y < 2 || w.y === 6 || w.y === 7) ? 12 : w.y);
-        m.uniformsNeedUpdate = true;
+        o.material.uniformsNeedUpdate = true;
       };
     });
     this.jaw = bones.x_jaw;
@@ -153,13 +202,21 @@ export class Drawn {
   }
   /** a direction in the drawing, in this joint's own axes */
   private own(n: string, x: number, y: number, z: number) {
-    const a = axes[n];
+    const a = this.axes[n];
     return new T.Vector3(a[0][0] * x + a[0][1] * y + a[0][2] * z, a[1][0] * x + a[1][1] * y + a[1][2] * z, a[2][0] * x + a[2][1] * y + a[2][2] * z);
   }
   /** the game's own four feelings, answered with whole drawings */
   face(dt: number, mouth: number, strain: number, fear: number, blink: number) {
     const hard = strain > 0.25,
       sad = fear > 0.3;
+    if (this.turn.value > 0.6) {
+      // taken over he has three faces: still, teeth bared, and crying out. Nothing in him blinks
+      const cry = mouth > 0.5;
+      this.want.set(strain > 0.25 ? 1 : cry ? 2 : 0, cry ? 3 : mouth > 0.12 || strain > 0.5 ? 8 : 0);
+      this.jx += ((cry ? 0.07 : 0) - this.jx) * (1 - Math.exp(-26 * dt));
+      this.jaw.rotation.x = this.jx;
+      return;
+    }
     const up = blink > 0.75 ? (hard ? 9 : sad ? 10 : 5) : blink > 0.3 && !hard ? 11 : hard ? (mouth > 0.5 ? 3 : 1) : sad ? (fear > 0.55 ? 2 : 6) : mouth > 0.55 ? 8 : 0;
     const lo = mouth > 0.55 ? (hard ? 3 : 5) : mouth > 0.38 ? 5 : mouth > 0.12 ? (sad ? 2 : 4) : hard ? (strain > 0.8 ? 8 : 1) : sad ? 6 : 0;
     this.want.set(up, lo);

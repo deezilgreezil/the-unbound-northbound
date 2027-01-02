@@ -1321,11 +1321,13 @@ export class Chapter {
       return;
     }
     if (s === 'fight') {
-      this.jeremiah = this.foe('hollow', { id: 'jeremiah', x: scenes.JOS.x, z: scenes.JOS.z, cast: 'jeremiah', yaw: 0 }, false) as Hollow;
+      this.jeremiah = this.foe('hollow', { id: 'jeremiah', x: scenes.JOS.x, z: scenes.JOS.z, cast: 'jeremiah', yaw: yawOf(G.player.pos.x - scenes.JOS.x, G.player.pos.z - scenes.JOS.z) }, false) as Hollow;
       if (this.jeremiah) {
         this.jeremiah.nograb = true;
         this.jeremiah.maxHp = this.jeremiah.hp = 110;
-        this.jeremiah.begin('getup', 'h_rise', { fade: 30 });
+        // the scene leaves him standing; from a saved game he gets up first
+        if (loaded) this.jeremiah.begin('getup', 'h_rise', { fade: 30 });
+        else this.jeremiah.cd = 1.3;
         this.jeremiah.know = { x: G.player.pos.x, z: G.player.pos.z, t: G.time };
         this.jeremiah.aware = 1.1;
         this.jeremiah.alert = 'hunting';

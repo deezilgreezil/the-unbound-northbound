@@ -33,6 +33,7 @@ export class Hollow extends Enemy {
     this.fov = 0.95;
     this.hearing = 1.25;
     this.ch.ownMats();
+    if (this.ch.drawn) this.ch.drawn.turn.value = 1;
     if (o.armored) this.armor();
     if (o.dormant) {
       this.ch.an.set('both', 'death', { loop: false, t: this.ch.an.dur('death') - 0.01, fade: 99 });
@@ -261,8 +262,27 @@ export class Hollow extends Enemy {
     }
     this.twitch = damp(this.twitch, 0, 6, dt);
     if (rnd.next() < dt * 0.35) this.twitch = 1;
+    this.feel();
     this.ch.update(dt);
     if (this.twitch > 0.05 && this.act === 'none') this.aimSpine(this.twitch * 0.35 * Math.sin(G.time * 31), this.twitch * 0.12);
+  }
+  /** what the face does with it: teeth on the swing, the mouth wide on a grab or when it is hurt */
+  private feel() {
+    const a = this.act,
+      blow = a === 'swipe' || a === 'grab' || a === 'grabhold',
+      hurt = a === 'stagger' || a === 'getup' || a === 'pushed' || a === 'kneel' || a === 'downed' || a === 'air';
+    this.ch.morph('strain', blow ? 1 : RANK[this.alert] >= 5 && !hurt ? 0.5 : 0);
+    this.ch.morph('mouth', a === 'grab' || a === 'grabhold' || hurt ? 0.8 : a === 'swipe' ? 0.3 : 0);
+  }
+  /** it lets go of him as he dies: the gray goes out of his skin and the face under it is his own */
+  private release(dt: number) {
+    const d = this.ch.drawn;
+    if (!d || d.turn.value <= 0) return;
+    d.turn.value = Math.max(0, d.turn.value - dt * 0.42);
+    this.ch.morph('strain', 0);
+    this.ch.morph('mouth', 0);
+    this.ch.morph('blink', 1);
+    if (this.deadT >= 4.5) this.ch.update(dt);
   }
   hit(h: HitInfo) {
     if (this.act === 'lie') this.wake();
@@ -293,7 +313,7 @@ export class Hollow extends Enemy {
     }
   }
   afterDeath(dt: number) {
-    if (this.riseAt <= 0) return;
+    if (this.riseAt <= 0) return this.release(dt);
     const t = this.riseAt - this.deadT;
     if (t < 3.2) {
       this.glow += dt;

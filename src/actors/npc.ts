@@ -46,6 +46,8 @@ export class Npc {
     this.ch.g.position.copy(this.pos);
     this.ch.g.rotation.y = yaw;
   }
+  /** a mouth held open by a scene: a cry, not talk */
+  gape = 0;
   play(clip: string, loop = false, o: { rate?: number; fade?: number; next?: string } = {}) {
     this.act = clip;
     this.actT = 0;
@@ -194,7 +196,7 @@ export class Npc {
         );
       }
     }
-    this.ch.morph('mouth', this.talkT > 0 ? 0.25 + 0.3 * Math.abs(Math.sin(G.time * 11) * Math.sin(G.time * 4.3)) : 0);
+    this.ch.morph('mouth', Math.max(this.gape, this.talkT > 0 ? 0.25 + 0.3 * Math.abs(Math.sin(G.time * 11) * Math.sin(G.time * 4.3)) : 0));
     this.ch.update(dt);
     void wrap;
   }
