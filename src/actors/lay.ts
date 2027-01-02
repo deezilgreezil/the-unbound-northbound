@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { clamp } from '../core/math';
 import { twist } from './pose';
 import type { Animator } from './animator';
 const a = new T.Vector3(),
@@ -6,13 +7,17 @@ const a = new T.Vector3(),
   c = new T.Vector3(),
   d = new T.Vector3(),
   ax = new T.Vector3();
+const a0 = new T.Vector3(),
+  wq = new T.Quaternion();
+const FINGERS = ['f_index', 'f_middle', 'f_ring', 'f_pinky'];
 const REST = { shin_L: 0.06, shin_R: 0.06, foot_L: 0.05, foot_R: 0.05, spine_001: 0.12, spine_003: 0.13 };
 /** Somebody lying on the ground lies on it and not in it. The clip was made for other bones, so whatever has gone through is turned back up from the joint above, a little from each. Nothing that is clear of the ground is touched. */
-export function lay(an: Animator, floor: (x: number, z: number) => number) {
+export function lay(an: Animator, floor: (x: number, z: number) => number, near = true) {
   const B = an.bones;
   if (!B.head || !B.neck) return 0;
   an.root.updateWorldMatrix(true, true);
   const at = (n: string, out: T.Vector3) => B[n].getWorldPosition(out);
+  const along = (n: string, out: T.Vector3) => out.set(0, 1, 0).applyQuaternion(B[n].getWorldQuaternion(wq));
   /** pick a point up off the floor by turning bones above it */
   const lift = (by: string[], point: (o: T.Vector3) => void, r: number, most: number) => {
     for (let i = 0; i < 2; i++)
@@ -55,6 +60,34 @@ export function lay(an: Animator, floor: (x: number, z: number) => number) {
     lift(['thigh_' + s], (o) => void at('shin_' + s, o), 0.06, 0.5);
     lift(['shin_' + s], (o) => void at('foot_' + s, o), 0.05, 0.6);
   }
+  // a hand on the ground is open on it. The clip left it closed, and a closed hand seen from the front is a stump
+  if (near)
+    for (const s of ['L', 'R']) {
+      if (!B['f_index_03_' + s] || high(s) > 0.13) continue;
+      along('hand_' + s, c);
+      if (Math.hypot(c.x, c.z) < 0.35) c.subVectors(at('hand_' + s, a), at('forearm_' + s, b));
+      c.y = 0;
+      c.normalize();
+      const px = -c.z,
+        pz = c.x;
+      FINGERS.forEach((f, i) => {
+        for (let k = 1; k < 4; k++) {
+          const n = `${f}_0${k}_${s}`;
+          if (!B[n]) continue;
+          along(n, a);
+          at(n, b);
+          // spread a little, and hanging down only as far as the floor is
+          if (i === 0 && k === 1) at('hand_' + s, a0);
+          const out = (b.x - a0.x) * px + (b.z - a0.z) * pz,
+            drop = clamp((b.y - floor(b.x, b.z) - 0.014) / 0.045, -0.5, 0.75) * (k === 1 ? 0.7 : 1);
+          d.set(c.x + px * out * 2.2, -drop, c.z + pz * out * 2.2).normalize();
+          const dot = clamp(a.dot(d), -1, 1);
+          ax.crossVectors(a, d);
+          if (ax.lengthSq() < 1e-5) continue;
+          twist(an, n, ax.normalize(), Math.acos(dot) * (k === 1 ? 0.95 : 0.85));
+        }
+      });
+    }
   // how much air there is under the lowest of him, once he is down
   at('hips', a);
   const hip = a.y - floor(a.x, a.z);

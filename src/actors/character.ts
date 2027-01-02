@@ -502,7 +502,7 @@ export class Character {
   ground: ((x: number, z: number) => number) | null = null;
   update(dt: number) {
     this.an.update(dt);
-    this.air = this.ground ? lay(this.an, this.ground) : 0;
+    this.air = this.ground ? lay(this.an, this.ground, this.lod < 2) : 0;
     this.turnHead(dt);
     if (this.morphs.length || this.drawn) {
       this.blinkT -= dt;
