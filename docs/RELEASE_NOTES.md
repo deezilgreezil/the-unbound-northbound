@@ -1,5 +1,42 @@
 # Release notes
 
+## 0.19.0 (1 January 2027, on the branch `upgrade-phase-1`, not released)
+
+Jeremiah as the owner drew him, Phase 2 of the upgrade (combat, animation, enemies), and the first part of Phase 3 (stealth, weather, light). The story, its scenes, the levels and the saves are as they were.
+
+Jeremiah
+- A new model built from his two drawn sheets: face, locs to the nape, beard, iron collar and cuff, torn shirt, one strap, bare feet. Fingers and toes are separate
+- Two faces on the one head. His own, and the one that is not his. The change can be seen passing over him
+- He fights like somebody being used. He stands, circles, closes in, and sometimes only rushes past. Twice he stops and is himself for a few seconds
+- He has no more health than before. Waiting for him to move and answering him works better than swinging
+
+Combat and enemies
+- Keep his eyes on one of them: tap the man on a phone, R3 on a controller, N on a keyboard. Flick the view for the next one. He steps round them instead of turning his back
+- Nobody strikes through a wall any more, in either direction
+- Patrols miss a man who stops coming round, and go to look. They share out the ground when they search, call each other to a body, and vary their rounds
+- Overseers look where a man could hide. They catch movement at the corner of the eye, slowly
+- Less dust thrown up over a struck man's face
+
+Hiding
+- Stones. Crouched with somebody near, hold Stone (G, or LB) to aim, let go to throw. Whoever hears it goes to look
+- When somebody notices him, a few words say why: Heard the stone, Saw your lamp, Following your prints
+- Birds on the ground ahead go up if he comes too near too fast, and the men nearby look round
+
+Camera
+- With his back to a wall the view stays behind him and the wall is cut away along its own face. The same in the mine and the cave
+
+Weather and light
+- Puddles that hold the sky, with rings where the rain falls. Rain breaking on the ground, mist in the low places, leaves, moths at the lanterns, dust in the light of a room
+- Moonlight, or the sun, comes in at the windows and lies on the floor
+- His eyes take a moment to get used to the dark, and to a lit room
+- Each place has its own slight color. Where things meet it is a little darker (not on Low)
+- In close conversation what is far behind goes soft (not on Low)
+- Clouds hide the stars behind them
+- The main house: a lit lantern room over the roof, shutters, taller chimneys with smoke, and somebody at the middle window until Isaiah gets close
+
+Settings
+- Where to go next: always marked, faint, only for a moment, or never. And a setting that leaves nothing on the screen but the world
+
 ## 0.18.0 (1 January 2027, on the branch `upgrade-phase-1`, not released)
 
 Phase 1 of the upgrade: camera, collision, movement, controls and screen. It also carries Isaiah as the owner drew him. Nothing in the story, the levels, the saves or the other characters has changed.

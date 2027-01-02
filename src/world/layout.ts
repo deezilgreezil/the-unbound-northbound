@@ -1,3 +1,4 @@
+import { G } from '../game/ctx';
 import { INK } from '../render/ink';
 import * as T from 'three';
 import { World } from './world';
@@ -413,6 +414,89 @@ function mainHouse(w: World) {
   b.wall('white', -HZ, HZ, -HX - 2.45, T2 - 0.42, T2 + 0.02, [], { axis: 'z', horiz: true, col: false, gable: (t: number) => 2.25 * (1 - Math.abs(t * 2 - 1)) });
   b.wall('white', -HZ, HZ, HX, T2, T2 + 0.02, [], { axis: 'z', horiz: true, col: false, gable: (t: number) => 2.25 * (1 - Math.abs(t * 2 - 1)) });
   for (const s of [-1, 1]) b.board('white', -HX - 1.2, T2 - 0.2, s * HZ, 2.6, 0.42, 0.14, { plank: false });
+  // ---- what makes it look back at you. Shutters like lids, paint run down from every sill, a lantern room on the roof that sees the whole yard
+  const lid = (zc: number, y0: number, hgt: number, side: number, off: number) => {
+    const slack = off === 1;
+    b.board('beam', -HX - 0.07, y0 + hgt / 2 - (slack ? 0.09 : 0), zc + side * 0.74, 0.045, hgt + 0.1, 0.42, { plank: false, shade: 0.5, rx: slack ? side * 0.13 : 0 });
+    for (let k = 0; k < 6; k++) b.board('beam', -HX - 0.1, y0 + 0.14 + (k * (hgt - 0.2)) / 5 - (slack ? 0.09 : 0), zc + side * 0.74, 0.02, 0.03, 0.32, { plank: false, shade: 0.32, rx: slack ? side * 0.13 : 0 });
+  };
+  [-4.2, -2.2, 2.2, 4.2].forEach((a, i) => [-1, 1].forEach((q) => (Math.abs(a) > 3 || q * a > 0) && lid(a, 0.85, 1.3, q, i === 3 && q > 0 ? 1 : 0)));
+  [-4.2, -1.9, 1.9, 4.2].forEach((a, i) => [-1, 1].forEach((q) => lid(a, T1 + 0.75, 1.3, q, i === 0 && q < 0 ? 1 : 0)));
+  for (const z of [-HZ, HZ])
+    for (const a of [-3.2, 3.2])
+      for (const q of [-1, 1]) {
+        b.board('beam', a + q * 0.74, 1.5, z + Math.sign(z) * 0.07, 0.42, 1.4, 0.045, { plank: false, shade: 0.5 });
+        b.board('beam', a + q * 0.74, T1 + 1.4, z + Math.sign(z) * 0.07, 0.42, 1.4, 0.045, { plank: false, shade: 0.5 });
+      }
+  for (let k = 0; k < 26; k++) {
+    const q = ((k * 37) % 53) / 53,
+      l = 0.35 + ((k * 17) % 11) * 0.07,
+      up2 = k % 2 ? T1 + 0.72 : 0.8,
+      zc = [-4.2, -1.9, 1.9, 4.2][k % 4] + (q - 0.5) * 0.9;
+    b.board('white', -HX - 0.032, up2 - l / 2, zc, 0.01, l, 0.03 + q * 0.05, { plank: false, shade: 0.42 });
+  }
+  // the lantern room
+  const rt = T2 + 2.36;
+  b.board('white', -6.2, rt + 0.9, 0, 2.3, 3.1, 2.3, { plank: false, shade: 0.8 });
+  b.board('beam', -6.2, rt + 2.44, 0, 2.7, 0.12, 2.7, { plank: false, shade: 0.5 });
+  for (const s2 of [-1, 1]) {
+    b.board('pane', -6.2 + s2 * 1.155, rt + 1.6, 0, 0.02, 0.95, 1.0, { plank: false });
+    b.board('pane', -6.2, rt + 1.6, s2 * 1.155, 1.0, 0.95, 0.02, { plank: false });
+    b.board('beam', -6.2 + s2 * 1.17, rt + 1.6, 0, 0.03, 0.95, 0.07, { plank: false, shade: 0.4 });
+    b.board('beam', -6.2, rt + 1.6, s2 * 1.17, 0.07, 0.95, 0.03, { plank: false, shade: 0.4 });
+    b.board('beam', -6.2 + s2 * 1.17, rt + 1.6, 0, 0.03, 0.07, 1.0, { plank: false, shade: 0.4 });
+    b.board('beam', -6.2, rt + 1.6, s2 * 1.17, 1.0, 0.07, 0.03, { plank: false, shade: 0.4 });
+  }
+  b.gable('plankd', -7.4, -5.0, -1.2, 1.2, rt + 2.5, 0.95, { over: 0.2, ridge: 'x' });
+  b.beam('beam', [-6.2, rt + 3.4, 0], [-6.2, rt + 5.0, 0], 0.07);
+  b.beam('beam', [-6.2, rt + 4.4, -0.4], [-6.2, rt + 4.4, 0.4], 0.05);
+  // iron along the ridge, like teeth
+  for (let k = 0; k < 15; k++) {
+    const x = -4.7 + k * 0.7;
+    if (x < HX) b.beam('beam', [x, rt - 0.05, 0], [x, rt + 0.38 + (k % 2) * 0.14, 0], 0.035);
+  }
+  // somebody up at the middle window, until you are near enough to be sure of it
+  const look = new T.Group(),
+    gl = new T.Mesh(new T.PlaneGeometry(1.0, 1.9), new T.MeshBasicMaterial({ color: new T.Color(1.15, 0.5, 0.14) })),
+    sh = new T.Shape();
+  sh.moveTo(-0.33, -0.95);
+  sh.lineTo(-0.35, 0.18);
+  sh.quadraticCurveTo(-0.33, 0.36, -0.1, 0.42);
+  sh.lineTo(-0.075, 0.5);
+  sh.quadraticCurveTo(-0.15, 0.58, -0.125, 0.7);
+  sh.quadraticCurveTo(-0.1, 0.83, 0.005, 0.83);
+  sh.quadraticCurveTo(0.12, 0.83, 0.135, 0.7);
+  sh.quadraticCurveTo(0.15, 0.58, 0.08, 0.5);
+  sh.lineTo(0.1, 0.42);
+  sh.quadraticCurveTo(0.33, 0.36, 0.36, 0.18);
+  sh.lineTo(0.35, -0.95);
+  const man = new T.Mesh(new T.ShapeGeometry(sh, 6), new T.MeshBasicMaterial({ color: 0x07050a }));
+  man.position.z = 0.03;
+  look.add(gl, man);
+  look.position.set(X - HX + 0.16, y + T1 + 1.15, Z);
+  look.rotation.y = -Math.PI / 2;
+  w.group.add(look);
+  let gone = 0;
+  w.movers.push((dt) => {
+    const p = G.player?.pos;
+    if (!p) return;
+    const d = Math.hypot(p.x - look.position.x, p.z - Z),
+      seen = d < 90 && d > 21 && p.x < X - HX;
+    gone = seen ? Math.min(1, gone + dt * 0.25) : Math.max(0, gone - dt * 1.4);
+    const k = G.stage.hour === 'night' ? gone : 0;
+    look.visible = k > 0.02;
+    (gl.material as T.MeshBasicMaterial).color.setRGB(1.15 * k, 0.5 * k, 0.14 * k);
+    // he turns from the glass a moment before the lamp goes
+    man.position.x = (1 - Math.min(1, k * 1.6)) * 0.5;
+  });
+  // both hearths are lit: none of the quarters has wood to spare
+  let puff = 0;
+  w.movers.push((dt) => {
+    const p = G.player?.pos;
+    if (!p || Math.hypot(p.x - X, p.z - Z) > 75 || (puff -= dt) > 0) return;
+    puff = 0.42;
+    for (const s2 of [-1, 1]) G.stage.fx.smoke(X - 1, y + 10.9, Z + s2 * (HZ - 0.55), { s: 0.5, a: 0.3, c: 0.075, v: 0.9, life: 4.6 });
+  });
   // gallery below and gallery above, and the six columns that hold the picture up
   b.floor('planks', -HX - 2.6, -HX, -HZ, HZ, -0.04, { along: 'x' });
   b.board('planks', -HX - 1.25, T1 - 0.03, 0, 2.5, 0.07, 2 * HZ, { plank: false });
@@ -439,7 +523,8 @@ function mainHouse(w: World) {
   for (const s of [-1, 1]) {
     b.slab('brick', -1.2, -0.62, s * HZ, 2 * HX + 2.6, 0.9, 0.3, 0.8, 0.7);
     b.slab('brick', s > 0 ? HX : -HX - 2.45, -0.62, 0, 0.3, 0.9, 2 * HZ, 0.8, 0.7);
-    b.slab('brick', -1.0, 5.2, s * (HZ - 0.55), 1.1, 7.6, 0.7, 0.8, 0.8);
+    b.slab('brick', -1.0, 6.0, s * (HZ - 0.55), 1.1, 9.2, 0.7, 0.8, 0.8);
+    b.slab('brick', -1.0, 10.5, s * (HZ - 0.55), 1.34, 0.24, 0.94, 0.7, 0.7);
   }
   // hall down the middle, a room each side in front, the office behind on the south, a shut store on the north
   const sd = (a0: number, a1: number, z: number, op: any[] = []) => b.wall('siding', a0, a1, z, 0, T1 - 0.05, op, {});
