@@ -325,6 +325,9 @@ export abstract class Enemy {
         this.marks |= 512;
         this.ch.an.set('both', 'kneel_talk', { loop: true, fade: 5 });
       }
+      // whoever the Root let go of has his own face again
+      const dr = this.ch.drawn;
+      if (dr && dr.turn.value > 0) dr.turn.value = Math.max(0, dr.turn.value - dt * 0.42);
       this.pos.y = damp(this.pos.y, G.world.col.floor(this.pos.x, this.pos.z, this.pos.y, 0.55).h, 14, dt);
       this.ch.g.position.copy(this.pos);
       this.ch.g.rotation.set(0, this.yaw, 0);

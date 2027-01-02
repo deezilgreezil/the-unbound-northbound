@@ -61,7 +61,7 @@ export function drawnHull(name: string): T.Material {
       // the crown is nearly flat: seen edge on, its far side alone leaves the line full of holes
       .replace('vec3 q=-transformedNormal', 'vec3 q=transformedNormal')
       .replace('varying vec3 vHv;', 'varying vec3 vHv; varying float vCr;').replace('vHv=mvPosition.xyz;', 'vHv=mvPosition.xyz; vCr='+(flat?'smoothstep(1.845,1.865,position.y)':'0.')+';')
-      .replace('gl_Position.z+=.0006*gl_Position.w;', 'gl_Position.z+=.0006*gl_Position.w; if(vCr>0.){ vec4 cq=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.05*vCr,1.); gl_Position.z=cq.z/cq.w*gl_Position.w; }');
+      .replace('{ vec4 zq=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.005*gl_Position.w*gl_Position.w,1.); gl_Position.z=zq.z/zq.w*gl_Position.w; }', '{ vec4 zq=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.005*gl_Position.w*gl_Position.w,1.); gl_Position.z=zq.z/zq.w*gl_Position.w; } if(vCr>0.){ vec4 cq=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.05*vCr,1.); gl_Position.z=cq.z/cq.w*gl_Position.w; }');
     s.fragmentShader = s.fragmentShader.replace('varying vec3 vHv;', 'varying vec3 vHv; varying float vCr;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(gl_FrontFacing&&vCr<.5) discard;');
   };
   m.side = T.DoubleSide;

@@ -13,6 +13,8 @@ export const inkU = {
   /** a window through whatever comes between the lens and him: where he is in the picture (as slopes), how wide and how far; and the height of his feet */
   inkSee: { value: new T.Vector4(0, 0, 0, 0) },
   inkSeeY: { value: 0 },
+  /** when the picture is cut along a wall behind him: how much of an arm swung back past the cut is still drawn. 0 when nothing is cut */
+  inkCut: { value: 0 },
 };
 const LUM = 'vec3(.3,.55,.15)';
 type Kind = 'body' | 'skin' | 'coil' | 'env' | 'eye' | 'hair' | 'prop';
@@ -28,6 +30,10 @@ export function inkify<M extends T.Material>(m: M, kind: Kind = 'env'): M {
     was.call(m, s, r);
     Object.assign(s.uniforms, inkU);
     let f = s.fragmentShader;
+    if (fig)
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float inkCut;')
+        .replace('#include <fog_vertex>', '#include <fog_vertex>\nif(inkCut>0.&&gl_Position.z<-gl_Position.w&&gl_Position.z>-gl_Position.w-inkCut) gl_Position.z=-gl_Position.w*.9999;');
     if (kind === 'env' && std) {
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec4 ed; varying vec4 vEd; varying vec3 vIp;')
@@ -94,15 +100,16 @@ export function hullMat(skin: boolean) {
   if (!m) {
     m = new T.MeshBasicMaterial({ color: 0x07060a, side: T.BackSide, shadowSide: T.BackSide });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, hullU, { inkNear: inkU.inkNear });
+      Object.assign(s.uniforms, hullU, { inkNear: inkU.inkNear, inkCut: inkU.inkCut });
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float inkNear; varying vec3 vHv;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(inkNear>0.&&length(vHv)<inkNear) discard;');
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform vec2 hRes; uniform float hPx; attribute vec3 hn; varying vec3 vHv;')
+        .replace('#include <common>', '#include <common>\nuniform float inkCut; uniform vec2 hRes; uniform float hPx; attribute vec3 hn; varying vec3 vHv;')
+        .replace('#include <fog_vertex>', '#include <fog_vertex>\nif(inkCut>0.&&gl_Position.z<-gl_Position.w&&gl_Position.z>-gl_Position.w-inkCut) gl_Position.z=-gl_Position.w*.998;')
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=hn;')
         .replace(
           '#include <project_vertex>',
           `#include <project_vertex>\nvHv=mvPosition.xyz;\n{ vec3 q=${skin ? '-transformedNormal' : 'normalMatrix*hn'}; vec2 d=(projectionMatrix*vec4(q,0.)).xy; d/=max(length(d),1e-5); float wv=.92+.16*sin(position.y*23.+position.x*31.);
- gl_Position.xy+=d*hPx*3.9*wv*clamp(1.9/gl_Position.w,.34,1.)*2./hRes*gl_Position.w; gl_Position.z+=.0006*gl_Position.w; if(dot(hn,hn)<.01) gl_Position=vec4(0.,0.,2.,1.); }`,
+ gl_Position.xy+=d*hPx*3.9*wv*clamp(1.9/gl_Position.w,.34,1.)*2./hRes*gl_Position.w; { vec4 zq=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.005*gl_Position.w*gl_Position.w,1.); gl_Position.z=zq.z/zq.w*gl_Position.w; } if(dot(hn,hn)<.01) gl_Position=vec4(0.,0.,2.,1.); }`,
         );
       if (skin && !s.vertexShader.includes('skinnormal_vertex')) console.warn('hull: no skin normals');
     };

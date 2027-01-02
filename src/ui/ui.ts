@@ -674,6 +674,7 @@ export class Ui {
     const fine = !L && aw < 0.08 && !G.boss?.active && p.hp > 94 && !p.bleeding && p.stam > 70 && !p.aiming && !p.guard && p.fightK < 0.1 && !G.ch.beat && !hy;
     this.calmT = fine ? this.calmT + dt : Math.min(0, this.calmT);
     this.root.classList.toggle('hush', settings.hudFade && this.calmT > 4);
+    this.root.classList.toggle('bare', settings.immersive);
     // with somebody on him the middle of the screen belongs to the fight
     this.root.classList.toggle('danger', G.mode === 'play' && G.pursuit.level >= 5);
     // the weapon says its name when it changes, and its count while it has one
@@ -703,7 +704,8 @@ export class Ui {
   /** where to go: over the place itself when it is in view, at the edge of the screen when it is not */
   private arrow() {
     const E = this.el.nav,
-      m = settings.arrow && G.mode === 'play' ? G.ch.mk : null,
+      way = settings.immersive ? 'off' : settings.way,
+      m = way !== 'off' && (way !== 'brief' || this.objT > 0) && G.mode === 'play' ? G.ch.mk : null,
       p = G.player;
     const d = m ? Math.hypot(m.x - p.pos.x, m.z - p.pos.z) : 0;
     const on = !!m && d > 1.8 && !p.fin;
@@ -733,7 +735,10 @@ export class Ui {
     E.classList.toggle('off', !seen);
     E.style.transform = `translate(${(((x + 1) / 2) * W).toFixed(0)}px,${(((1 - y) / 2) * H).toFixed(0)}px) translate(-50%,-50%)`;
     (E.children[0] as HTMLElement).style.transform = `rotate(${seen ? 0 : a.toFixed(0)}deg)`;
-    const w = Math.round(d) + ' paces';
+    E.classList.toggle('faint', way === 'faint');
+    // on another floor, which way
+    const up = ((m as any).y ?? G.world.floorAt(m.x, m.z)) - p.pos.y,
+      w = Math.round(d) + ' paces' + (d < 30 && up > 1.9 ? ', above' : d < 30 && up < -1.9 ? ', below' : '');
     if (E.children[1].textContent !== w) E.children[1].textContent = w;
   }
   /** the fight, told at the edge of the eye: what the next press does, and which button answers the blow that is coming */
@@ -1440,7 +1445,17 @@ export class Ui {
           row('Subtitles', sw('subtitles')),
           row('Text size', rng('textSize', 0.85, 1.6, 0.05)),
           row('High contrast', sw('contrast')),
-          row('Direction arrow', sw('arrow'), 'Points to where to go next.'),
+          row(
+            'Where to go next',
+            sel('way', [
+              ['always', 'Marked'],
+              ['faint', 'Faintly'],
+              ['brief', 'For a moment'],
+              ['off', 'Never'],
+            ]),
+            'For a moment: when the errand changes, or when you tap the top of the screen.',
+          ),
+          row('Nothing but the world', sw('immersive'), 'No mark, no errand, no glints on things. The journal still keeps them.'),
           row('Simplified navigation', sw('simpleNav'), 'Shows where you are on the map.'),
           row(
             'Button names',

@@ -21,6 +21,10 @@ export interface Settings {
   contrast: boolean;
   simpleNav: boolean;
   arrow: boolean;
+  /** the mark over the next place: always there, faint, only for a moment when something changes, or never */
+  way: 'always' | 'faint' | 'brief' | 'off';
+  /** nothing on the screen that he could not see: no mark, no errand, no glints */
+  immersive: boolean;
   difficulty: 'story' | 'standard' | 'harrowing';
   gore: boolean;
   master: number;
@@ -95,6 +99,8 @@ const def = (): Settings => ({
   textSize: 1,
   contrast: false,
   simpleNav: false,
+  way: 'always',
+  immersive: false,
   arrow: true,
   difficulty: 'standard',
   gore: true,
@@ -120,6 +126,8 @@ const KEY = 'unbound.settings.v1';
 export const settings: Settings = def();
 try {
   const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  // the old switch for the arrow said only yes or no
+  if (s && s.way === undefined && s.arrow === false) s.way = 'off';
   if (s) Object.assign(settings, s, { binds: { ...defaultBinds, ...(s.binds || {}) } });
 } catch {
   /* private mode */

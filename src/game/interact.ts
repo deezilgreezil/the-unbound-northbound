@@ -1,3 +1,4 @@
+import { settings } from '../core/settings';
 import * as T from 'three';
 import { G } from './ctx';
 import { ITEMS } from './items';
@@ -194,6 +195,7 @@ export class Interacts {
   }
   update(dt: number) {
     this.spin += dt;
+    this.glint.visible = !settings.immersive;
     (this.glint.material as any).uniforms.t.value = this.spin;
     const P = this.gp;
     for (let i = 0; i < 120; i++) {

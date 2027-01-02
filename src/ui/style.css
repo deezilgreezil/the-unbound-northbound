@@ -545,6 +545,14 @@ h4 {
 .nav.on {
   opacity: 0.95;
 }
+.nav.faint.on {
+  opacity: 0.34;
+}
+.bare .nav,
+.bare .obj,
+.bare .spot {
+  display: none;
+}
 .nav i {
   display: block;
   width: 13px;

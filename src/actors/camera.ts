@@ -43,6 +43,14 @@ export class CameraRig {
   private wait = 0;
   private room = 0;
   private jam = 0;
+  /** his back to a wall: the view stays behind him, on the far side of it, and everything beyond the wall's own face is cut away */
+  private cut = 0;
+  private eff = 2.3;
+  private cutT = 0;
+  private cutN = new T.Vector3();
+  private cutP = new T.Vector3();
+  private sliced = false;
+  private plane = new T.Plane();
   /** looks from a thumb or a stick are poured in over a few frames, so the view glides instead of ticking */
   private gx = 0;
   private gy = 0;
@@ -182,8 +190,43 @@ export class CameraRig {
     } else if ((this.wait -= dt) < 0) this.arm = damp(this.arm, soon, soon < this.arm ? 4 : 3.4, dt);
     if (this.arm > d + 0.3) this.arm = d + 0.04;
     this.pos.set(sx - fx * this.arm, oy - fy * this.arm, sz - fz * this.arm);
-    // his back to a wall: there is no behind him, so the lens goes up over his head and looks down past it
-    this.jam = damp(this.jam, hk > 0.1 || a > 0.3 || this.cine ? 0 : clamp((1.15 - this.arm) / 0.65), 9, dt);
+    // his back to a wall, square enough on: look through it. The cut is made along the face of the wall itself
+    const wall = thin || hit,
+      square = !!wall && Math.abs(wall.ny) < 0.35 && wall.nx * fx + wall.nz * fz > 0.42,
+      shut = hk > 0.1 || a > 0.3 || !!this.cine || this.first;
+    // in a corner the lens would come out past the other wall too, and see the whole room from outside
+    let fits = square && !shut && d < 1.2 && p.alive;
+    if (fits) {
+      const l = Math.hypot(wall!.nx, wall!.nz),
+        nx = wall!.nx / l,
+        nz = wall!.nz / l,
+        nf = nx * fx + nz * fz,
+        ux = -fx + nx * nf,
+        uz = -fz + nz * nf,
+        ul = Math.hypot(ux, uz);
+      if (ul > 0.02) fits = !W.ray(sx, oy, sz, ux / ul, 0, uz / ul, ul * Math.min(far, 2.15) + 0.35, 'lens', false);
+    }
+    if (fits) {
+      this.cutT = 0.35;
+      const l = Math.hypot(wall!.nx, wall!.nz);
+      this.cutN.set(wall!.nx / l, 0, wall!.nz / l);
+      this.cutP.set(sx - fx * wall!.t, oy - fy * wall!.t, sz - fz * wall!.t);
+    } else this.cutT -= dt;
+    this.cut = shut ? 0 : damp(this.cut, this.cutT > 0 ? 1 : 0, this.cutT > 0 ? 7 : 5, dt);
+    if (this.cut < 0.01) this.cut = 0;
+    let eff = this.arm;
+    if (this.cut > 0) {
+      eff = this.arm + Math.max(0, Math.min(far, 2.15) - this.arm) * this.cut;
+      // never in the thickness of the wall: this side of it or clear through
+      const nf = this.cutN.x * fx + this.cutN.z * fz,
+        t0 = Math.max(0, (sx - this.cutP.x) * this.cutN.x + (sz - this.cutP.z) * this.cutN.z) / Math.max(0.2, nf);
+      if (eff > t0 - 0.16 && eff < t0 + 0.3) eff = this.cutT > 0 ? t0 + 0.3 : Math.max(0.12, t0 - 0.16);
+      const q = W.ray(ox, oy, oz, 0, 1, 0, 1.6, 'lens', false);
+      this.pos.set(sx - fx * eff, Math.min(oy - fy * eff, q ? oy + Math.max(0, q.t - 0.25) : 99), sz - fz * eff);
+    }
+    this.eff = eff;
+    // where that will not do, in a corner or under something low, the lens goes up over his head and looks down past it
+    this.jam = damp(this.jam, hk > 0.1 || a > 0.3 || this.cine || this.cutT > 0 ? 0 : clamp((1.15 - eff) / 0.65), 9, dt);
     if (this.jam > 0.01) {
       const q = W.ray(ox, oy, oz, 0, 1, 0, 0.9, 'lens', false),
         up1 = Math.min(0.56, q ? Math.max(0, q.t - 0.25) : 1) * this.jam,
@@ -192,7 +235,7 @@ export class CameraRig {
       this.pos.z += (oz - sz) * in1;
       this.pos.y += up1;
     }
-    if (this.arm > 0.5) W.ease(this.pos, 0.17);
+    if (this.arm > 0.5 && this.cut < 0.02) W.ease(this.pos, 0.17);
     // his own walk, just felt
     const m = settings.shake * (1 - a) * (1 - hk) * (1 - this.fp) * clamp(p.speed / 1.2) * (p.act === 'none' ? 1 : 0);
     if (m > 0.01) {
@@ -238,7 +281,7 @@ export class CameraRig {
       // over his head there is room to keep him. Where there is none, under a low hood in a corner, he steps out of the picture
       const h = p.ch.bonePos('head', this.cl);
       p.fadeNear(Math.hypot(h.x - this.pos.x, h.y + 0.1 - this.pos.y, h.z - this.pos.z) < 0.46 ? 0 : 9);
-    } else p.fadeNear(this.arm);
+    } else p.fadeNear(eff);
     inkU.inkNear.value = this.fp > 0.4 && !this.cine ? (p.act === 'swing' ? 0.46 : p.act === 'none' ? 0.31 : 0.38) : this.cine ? 0 : 0.26;
     const fov = settings.fov + 8 * this.fp + (a ? -14 * a : 0) + sp * 4 - this.punch * 4.5 * settings.shake;
     this.fov = damp(this.fov, fov, this.punch > 0.3 ? 30 : 8, dt);
@@ -283,14 +326,17 @@ export class CameraRig {
       c.rotateZ((noise2(t, 17) - 0.5) * 0.12 * q);
     }
     if (this.cine?.roll) c.rotateZ(this.cine.roll);
-    if (Math.abs(c.fov - this.fov) > 0.02) {
+    if (Math.abs(c.fov - this.fov) > 0.02 || this.sliced) {
       c.fov = this.fov;
       c.updateProjectionMatrix();
+      this.sliced = false;
     }
     c.updateMatrixWorld();
+    inkU.inkCut.value = 0;
+    if (this.cut > 0 && !this.cine && this.was.k <= 0 && this.fp < 0.01) this.slice(c);
     // the window: a little wider than his shoulders, from the belt up, and only for what stands well in front of him
     const S = inkU.inkSee.value;
-    if (this.cine || this.fp > 0.1 || this.arm < 0.9) S.z = 0;
+    if (this.cine || this.fp > 0.1 || this.eff < 0.9) S.z = 0;
     else {
       const e = this.cl.set(p.pos.x, this.py + 1.38 - 0.45 * this.low, p.pos.z).applyMatrix4(c.matrixWorldInverse),
         z = -e.z;
@@ -298,6 +344,26 @@ export class CameraRig {
       else S.z = 0;
       inkU.inkSeeY.value = this.py + 0.5;
     }
+  }
+  /** the near end of the picture laid along the wall (Lengyel's oblique near plane), so nothing behind its face is drawn */
+  private slice(c: T.PerspectiveCamera) {
+    const n = this.cutN,
+      at = this.cutP;
+    if ((c.position.x - at.x) * n.x + (c.position.z - at.z) * n.z > -0.05) return;
+    const k = this.plane.set(n, -(at.x + n.x * 0.015) * n.x - (at.z + n.z * 0.015) * n.z).applyMatrix4(c.matrixWorldInverse),
+      e = c.projectionMatrix.elements,
+      x = k.normal.x,
+      y = k.normal.y,
+      z = k.normal.z,
+      w = k.constant,
+      m = 2 / (x * ((Math.sign(x) + e[8]) / e[0]) + y * ((Math.sign(y) + e[9]) / e[5]) - z + w * ((1 + e[10]) / e[14]));
+    e[2] = x * m;
+    e[6] = y * m;
+    e[10] = z * m + 1;
+    e[14] = w * m;
+    c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+    this.sliced = true;
+    inkU.inkCut.value = m * 0.4;
   }
   arm0() {
     return this.arm * 0.7;
