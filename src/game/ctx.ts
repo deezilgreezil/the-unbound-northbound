@@ -34,6 +34,8 @@ export interface Ctx {
   cine: CineRunner;
   use: Interacts;
   sense: Sense;
+  stones: import('./stones').Stones;
+  air: import('../render/air').Air;
   scene: T.Scene;
   mode: 'boot' | 'title' | 'play' | 'cine' | 'pause' | 'dead' | 'end';
   time: number;

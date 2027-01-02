@@ -86,7 +86,12 @@ export class Sky {
         uniforms: { time: shared.time, clear: this.u.clear, dpr: { value: 1 } },
         transparent: true,
         depthWrite: false,
-        blending: T.AdditiveBlending,
+        // the sky leaves in the alpha how much of it is open: a cloud hides what is behind it
+        blending: T.CustomBlending,
+        blendSrc: T.DstAlphaFactor,
+        blendDst: T.OneFactor,
+        blendSrcAlpha: T.ZeroFactor,
+        blendDstAlpha: T.OneFactor,
         vertexShader: `attribute float sz; varying float a; uniform float time,clear,dpr; void main(){ vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*390.,1.); gl_Position=p.xyww; a=min(1.,sz)*clear*(.8+.2*sin(time*3.+position.x*400.))*smoothstep(.02,.14,position.y); gl_PointSize=(1.6+3.4*sz)*dpr; }`,
         fragmentShader: `varying float a; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(vec3(.85,.92,1.)*smoothstep(.5,.05,d)*a*1.6,1.); }`,
       }),

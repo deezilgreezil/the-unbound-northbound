@@ -34,7 +34,7 @@ export const ICON: Record<string, string> = {
   sense:
     '<path d="M20 8c-6 0-9 4-9 9 0 4 3 5 3 9 0 3 2 6 5 6s4-2 4-5c0-4 5-4 5-10 0-5-3-9-8-9z"/><path d="M16 18c0-3 1.5-5 4-5s4 2 4 4-3 3-3 5M6 12v14M34 12v14"/>',
   map: '<path d="M7 11l8-3 10 4 8-3v20l-8 3-10-4-8 3zM15 8v20M25 12v20"/>',
-  lure: '<path d="M20 6v7M20 27v7M6 20h7M27 20h7"/>',
+  lure: '<path d="M9 27c-2-5 1-9 5-9 4 0 8 3 7 8-1 4-10 5-12 1zM18 14c4-5 8-6 13-4M27 6l4 4-5 3"/>',
 };
 /** one word on each button, so nobody has to guess at a picture */
 const NAME: Record<string, string> = {
@@ -51,6 +51,7 @@ const NAME: Record<string, string> = {
   pause: 'Menu',
   view: 'View',
   lantern: 'Lamp',
+  lure: 'Stone',
   sense: 'Listen',
   wheel: 'Gear',
 };
@@ -121,7 +122,7 @@ export class TouchLayer {
     add('interact', 'b-use', 'Use');
     add('heal', 'b-heal', 'Treat wounds');
     add('sense', 'b-sense', 'Listen for the others');
-    add('lure', 'b-lure', 'Strike iron to lure');
+    add('lure', 'b-lure', 'Throw a stone where he is looking');
     add('wheel', 'b-gear', 'Gear: weapons, lamp, satchel, map and view');
     add('pause', 'b-pause', 'Pause');
     this.names();

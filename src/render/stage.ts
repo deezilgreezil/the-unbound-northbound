@@ -1,3 +1,4 @@
+import { shaftU } from '../world/shafts';
 import * as T from 'three';
 import { MOON, patchFog } from './fog';
 import { Post } from './post';
@@ -85,6 +86,8 @@ export class Stage {
     u.disc.value = q.disc;
     inkU.inkSh.value.setRGB(q.sh[0], q.sh[1], q.sh[2]);
     this.sky.stars.visible = h === 'night' || h === 'dusk';
+    shaftU.tint.value.setHex(q.moon);
+    shaftU.pow_.value = h === 'night' ? 0.15 : h === 'day' ? 0.3 : 0.26;
   }
   constructor(public canvas: HTMLCanvasElement) {
     this.tier = settings.quality === 'auto' ? (isTouch ? 'medium' : 'high') : settings.quality;

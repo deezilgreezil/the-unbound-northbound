@@ -238,6 +238,10 @@ h4 {
 .eye span {
   display: none;
 }
+.eye.why span {
+  color: #ffe2b0;
+}
+.eye.why span,
 .contrast .eye span {
   display: block;
   white-space: nowrap;
@@ -604,7 +608,9 @@ h4 {
   width: max-content;
   text-align: center;
   opacity: 0;
-  transition: opacity 0.4s;
+  transition:
+    opacity 0.4s,
+    margin 0.2s;
   background: #0f0c09d9;
   border-bottom: 2px solid var(--rust);
   padding: 6px 16px 7px;
@@ -1758,7 +1764,9 @@ summary {
   rotate: 45deg;
 }
 .b-lure {
-  display: none;
+  --x: 178px;
+  --y: 150px;
+  --w: 50px;
 }
 /* the thing in his blood: how far it has got runs round the edge of the button */
 .b-sense {

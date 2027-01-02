@@ -559,6 +559,7 @@ export class Overseer extends Enemy {
         if (q) {
           this.goal = { x: q.x, z: q.z };
           this.waitT = 0;
+          G.pursuit.tellWhy(q.blood ? 'Following your blood' : 'Following your prints');
           if (q.blood) this.bark('blood', 14);
           else this.bark('prints', 14);
           this.stateT = Math.min(this.stateT, 9);
@@ -935,6 +936,7 @@ export class Hound extends Enemy {
         this.aware = Math.max(this.aware, 0.6);
         this.interest(q.x, q.z, 'searching');
         this.say('dog_bark', 0.9, 1);
+        G.pursuit.tellWhy('Has your scent');
         bus.emit('scent', this);
       } else if (q) {
         this.goal = { x: q.x, z: q.z };

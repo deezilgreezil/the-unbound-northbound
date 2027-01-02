@@ -161,9 +161,40 @@ export abstract class Enemy {
   hear(x: number, z: number, l: number, kind: string, by: string) {
     if (!this.alive || this.opt.dormant || this.act === 'dead') return;
     l *= this.hearing;
+    const was = RANK[this.alert],
+      say = () => {
+        if (RANK[this.alert] <= was) return;
+        const p = G.player,
+          f = kind === 'step' ? G.world.surf(p.pos.x, p.pos.z, p.pos.y) : '';
+        G.pursuit.tellWhy(
+          kind === 'step'
+            ? p.speed > 4
+              ? 'Heard you running'
+              : f === 'wood'
+                ? 'Heard you on the boards'
+                : f === 'water'
+                  ? 'Heard you in the water'
+                  : f === 'leaf'
+                    ? 'Heard you in the leaves'
+                    : 'Heard your footsteps'
+            : ({ iron: 'Heard the iron', stone: 'Heard the stone', shot: 'Heard the shot', door: 'Heard a door', bell: 'Heard the bell', bird: 'Birds went up', hit: 'Heard a blow' } as Record<string, string>)[kind] || 'Heard something',
+        );
+      };
+    if (kind === 'stone' && RANK[this.alert] < 5) {
+      // once he goes and looks. Twice he looks harder. After that he asks himself who is throwing
+      if (G.time - this.fooledT > 40) this.fooled = 0;
+      this.fooled++;
+      this.fooledT = G.time;
+      this.aware = Math.max(this.aware, 0.45);
+      if (this.cunning > 0 && this.fooled > 2) this.interest(G.player.pos.x + rnd.range(-4, 4), G.player.pos.z + rnd.range(-4, 4), 'searching');
+      else this.interest(x + rnd.range(-0.8, 0.8), z + rnd.range(-0.8, 0.8), 'investigating');
+      say();
+      return;
+    }
     if (kind === 'iron' && RANK[this.alert] < 5) {
       this.aware = Math.max(this.aware, 0.55);
       this.interest(x + rnd.range(-1, 1), z + rnd.range(-1, 1), 'investigating');
+      say();
       return;
     }
     this.aware = Math.min(1.2, this.aware + l * (kind === 'shot' ? 1.4 : kind === 'step' ? 0.34 : 0.7));
@@ -177,8 +208,10 @@ export abstract class Enemy {
       this.know = { x, z, t: G.time };
       if (RANK[this.alert] < 2) this.setAlert('suspicious');
     }
-    void by;
+    if (by === 'player' || kind === 'bird') say();
   }
+  private fooled = 0;
+  private fooledT = -99;
   interest(x: number, z: number, a: Alert) {
     this.know = { x, z, t: G.time };
     if (RANK[a] > RANK[this.alert] || this.alert === 'recovering') this.setAlert(a);
@@ -217,11 +250,13 @@ export abstract class Enemy {
             this.know = { x: p.pos.x, z: p.pos.z, t: G.time };
             G.pursuit.lastSeen = { x: p.pos.x, z: p.pos.z, t: G.time };
             if (!engaged) {
+              G.pursuit.tellWhy(G.pursuit.plain());
               this.setAlert('hunting');
               this.shout();
             }
           } else if (this.aware > 0.4 && RANK[this.alert] < 2) {
             this.know = { x: p.pos.x, z: p.pos.z, t: G.time };
+            G.pursuit.tellWhy(G.pursuit.plain());
             this.setAlert('suspicious');
           }
         }
@@ -234,6 +269,7 @@ export abstract class Enemy {
         this.aware = Math.min(0.62, this.aware + dt * (0.11 + (0.4 + 0.25 * p.speed) * v * (1 - d / Math.max(1, range * 0.62))) * diff().aggro);
         if (this.aware > 0.4 && RANK[this.alert] < 2) {
           this.know = { x: p.pos.x, z: p.pos.z, t: G.time };
+          G.pursuit.tellWhy('Caught you moving, off to one side');
           this.setAlert('suspicious');
         }
       }
@@ -253,6 +289,7 @@ export abstract class Enemy {
         this.aware = Math.max(this.aware, 0.6);
         this.interest(d.x, d.z, 'investigating');
         bus.emit('noticed', { e: this, d });
+        G.pursuit.tellWhy(d.body ? 'Found a body' : 'Found a door open');
         if (d.body) this.foundBody(d.x, d.z);
         return;
       }
@@ -670,7 +707,7 @@ export abstract class Enemy {
     this.air = null;
     this.vel.multiplyScalar(0.25);
     this.begin('downed', 'landback', { fade: 26, rate: s ? 1.6 : 1 });
-    G.stage.fx.dust(this.pos.x, this.pos.y + 0.05, this.pos.z, s ? 12 : 6, 0.2, 0.4);
+    G.stage.fx.dust(this.pos.x, this.pos.y + 0.05, this.pos.z, s ? 8 : 5, 0.12, 0.3);
     sound.play('woodfall', { x: this.pos.x, y: this.pos.y, z: this.pos.z, v: 0.7, r: 0.8 });
     if (s) {
       sound.play('slam', { v: 0.8 });
@@ -694,7 +731,7 @@ export abstract class Enemy {
     sound.play('hit', { x: this.pos.x, y: 1.2, z: this.pos.z, v: 1, r: 0.8 });
     G.cam.shake(0.4);
     G.hitstop = Math.max(G.hitstop, 0.07);
-    G.stage.fx.dust(this.pos.x, this.pos.y + 1.2, this.pos.z, 10, 0.25, 0.5);
+    G.stage.fx.dust(this.pos.x, this.pos.y + 1.2, this.pos.z, 5, 0.11, 0.26);
     if (settings.gore) G.stage.fx.blood(this.pos.x, this.pos.y + 1.4, this.pos.z, 0, 0, 10, this.dark);
     bus.emit('splat', this);
     for (const b of G.world.burn)

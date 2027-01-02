@@ -1,3 +1,4 @@
+import { shafts } from './shafts';
 import { INK, inkify } from '../render/ink';
 import * as T from 'three';
 import { Builder, type Opening } from './builder';
@@ -38,6 +39,7 @@ export interface Pick {
   t: number;
 }
 /** Owns everything standing still: geometry, colliders, navigation, doors, fires and lights. */
+/** windows let the light in */
 export class World {
   group = new T.Group();
   col = new Collision();
@@ -444,6 +446,8 @@ export class World {
     this.group.add(this.plants.group);
     this.water = waterMesh();
     this.group.add(this.water);
+    const sh = shafts(this.b.panes, this.col, (x, y, z) => this.rain.indoors(x, y, z));
+    if (sh) this.group.add(sh);
     this.nav = new Nav(this.col);
     if (landNow().id !== 'ashcroft') {
       this.nav.tall = new Float32Array(this.nav.w.length);

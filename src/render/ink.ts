@@ -82,7 +82,12 @@ void RE_Direct_Ink(const in IncidentLight L,const in vec3 gP,const in vec3 gN,co
  float g0=dot(iB,vec3(.3,.55,.15)); iB=mix(vec3(g0),iB,.58+.27*br); outgoingLight=iB*hue*(min(l2,3.6)*1.12+.04); ${std ? 'outgoingLight+=min(iSp*.05,vec3(.35))*(1.-roughnessFactor)*(.1+iB);' : ''}
  ${std && kind === 'env' ? 'outgoingLight=mix(outgoingLight,vec3(.010,.007,.010),iEdge()*.94);' : ''}
  outgoingLight+=totalEmissiveRadiance; }`;
-    f = f.replace('#include <opaque_fragment>', fin + '\n#include <opaque_fragment>' + (fig ? '\ngl_FragColor.a=.5;' : ''));
+    const water = f.includes('float pud;')
+      ? `if(pud>.03){ vec3 pv=normalize(vIp-cameraPosition); float fr=pow(1.-max(-pv.y,0.),3.); float e=smoothstep(.30,.36,pud); vec3 rf=reflect(pv,vec3(0.,1.,0.)); float cl=smoothstep(.46,.52,iN(rf.xz/(rf.y+.25)*1.6+time*.01));
+ float ring=0.; for(int i=0;i<2;i++){ vec2 g=vIp.xz*2.2+float(i)*.5,c=floor(g)+float(i)*vec2(13.,7.); float h=iH(c),t=fract(time*1.1+h); vec2 o=vec2(iH(c+3.),iH(c+5.))*.5-.25; float d=length(fract(g)-.5-o); ring+=smoothstep(.05,.02,abs(d-t*.24))*(1.-t); }
+ vec3 sk=fogColor*(.95+.9*cl+1.3*fr)+vec3(.01,.016,.03); outgoingLight=mix(outgoingLight,sk+flash*.25,e*(.26+.48*fr)); outgoingLight+=e*(ring*wet*.5*sk+min(iSp*.06,vec3(.8))); outgoingLight*=1.-.55*smoothstep(.16,.24,pud)*smoothstep(.36,.30,pud); }`
+      : '';
+    f = f.replace('#include <opaque_fragment>', fin + water + '\n#include <opaque_fragment>' + (fig ? '\ngl_FragColor.a=.5;' : ''));
     if (kind === 'env' && std)
       f = f.replace(
         '#include <clipping_planes_fragment>',

@@ -37,12 +37,23 @@ export class Pursuit {
   lastSeen = { x: 0, z: 0, t: -99 };
   disturbed: { x: number; z: number; t: number; body?: boolean }[] = [];
   /** where each of them is looking, and where somebody has looked already, so that two do not turn over the same ground */
+  /** what gave him away last, in words he can learn from */
+  why = { t: '', at: -99 };
+  tellWhy(t: string) {
+    if (G.time - this.why.at > 2.5 || !this.why.t) this.why = { t, at: G.time };
+  }
+  /** the plainest reason he could be seen just now */
+  plain() {
+    const p = G.player;
+    return p.lantern ? 'Saw your lamp' : p.speed > 4 ? 'Saw you running' : G.world.lights.at(p.pos.x, p.pos.y + 1, p.pos.z) > 0.45 ? 'Saw you in the light' : p.speed > 0.6 ? (p.crouching ? 'Saw you move' : 'Saw you walking') : p.crouching ? 'Saw you' : 'Saw you standing there';
+  }
   sweep: { x: number; z: number; t: number; e: any }[] = [];
   reset() {
     this.tracks = [];
     this.noises = [];
     this.disturbed = [];
     this.sweep = [];
+    this.why = { t: '', at: -99 };
     this.level = 0;
     this.exposure = 0;
     this.lastSeen.t = -99;
@@ -108,7 +119,7 @@ export class Pursuit {
     x: number,
     z: number,
     r: number,
-    kind: 'step' | 'hit' | 'shot' | 'iron' | 'door' | 'bell' | 'voice' = 'step',
+    kind: 'step' | 'hit' | 'shot' | 'iron' | 'door' | 'bell' | 'voice' | 'stone' | 'bird' = 'step',
     by: 'player' | 'world' = 'player',
   ) {
     const k =

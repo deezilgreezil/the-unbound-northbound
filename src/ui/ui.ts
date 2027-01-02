@@ -479,6 +479,12 @@ export class Ui {
           ? 'Crouch to move quietly. Strike an unaware enemy from behind to put him down.'
           : `Crouch ${L('crouch')} to move quietly. Strike an unaware enemy from behind to put him down. Strike iron ${L('lure')} to draw them somewhere else.`,
       },
+      stone: {
+        n: 'Stones',
+        act: ['lure'],
+        of: 1,
+        t: t ? 'Hold Stone, look where you want it, and let go. Whoever hears it will go and look.' : `Hold ${L('lure')}, look where you want it, and let go. Whoever hears the stone will go and look. They stop believing it after two.`,
+      },
       cover: {
         n: 'Cover',
         act: ['crouch'],
@@ -662,7 +668,11 @@ export class Ui {
       S(E.hym.children[1].children[0], 'width', ((hy.left / hy.len) * 100).toFixed(0) + '%');
     }
     E.eye.className = 'eye on l' + Math.max(L, watched > 0.55 ? 4 : 0) + (st || aw > 0.1 || hy ? '' : ' quiet');
-    T(E.eye.children[1], G.boss?.active ? '' : st);
+    const Y = G.pursuit.why,
+      told = !G.boss?.active && L >= 2 && L < 6 && !!Y.t && G.time - Y.at < 3.4;
+    E.eye.classList.toggle('why', told);
+    E.tip.style.marginTop = told ? '22px' : '';
+    T(E.eye.children[1], G.boss?.active ? '' : told ? Y.t : st);
     S(E.eye.children[0], '--a', clamp(aw).toFixed(2));
     let di = 0;
     for (const e of G.enemies) {
@@ -697,6 +707,13 @@ export class Ui {
       E.beat.classList.toggle('good', Math.abs(b.t - 1) < 0.17);
     }
     this.arrow();
+    // something to throw, while he is down and somebody near has not seen him
+    const sly = p.crouching && !p.disarm && L < 5 && G.enemies.some((e) => e.alive && !e.hiddenFoe && dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z) < 26);
+    if (sly && !settings.known.stone && L < 2) {
+      settings.known.stone = 1;
+      saveSettings();
+      this.tip('stone');
+    }
     G.touch.state({
       interact: !!c || p.act === 'grab' || !!G.ch.beat,
       reload: w.kind === 'gun' && p.mag() < (w.mag || 99) && G.inv.count(w.ammo!) > 0,
@@ -705,6 +722,7 @@ export class Ui {
       heavy: w.kind !== 'gun' || !!(!p.fin && p.finishable()),
       heal: p.hp < 72 || p.bleeding,
       sense: G.sense.has && !G.ch.flags.nosense,
+      lure: sly && !(w.kind === 'gun' && p.mag() < (w.mag || 99) && G.inv.count(w.ammo!) > 0),
     });
     this.cues();
     // nothing wrong for a while: the bars, the weapon and the errand leave the picture, and come back the moment they matter
@@ -857,7 +875,11 @@ export class Ui {
       Y.dataset.tell = e.tellT > 0 && e.tellT < 0.75 ? (e.tellRed ? 'red' : 'pale') : '';
     }
     Y.classList.toggle('on', onY);
-    if (p.fightK > 0.5 && !settings.known.lock && !p.eye && this.fightT > 3.5 && G.stats.kills > 0) this.tip('lock');
+    if (p.fightK > 0.5 && !settings.known.lock && !settings.known.locktip && !p.eye && this.fightT > 3.5 && G.stats.kills > 0) {
+      settings.known.locktip = 1;
+      saveSettings();
+      this.tip('lock');
+    }
     this.fightT = p.fightK > 0.5 ? this.fightT + 1 / 60 : 0;
     const E = this.el.fin;
     E.classList.toggle('on', !!fin);
@@ -1375,7 +1397,7 @@ export class Ui {
           [L('reload'), 'Reload'],
           [L('heal'), 'Treat wounds'],
           [L('interact'), 'Use, pick up, break free. On wet ground with somebody near: hide in the mud'],
-          [L('lure'), 'Strike iron to lure'],
+          [L('lure'), 'Tap: strike iron, and they come to it. Hold and let go: throw a stone where he is looking'],
           ...(G.sense.has ? [[L('sense'), 'Listen for the others'] as [string, string]] : []),
           [L('wheel'), 'Everything he carries, on one ring'],
           [L('lantern'), 'Lantern'],

@@ -42,6 +42,7 @@ export class Taken extends Hollow {
       dx = p.pos.x - this.pos.x,
       dz = p.pos.z - this.pos.z,
       d = Math.hypot(dx, dz);
+    if (this.kneeling && this.torn < 2 && this.act === 'kneel') return this.upAgain();
     if (this.act === 'torn') return this.fight(dt, d);
     if (this.act === 'blow') return this.strike(dt, d, yawOf(dx, dz));
     if (this.act !== 'none') {
@@ -49,7 +50,7 @@ export class Taken extends Hollow {
       return super.think(dt);
     }
     // it is he who stops it, and only between one blow and the next
-    if ((this.torn === 0 && this.hp < this.maxHp * 0.64) || (this.torn === 1 && this.hp < this.maxHp * 0.3)) return this.tear();
+    if ((this.torn === 0 && this.hp < this.maxHp * 0.64) || (this.torn === 1 && this.hp < this.maxHp * 0.34 && G.time - this.tornAt > 7)) return this.tear();
     this.know = { x: p.pos.x, z: p.pos.z, t: G.time };
     this.alert = 'engaged';
     const wild = this.torn > 0,
@@ -163,7 +164,7 @@ export class Taken extends Hollow {
       if (b.red) {
         sound.play('slam', { x: this.pos.x, y: 0.2, z: this.pos.z, v: 0.6 });
         sound.play('chain', { x: this.pos.x, y: 1, z: this.pos.z, v: 0.7 });
-        G.stage.fx.dust(this.pos.x + Math.sin(this.yaw), this.pos.y, this.pos.z + Math.cos(this.yaw), 7, 0.2, 0.4);
+        G.stage.fx.dust(this.pos.x + Math.sin(this.yaw), this.pos.y, this.pos.z + Math.cos(this.yaw), 5, 0.12, 0.3);
       }
       if (d < b.reach && Math.abs(wrap(to - this.yaw)) < b.arc)
         p.hit(b.dmg, this.pos.x, this.pos.z, { bleed: 0.25, heavy: b.red, red: b.red, by: this });
@@ -180,9 +181,25 @@ export class Taken extends Hollow {
       Tokens.drop(this);
     }
   }
+  /** driven to his knees before he has had his say, it is he who gets up */
+  kneel(t: number) {
+    if (this.torn < 2 && this.alive) return this.upAgain();
+    super.kneel(t);
+  }
+  private tornAt = -99;
+  private upAgain() {
+    this.kneeling = false;
+    this.poise = 100;
+    this.hp = Math.max(this.hp, this.maxHp * (this.torn ? 0.2 : 0.52));
+    if (G.time - this.tornAt > 7) return this.tear();
+    this.begin('stagger', 'stagger', { rate: 0.9, fade: 18 });
+    this.hurtSound();
+  }
   /** his own hands come up, and stop */
   private tear() {
     this.torn++;
+    this.tornAt = G.time;
+    this.hp = Math.max(this.hp, this.maxHp * (this.torn === 1 ? 0.52 : 0.2));
     this.spared = true;
     this.tellT = 0;
     this.more = 0;

@@ -20,6 +20,8 @@ import { Inventory } from './game/inventory';
 import { Pursuit } from './game/pursuit';
 import { Sense } from './game/sense';
 import { Interacts } from './game/interact';
+import { Stones } from './game/stones';
+import { Air } from './render/air';
 import { CineRunner } from './game/cinematic';
 import { chapterEight, chapterFive, chapterFour, chapterNine, chapterSeven, chapterSix, chapterTen, epilogue, chapterThree, chapterTwo, load, makeChapters, newGame, resume, toOne, travel } from './game/chapters';
 import * as roadlib from './game/road';
@@ -108,6 +110,8 @@ async function start() {
   G.cam = new CameraRig();
   G.player = new Player();
   G.use = new Interacts();
+  G.stones = new Stones();
+  G.air = new Air(G.stage.tier);
   G.sense = new Sense();
   G.cine = new CineRunner();
   makeChapters();
@@ -215,6 +219,7 @@ export function step(dt: number) {
     G.pursuit.update(s);
     G.ch.update(s);
     G.sense.update(s);
+    G.stones.update(s);
     G.stats.time += G.mode === 'play' ? dt : 0;
     G.touch.show(I.device === 'touch' && G.mode === 'play' && !G.ui.open);
     I.ui = G.mode !== 'play';
@@ -271,7 +276,10 @@ export function draw(dt: number) {
   g.aim.value = G.cam.aimK;
   g.desat.value = damp(g.desat.value, G.mode === 'dead' ? 0.1 : 0.88, 2, dt);
   const f = G.mode === 'cine' && G.cam.cine ? G.cam.cine.l : G.mode === 'title' ? new T.Vector3(-14.5, 0, 113) : G.player.pos;
+  if (G.mode !== 'title' && G.mode !== 'boot') G.air.update(G.mode === 'pause' ? 0 : Math.min(dt, 0.05), c.position);
   S.frame(G.mode === 'pause' ? 0.0001 : dt, f);
+  g.exposure.value *= G.mode === 'play' ? G.air.eyes : 1;
+  G.air.paint(G.mode === 'pause' ? 0 : dt);
   S.render();
   const fw = new T.Vector3();
   c.getWorldDirection(fw);

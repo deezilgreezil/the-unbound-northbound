@@ -20,6 +20,8 @@ export interface Opening {
 }
 export class Builder {
   bufs = new Map<string, Buf>();
+  /** every window cut, so the light can find its way in */
+  panes: { c: T.Vector3; u: T.Vector3; w: number; h: number }[] = [];
   rng = new Rng(77);
   m = new T.Matrix4();
   private stack: T.Matrix4[] = [];
@@ -216,6 +218,17 @@ export class Builder {
       t = o.t ?? 0.035,
       ax = o.axis ?? 'x',
       g = o.gap ?? (INK ? -0.003 : 0.006); // drawn walls carry their own ink lines
+    for (const q of op)
+      if (q.y0 > 0.4 && q.b - q.a < 2.6 && q.y1 - q.y0 < 2.4) {
+        const c = (q.a + q.b) / 2,
+          y = (q.y0 + q.y1) / 2;
+        this.panes.push({
+          c: ax === 'x' ? this.world(c, y, z) : this.world(z, y, c),
+          u: (ax === 'x' ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 0, 1)).transformDirection(this.m),
+          w: q.b - q.a,
+          h: q.y1 - q.y0,
+        });
+      }
     const put = (u: number, y: number, du: number, dy: number, dz = 0) => {
       if (dy < 0.03 || du < 0.03) return;
       ax === 'x'

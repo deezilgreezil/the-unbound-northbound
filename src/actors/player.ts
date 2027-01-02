@@ -756,7 +756,25 @@ export class Player {
     if (H.has('heal')) this.startHeal();
     if (H.has('reload')) this.startReload();
     I.listens = G.sense.has;
-    if (free && (I.device === 'pad' && I.listens ? H.has('reload') && !this.gun : H.has('lure'))) this.lure();
+    // a tap strikes iron where he stands. Held, he has a stone in his hand, and it goes where he is looking when he lets go
+    const on = I.device === 'pad' && I.listens ? 'reload' : 'lure',
+      may = free && !this.disarm && !this.walkTo && !(on === 'reload' && this.gun) && G.stones.wait <= 0;
+    if (H.has(on) && may) this.stoneT = 0.001;
+    else if (this.stoneT > 0) {
+      const up = !I.down.has(on),
+        show = this.stoneT > (I.device === 'touch' ? 0.02 : 0.24);
+      if (!may) {
+        this.stoneT = 0;
+        G.stones.aim(false);
+      } else if (up) {
+        this.stoneT = 0;
+        if (show || I.device === 'touch') this.toss();
+        else this.lure();
+      } else {
+        this.stoneT += dt;
+        if (show) G.stones.aim(true);
+      }
+    }
     // the haft comes up: a fresh press turns a blow aside, a held one only softens it
     const g =
       !this.gun &&
@@ -1742,6 +1760,15 @@ export class Player {
     G.input.aimToggle = false;
     this.ch.an.set('hi', 'heal', { loop: false, restart: true, rate: this.ch.an.dur('heal') / this.overDur });
     sound.play('cloth', { v: 0.8 });
+  }
+  private stoneT = 0;
+  private toss() {
+    this.yaw = G.cam.yaw;
+    G.stones.aim(false);
+    const low = this.crouching;
+    if (!this.use('f_over', 0.72)) return;
+    this.crouching = low;
+    later(() => this.alive && G.mode === 'play' && G.stones.throw(), 190);
   }
   lure() {
     const f = this.use('hammer1', 0.7, undefined);
