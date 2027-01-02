@@ -21,6 +21,7 @@ export interface Ctx {
   world: World;
   input: Input;
   touch: TouchLayer;
+  wheel: import('../ui/wheel').Wheel;
   player: Player;
   cam: CameraRig;
   enemies: Enemy[];

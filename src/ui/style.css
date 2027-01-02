@@ -1482,12 +1482,13 @@ summary {
   inset: 0;
   pointer-events: auto;
   touch-action: none;
+  opacity: var(--ho, 1);
 }
 .stick {
   position: absolute;
-  width: calc(124px * var(--tc));
-  height: calc(124px * var(--tc));
-  margin: calc(-62px * var(--tc));
+  width: calc(124px * var(--tc) * var(--sk, 1));
+  height: calc(124px * var(--tc) * var(--sk, 1));
+  margin: calc(-62px * var(--tc) * var(--sk, 1));
   left: calc(104px * var(--tc) + var(--sl));
   top: calc(100% - 104px * var(--tc) - var(--sb));
   border-radius: 50%;
@@ -1543,10 +1544,11 @@ summary {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: #f1e6cc;
-  background: #0d0a07a6;
-  border: 1.5px solid #d9c9a27a;
-  transition: opacity 0.15s;
+  color: #f3ead4;
+  background: radial-gradient(circle at 36% 26%, #4a4136cc, #1c1712d0 58%, #0e0b08d9);
+  border: 1.5px solid #b9a57acc;
+  box-shadow: inset 0 0 0 2.5px #0c0907b0, inset 0 2px 3px 2px #e9d9b226, 0 1px 5px #0009;
+  transition: opacity 0.35s;
 }
 .tb svg {
   width: 58%;
@@ -1607,7 +1609,29 @@ summary {
 /* nobody to hit: the fighting buttons step back, and still answer */
 .touch.peace .b-heavy,
 .touch.peace .b-aim {
-  opacity: 0.42;
+  opacity: 0.26;
+}
+.touch.peace .b-fire,
+.touch.peace .b-dodge {
+  opacity: 0.6;
+}
+.hush .touch.peace .tb:not(.b-use):not(.on):not([data-cue^='gold']):not(.hide) {
+  opacity: 0.3;
+}
+.hush .touch.peace .b-heavy,
+.hush .touch.peace .b-aim {
+  opacity: 0.14 !important;
+}
+/* the lesson on the screen is about this one */
+.tb.lesson {
+  opacity: 1 !important;
+  animation: lesson 1.1s infinite;
+}
+@keyframes lesson {
+  50% {
+    border-color: #ffe2a6;
+    box-shadow: 0 0 0 3px #ffcf7a77, 0 0 16px #ffb04a88;
+  }
 }
 .b-fire {
   --x: 22px;
@@ -1758,36 +1782,136 @@ summary {
   text-shadow: none;
 }
 
-.tb.b-next,
-.tb.b-lantern,
-.tb.b-view,
-.tb.b-inv,
+.tb.b-gear,
 .tb.b-pause {
-  --w: 46px;
+  --w: 48px;
   bottom: auto;
-  top: calc(12px + var(--st));
+  top: calc(10px + var(--st));
 }
-.b-next b,
-.b-lantern b,
-.b-view b,
-.b-inv b,
+.b-gear b,
 .b-pause b {
   font-size: calc(10.5px * var(--tc));
 }
 .b-pause {
   --x: 12px;
 }
-.b-inv {
-  --x: 64px;
+.b-gear {
+  --x: 70px;
 }
-.b-lantern {
-  --x: 116px;
+/* everything he carries, on one ring */
+.wheel {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background: radial-gradient(circle at 50% 50%, #0a0705d9 0, #0a0705b0 34vmin, #0a070566 75vmin);
+  touch-action: none;
+  --r: min(37vmin, 210px);
 }
-.b-view {
-  --x: 168px;
+.wheel.on {
+  display: block;
+  pointer-events: auto;
+  animation: ring 0.12s ease-out;
 }
-.b-next {
-  --x: 220px;
+@keyframes ring {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.ws {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(21vmin, 104px);
+  height: min(21vmin, 104px);
+  margin: calc(min(21vmin, 104px) / -2);
+  transform: translate(calc(var(--cx) * var(--r) * 1.32), calc(var(--cy) * var(--r)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #f3ead4;
+  background: radial-gradient(circle at 36% 26%, #4a4136, #1c1712 58%, #0e0b08);
+  border: 1.5px solid #b9a57a;
+  box-shadow: inset 0 0 0 3px #0c0907b0, 0 2px 8px #000a;
+}
+.ws svg {
+  width: 48%;
+  height: 48%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.ws svg .f {
+  fill: currentColor;
+}
+.ws b {
+  font: 400 max(10px, min(2.9vmin, 14px)) / 1.02 var(--sc);
+  max-width: 88%;
+  text-align: center;
+  pointer-events: none;
+}
+.ws.cur {
+  border-color: var(--ember);
+}
+.ws.sel {
+  background: #b4532a;
+  border-color: #ffe0ad;
+}
+.wheel .mid {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: min(44vmin, 250px);
+  text-align: center;
+  font: 400 min(6.4vmin, 28px) / 1.05 var(--sc);
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+.wheel .mid small {
+  display: block;
+  font: 400 0.62em / 1.3 var(--bd, inherit);
+  color: #ffce8e;
+}
+.wheeling .touch,
+.wheeling .tip,
+.wheeling .nav,
+.wheeling .prompt,
+.wheeling .spot,
+.wheeling .ret {
+  opacity: 0 !important;
+}
+/* all quiet: the picture is left alone */
+.vit,
+.wpn {
+  transition: opacity 0.9s;
+}
+.hush .vit,
+.hush .wpn,
+.hush .obj.small,
+.hush .eye.quiet {
+  opacity: 0;
+}
+[data-dev='touch'] .wpn.lazy {
+  opacity: 0;
+}
+.vit,
+.obj,
+.eye,
+.wpn,
+.tip {
+  zoom: var(--hs, 1);
+}
+.touch.busy .teach {
+  opacity: 0;
+}
+.less dd {
+  max-width: 46em;
 }
 .lefty .tb {
   right: auto;
@@ -1853,8 +1977,8 @@ summary {
 }
 [data-dev='touch'] .wpn {
   bottom: auto;
-  top: calc(64px + var(--st));
-  right: calc(14px + var(--sr));
+  top: calc(20px * var(--tc) + var(--st));
+  right: calc(128px * var(--tc) + var(--sr));
 }
 [data-dev='touch'] .wpn .am b {
   font-size: 1.4em;
@@ -2153,10 +2277,8 @@ summary {
 .calm .tb.b-dodge,
 .calm .tb.b-heavy,
 .calm .tb.b-reload,
-.calm .tb.b-next,
 .calm .tb.b-heal,
 .calm .tb.b-lure,
-.calm .tb.b-lantern,
 .calm .tb.b-crouch {
   display: none !important;
 }

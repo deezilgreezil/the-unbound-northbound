@@ -33,6 +33,7 @@ export const ICON: Record<string, string> = {
   next: '<path d="M10 15h18l-4-4M30 25H12l4 4"/>',
   sense:
     '<path d="M20 8c-6 0-9 4-9 9 0 4 3 5 3 9 0 3 2 6 5 6s4-2 4-5c0-4 5-4 5-10 0-5-3-9-8-9z"/><path d="M16 18c0-3 1.5-5 4-5s4 2 4 4-3 3-3 5M6 12v14M34 12v14"/>',
+  map: '<path d="M7 11l8-3 10 4 8-3v20l-8 3-10-4-8 3zM15 8v20M25 12v20"/>',
   lure: '<path d="M20 6v7M20 27v7M6 20h7M27 20h7"/>',
 };
 /** one word on each button, so nobody has to guess at a picture */
@@ -51,6 +52,7 @@ const NAME: Record<string, string> = {
   view: 'View',
   lantern: 'Lamp',
   sense: 'Listen',
+  wheel: 'Gear',
 };
 /** presses after which a button's name is no longer needed */
 const LEARN = 5;
@@ -115,13 +117,10 @@ export class TouchLayer {
     add('reload', 'b-reload', 'Reload');
     add('heavy', 'b-heavy', 'Heavy strike');
     add('interact', 'b-use', 'Use');
-    add('next', 'b-next', 'Next weapon');
     add('heal', 'b-heal', 'Treat wounds');
     add('sense', 'b-sense', 'Listen for the others');
     add('lure', 'b-lure', 'Strike iron to lure');
-    add('lantern', 'b-lantern', 'Lantern');
-    add('view', 'b-view', 'First or third person');
-    add('inventory', 'b-inv', 'Satchel');
+    add('wheel', 'b-gear', 'Gear: weapons, lamp, satchel, map and view');
     add('pause', 'b-pause', 'Pause');
     this.names();
     // until each thumb has been used once, say what it does
@@ -173,6 +172,10 @@ export class TouchLayer {
   names() {
     for (const b of this.btns) b.el.classList.toggle('known', (settings.known[b.a] || 0) >= LEARN);
   }
+  /** light up the button a lesson is about */
+  teach(a?: Act[]) {
+    for (const b of this.btns) b.el.classList.toggle('lesson', !!a?.includes(b.a));
+  }
   name(a: Act, w: string) {
     const b = this.btns.find((q) => q.a === a)! as B & { nm?: string };
     if (b.nm === w) return;
@@ -200,7 +203,7 @@ export class TouchLayer {
     if (e.cancelable) e.preventDefault();
     this.inp.setDev('touch');
     this.sync(e.touches);
-    this.R = 58 * settings.touchScale;
+    this.R = 58 * settings.touchScale * settings.stickScale;
     for (const t of Array.from(e.changedTouches)) {
       const el = (t.target as HTMLElement).closest?.('.tb') as HTMLElement | null;
       const b = el && this.btns.find((q) => q.el === el);
@@ -216,11 +219,21 @@ export class TouchLayer {
         }
         continue;
       }
-      const left = settings.leftHanded ? t.clientX > innerWidth * 0.55 : t.clientX < innerWidth * 0.45;
+      if (t.clientY < innerHeight * 0.26) bus.emit('peek');
+      let left = settings.leftHanded ? t.clientX > innerWidth * 0.55 : t.clientX < innerWidth * 0.45;
+      let hx = t.clientX,
+        hy = t.clientY;
+      if (settings.fixedStick && left && this.mid === null) {
+        // it waits where it was put: a thumb near it steers, a thumb anywhere else looks
+        const q = this.stick.getBoundingClientRect();
+        hx = q.left + q.width / 2;
+        hy = q.top + q.height / 2;
+        left = Math.hypot(t.clientX - hx, t.clientY - hy) < this.R * 2;
+      }
       if (left && this.mid === null) {
         this.mid = t.identifier;
-        this.ox = clamp(t.clientX, this.R + 12, innerWidth - this.R - 12);
-        this.oy = clamp(t.clientY, this.R + 12, innerHeight - this.R - 12);
+        this.ox = clamp(hx, this.R + 12, innerWidth - this.R - 12);
+        this.oy = clamp(hy, this.R + 12, innerHeight - this.R - 12);
         this.stick.style.left = this.ox + 'px';
         this.stick.style.top = this.oy + 'px';
         this.stick.classList.add('on');
@@ -244,7 +257,7 @@ export class TouchLayer {
       dx /= l;
       dy /= l;
     }
-    if (l > 1.7) {
+    if (l > 1.7 && !settings.fixedStick) {
       this.ox = x - dx * this.R * 1.7;
       this.oy = y - dy * this.R * 1.7;
       this.stick.style.left = this.ox + 'px';
@@ -281,7 +294,7 @@ export class TouchLayer {
     st.className = 'stick';
     g.append(st);
     for (const b of this.btns) {
-      if (['lure', 'heal', 'reload'].includes(b.a) || (b.a === 'sense' && !G.sense.has)) continue;
+      if (['lure', 'heal', 'reload', 'sense'].includes(b.a)) continue;
       const e = b.el.cloneNode(true) as HTMLElement;
       e.classList.remove('hide', 'on', 'held');
       e.removeAttribute('role');

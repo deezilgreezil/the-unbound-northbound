@@ -2,6 +2,7 @@ import * as T from 'three';
 import { G, later } from '../game/ctx';
 import { Character } from './character';
 import { UP, spineTwist, twist } from './pose';
+import { Feet } from './feet';
 import { INK } from '../render/ink';
 import { WEAPONS, type Weapon } from '../game/items';
 import { sound } from '../audio/audio';
@@ -208,7 +209,7 @@ export class Player {
   private legYaw = 0;
   private yawV = 0;
   /** what the body does on top of the clips: banking, pushing off, looking about, breathing */
-  private sway = { yaw: 0, sp: 0, rate: 0, acc: 0, roll: 0, push: 0, look: 0, tilt: 0, br: 0, easy: 0, still: true };
+  private sway = { yaw: 0, sp: 0, rate: 0, acc: 0, roll: 0, push: 0, look: 0, tilt: 0, br: 0, easy: 0, spent: 0, still: true };
   private pitch = 0;
   spread = 0;
   private healId = '';
@@ -265,6 +266,7 @@ export class Player {
     g.position.y = 0.17;
     this.lampMesh.add(g);
     this.lampSrc = G.world.lights.add(0, 0, 0, 0xffab5a, 5, 10, { flicker: 0.1, prio: 3, on: false, keep: true });
+    this.feet = new Feet(this.ch.an);
     this.trail = new Trail(G.scene);
     this.glints = new Glints(G.scene);
     this.chain = new ChainLine(G.scene, G.world.mats.iron);
@@ -496,7 +498,16 @@ export class Player {
       this.stam = Math.max(0, this.stam - dt * 11);
       this.noRegen = 0.7;
     } else if (this.noRegen <= 0) this.stam = Math.min(100, this.stam + dt * (this.speed < 0.5 ? 26 : 17));
-    const k = tgt > 0 ? 10 : 12;
+    // a man this size takes a stride to get going, and one to stop; flung the other way at a run, he plants first
+    const going = Math.hypot(this.vel.x, this.vel.z);
+    if (tgt > 3 && going > 3.4 && this.plantT <= -0.4 && canMove && this.act === 'none' && (this.vel.x * dx + this.vel.z * dz) / going < -0.4) {
+      this.plantT = 0.15;
+      G.stage.fx.dust(this.pos.x, this.pos.y, this.pos.z, 3, 0.1, 0.25);
+      sound.play(W.surf(this.pos.x, this.pos.z, this.pos.y) === 'wood' ? 'step_wood' : 'step_dirt', { v: 0.7 });
+    }
+    this.plantT -= dt;
+    if (this.plantT > 0) tgt *= 0.15;
+    const k = tgt > 0 ? (this.plantT > 0 ? 16 : going < 0.8 ? 7.5 : 10) : going > 4.4 ? 8 : 12;
     this.vel.x = damp(this.vel.x, dx * tgt, k, dt);
     this.vel.z = damp(this.vel.z, dz * tgt, k, dt);
     if (!canMove) this.actionMove(dt);
@@ -2213,6 +2224,7 @@ export class Player {
     const aimP = this.aiming ? G.cam.pitch + G.cam.kickP * 0.6 : 0;
     this.pitch = damp(this.pitch, aimP, 16, dt);
     this.ch.g.position.copy(this.pos);
+    this.ch.g.position.y += this.feet.drop;
     if (this.act === 'grab') this.ch.g.position.y += 0;
     let turn = 0;
     if (this.act === 'swing' && this.mv?.spin) {
@@ -2244,6 +2256,11 @@ export class Player {
     );
     this.ch.update(dt);
     this.live(dt, s);
+    const own = (this.act === 'none' || this.act === 'swing' || this.act === 'parry') && this.alive && !this.lying && !this.fin && !this.walkTo && this.pos.y > WATER - 0.25 && G.mode === 'play';
+    if (own || this.feet.drop < -0.002) {
+      this.ch.g.updateMatrixWorld(true);
+      this.feet.update(dt, this.pos.y, this.yaw + this.legYaw, own, (x, z) => G.world.col.floor(x, z, this.pos.y, 0.42, 0.03).h);
+    }
     const c = this.corr[w.id];
     const ak = (this.aimW = damp(this.aimW, this.aiming ? 1 : 0, 14, dt));
     if (ak > 0.01 && c && this.ch.body.visible !== undefined)
@@ -2304,10 +2321,22 @@ export class Player {
     const k = (free ? 1 : 0) * (1 - this.aimW) * (1 - G.cam.fp) * (this.crouching ? 0.5 : 1);
     S.roll = damp(S.roll, clamp(S.rate * clamp((s - 1) / 3) * 0.05, -0.2, 0.2) * k, 9, dt);
     S.push = damp(S.push, clamp(S.acc * 0.013, -0.13, 0.15) * k, 9, dt);
-    const d = wrap(G.cam.yaw - this.yaw),
-      see = free && !this.walkTo && G.mode === 'play' && !this.guard && Math.abs(d) < 2.1;
+    let d = wrap(G.cam.yaw - this.yaw),
+      dip = 0;
+    // left alone with something worth looking at, he looks at it
+    const it = free && G.mode === 'play' && G.time - this.lastLook > 1.5 && s < 2.5 ? this.foe || G.use.cur : null;
+    if (it) {
+      const ix = (it.pos ? it.pos.x : it.x) - this.pos.x,
+        iz = (it.pos ? it.pos.z : it.z) - this.pos.z,
+        q = wrap(yawOf(ix, iz) - this.yaw);
+      if (Math.abs(q) < 1.5) {
+        d = q;
+        if (!it.pos && it.y !== undefined) dip = clamp(Math.atan2(it.y - this.pos.y - 1.6, Math.hypot(ix, iz) + 0.2) * 0.6, -0.4, 0.2);
+      }
+    }
+    const see = free && !this.walkTo && G.mode === 'play' && !this.guard && Math.abs(d) < 2.1;
     S.look = damp(S.look, see ? clamp(d, -0.85, 0.85) * (1 - this.aimW) * (1 - G.cam.fp) : 0, 5, dt);
-    S.tilt = damp(S.tilt, see ? clamp(G.cam.pitch + 0.05, -0.35, 0.35) * 0.6 * (1 - this.aimW) * (1 - G.cam.fp) : 0, 5, dt);
+    S.tilt = damp(S.tilt, see ? clamp(dip || G.cam.pitch + 0.05, -0.4, 0.35) * 0.6 * (1 - this.aimW) * (1 - G.cam.fp) : 0, 5, dt);
     const tired = 1 - this.stam / 100;
     S.br += dt * (1.7 + tired * 3.6);
     if (!this.alive || this.freeze) return;
@@ -2342,6 +2371,13 @@ export class Player {
       twist(an, 'spine_002', UP, Math.sin(p) * 0.085 * m);
       twist(an, 'spine_002', r, Math.cos(p * 2) * 0.03 * m);
     }
+    // run out of breath, he folds over it until it comes back
+    S.spent = damp(S.spent, free && !this.guard && !this.crouching ? clamp((tired - 0.62) / 0.33) * (1 - this.fightK * 0.7) * (1 - clamp((s - 3) / 2)) : 0, 2.6, dt);
+    if (S.spent > 0.01) {
+      twist(an, 'spine_001', r, 0.16 * S.spent);
+      twist(an, 'spine_002', r, 0.14 * S.spent);
+      twist(an, 'neck', r, -0.16 * S.spent);
+    }
     if (free) twist(an, 'spine_003', r, -Math.sin(S.br) * (0.012 + 0.03 * tired) * (1 - this.aimW));
     if (Math.abs(S.look) + Math.abs(S.tilt) > 0.004) {
       twist(an, 'neck', UP, S.look * 0.4);
@@ -2350,6 +2386,8 @@ export class Player {
     }
   }
   private aimW = 0;
+  private plantT = -1;
+  private feet!: Feet;
   private carry = 0;
   disarm = false;
   private setModels(id: string) {

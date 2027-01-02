@@ -164,6 +164,13 @@ const svg = (d: string, box: string) => {
   return e as unknown as HTMLElement;
 };
 /** Everything drawn over the world. It says little, and gets out of the way. */
+interface Lesson {
+  n: string;
+  t: string;
+  /** doing this, this many times, is knowing it */
+  act?: Act[];
+  of?: number;
+}
 export class Ui {
   root: HTMLElement;
   hud: HTMLElement;
@@ -172,7 +179,13 @@ export class Ui {
   private stack: { el: HTMLElement; back: () => void; name: string; at?: HTMLElement }[] = [];
   icons!: Icons;
   private tipT = 0;
-  private tips: string[] = [];
+  private tips: Lesson[] = [];
+  private cur: Lesson | null = null;
+  private done = 0;
+  /** how long nothing has been wrong, so the screen can clear */
+  private calmT = 0;
+  private gearT = 0;
+  private gearId = '';
   private subT = 0;
   private objT = 0;
   private hitT = 0;
@@ -248,6 +261,11 @@ export class Ui {
     const d = document.documentElement;
     d.style.setProperty('--ts', String(settings.textSize));
     d.style.setProperty('--tc', String(settings.touchScale));
+    d.style.setProperty('--hs', String(settings.hudScale));
+    d.style.setProperty('--ho', String(settings.hudOpacity));
+    d.style.setProperty('--sk', String(settings.stickScale));
+    d.classList.toggle('fixstick', settings.fixedStick);
+    if (!settings.hints) this.tips = this.tips.filter((q) => !q.act);
     d.classList.toggle('contrast', settings.contrast);
     d.classList.toggle('lefty', settings.leftHanded);
   }
@@ -275,6 +293,7 @@ export class Ui {
       E.obj.replaceChildren(h('b', '', m ? m[1] : (t || '').replace(/\.$/, '')), h('p', '', m ? m[2] : ''));
       E.obj.classList.toggle('on', !!t);
       this.objT = 7;
+      this.calmT = Math.min(this.calmT, -3);
       if (t) sound.play('paper', { v: 0.4 });
     });
     on('toast', (t: string) => this.toast(t));
@@ -296,8 +315,10 @@ export class Ui {
     on('travel', (o: any) => this.go(o));
     on('learned', (id: string) => this.toast('Journal: ' + HISTORY[id].t));
     on('tip', (t: string) => this.tip(t));
+    on('peek', () => ((this.calmT = Math.min(this.calmT, -2)), (this.objT = Math.max(this.objT, 5))));
     on('reset', () => {
       this.tips = [];
+      this.cur = null;
       this.nextTip();
       this.tipT = 0;
     });
@@ -382,40 +403,102 @@ export class Ui {
     setTimeout(() => e.remove(), 3100);
   }
   /** control hints use whatever the player is holding */
-  tip(k: string) {
+  /** the lessons he is given as things first happen; the pause menu keeps them all */
+  lessons(): Record<string, Lesson> {
     const L = (a: Act) => `[${G.input.label(a)}]`;
     const t = G.input.device === 'touch';
-    const M: Record<string, string> = {
-      melee: t
-        ? 'Tap or hold the hammer to keep striking. After one blow, Heavy lifts him off his feet. After two, it sweeps.'
-        : `Strike ${L('fire')}, and again. After one blow, ${L('heavy')} lifts him off his feet. After two, it sweeps.`,
-      bare: t
-        ? 'Tap Swap until his hands are empty and Isaiah fights with his fists.'
-        : `${L('slot5')} empties his hands, and Isaiah fights with his fists.`,
-      fists: t
-        ? 'Hold Strike to box. Heavy is a knee, then an uppercut, then a throw. Guard just before a pale blow lands and he slips it.'
-        : `Hold ${L('fire')} to box. ${L('heavy')} is a knee, then an uppercut, then a throw. ${L('aim')} covers up. Raise it just before a pale blow lands and he slips it.`,
-      guard: t
-        ? 'A pale glint can be turned: raise the shield just before it lands, then strike back. A red one cannot. Dodge it.'
-        : `A pale glint can be turned: raise the haft ${L('aim')} just before it lands, then strike back. A red one cannot. Dodge ${L('dodge')}.`,
-      finish: t ? 'Beaten to the knees. Tap Finish to end it.' : `Beaten to the knees. End it ${L(G.input.device === 'pad' ? 'melee' : 'heavy')}.`,
-      bleed: t
-        ? 'You are bleeding, and leaving a trail. Tap the cross to bind the wound.'
-        : `You are bleeding, and leaving a trail. Bind it ${L('heal')}.`,
-      stealth: t
-        ? 'Crouch to move quietly. Strike an unaware enemy from behind to put him down.'
-        : `Crouch ${L('crouch')} to move quietly. Strike an unaware enemy from behind to put him down. Strike iron ${L('lure')} to draw them somewhere else.`,
+    return {
+      melee: {
+        n: 'Striking',
+        act: ['fire', 'melee'],
+        of: 3,
+        t: t
+          ? 'Tap or hold Strike. After one blow, Heavy lifts him off his feet. After two, it sweeps.'
+          : `Strike ${L('fire')}, and again. After one blow, ${L('heavy')} lifts him off his feet. After two, it sweeps.`,
+      },
+      guard: {
+        n: 'Guarding',
+        act: ['aim'],
+        of: 1,
+        t: t
+          ? 'A pale glint can be turned: raise Guard just before it lands, then strike back. A red one cannot. Dodge it.'
+          : `A pale glint can be turned: raise the haft ${L('aim')} just before it lands, then strike back. A red one cannot. Dodge ${L('dodge')}.`,
+      },
+      finish: {
+        n: 'Finishing',
+        act: ['heavy', 'melee'],
+        of: 1,
+        t: t ? 'Beaten to the knees. Tap Finish to end it.' : `Beaten to the knees. End it ${L(G.input.device === 'pad' ? 'melee' : 'heavy')}.`,
+      },
+      bare: {
+        n: 'Empty hands',
+        act: ['wheel'],
+        of: 1,
+        t: t ? 'Open Gear and choose Bare hands, and Isaiah fights with his fists.' : `${L('slot5')} empties his hands, and Isaiah fights with his fists.`,
+      },
+      fists: {
+        n: 'Fighting with his hands',
+        act: ['fire', 'melee'],
+        of: 3,
+        t: t
+          ? 'Hold Strike to box. Heavy is a knee, then an uppercut, then a throw. Guard just before a pale blow lands and he slips it.'
+          : `Hold ${L('fire')} to box. ${L('heavy')} is a knee, then an uppercut, then a throw. ${L('aim')} covers up. Raise it just before a pale blow lands and he slips it.`,
+      },
+      bleed: {
+        n: 'Bleeding',
+        act: ['heal'],
+        of: 1,
+        t: t ? 'You are bleeding, and leaving a trail. Tap Treat to bind the wound.' : `You are bleeding, and leaving a trail. Bind it ${L('heal')}.`,
+      },
+      stealth: {
+        n: 'Going quietly',
+        act: ['crouch'],
+        of: 1,
+        t: t
+          ? 'Crouch to move quietly. Strike an unaware enemy from behind to put him down.'
+          : `Crouch ${L('crouch')} to move quietly. Strike an unaware enemy from behind to put him down. Strike iron ${L('lure')} to draw them somewhere else.`,
+      },
+      cover: {
+        n: 'Cover',
+        act: ['crouch'],
+        of: 1,
+        t: t
+          ? 'Close to a wall, Crouch becomes Cover. Aim to lean out. Walk away to leave.'
+          : `Close to a wall, ${L('crouch')} gets him behind it. Aim to lean out, push toward other cover and press again to run to it, walk away to leave.`,
+      },
+      mud: { n: 'Mud', act: ['interact'], of: 1, t: 'On wet ground with somebody near, he can lie down in the mud. Keep still and they can pass him.' },
+      gear: {
+        n: 'What he carries',
+        act: ['wheel'],
+        of: 1,
+        t: t ? 'Gear holds his weapons, the lamp, the satchel and the map. Time nearly stops while it is open.' : `Hold ${L('wheel')} for everything he carries. Lean toward one and let go.`,
+      },
+      shoulder: {
+        n: 'The view',
+        act: ['shoulder'],
+        of: 1,
+        t: t ? 'Tap twice on the right side to look over his other shoulder.' : `${L('shoulder')} looks over his other shoulder.`,
+      },
     };
-    this.tips.push(M[k] || k);
+  }
+  tip(k: string) {
+    const l = this.lessons()[k];
+    if (l && !settings.hints) return;
+    const q = l || { n: '', t: k };
+    // the same words are not said twice in a row, and never while they are still up
+    if (this.cur?.t === q.t || this.tips.some((o) => o.t === q.t)) return;
+    this.tips.push(q);
     if (this.tipT <= 0) this.nextTip();
   }
   private nextTip() {
-    const t = this.tips.shift();
+    const t = (this.cur = this.tips.shift() || null);
+    this.done = 0;
     this.el.tip.classList.toggle('on', !!t);
     if (t) {
-      this.el.tip.textContent = t;
-      this.tipT = 3 + t.length * 0.055;
+      this.el.tip.textContent = t.t;
+      this.tipT = 3 + t.t.length * 0.055;
     }
+    G.touch?.teach(t?.act);
   }
   private meter(v: number, t: string, a: Act, mash = false) {
     const m = this.el.meter;
@@ -441,6 +524,9 @@ export class Ui {
     }
     if (this.tipT > 0) {
       this.tipT -= dt;
+      // shown that he knows it, the lesson goes
+      const a = this.cur?.act;
+      if (a && G.mode === 'play' && a.some((q) => G.input.hit.has(q)) && ++this.done >= (this.cur!.of || 1)) this.tipT = Math.min(this.tipT, 0.7);
       if (this.tipT <= 0) this.nextTip();
     }
     if (this.meterT > 0 && G.player.act !== 'grab') {
@@ -576,14 +662,24 @@ export class Ui {
     this.arrow();
     G.touch.state({
       interact: !!c || p.act === 'grab' || !!G.ch.beat,
-      reload: w.kind === 'gun',
+      reload: w.kind === 'gun' && p.mag() < (w.mag || 99) && G.inv.count(w.ammo!) > 0,
       aim: true,
+      wheel: !p.disarm,
       heavy: w.kind !== 'gun' || !!(!p.fin && p.finishable()),
-      heal: p.hp < 97 || p.bleeding,
-      next: !p.disarm && G.mode === 'play',
+      heal: p.hp < 72 || p.bleeding,
       sense: G.sense.has && !G.ch.flags.nosense,
     });
     this.cues();
+    // nothing wrong for a while: the bars, the weapon and the errand leave the picture, and come back the moment they matter
+    const fine = !L && aw < 0.08 && !G.boss?.active && p.hp > 94 && !p.bleeding && p.stam > 70 && !p.aiming && !p.guard && p.fightK < 0.1 && !G.ch.beat && !hy;
+    this.calmT = fine ? this.calmT + dt : Math.min(0, this.calmT);
+    this.root.classList.toggle('hush', settings.hudFade && this.calmT > 4);
+    // the weapon says its name when it changes, and its count while it has one
+    if (w.id !== this.gearId) (this.gearId = w.id), (this.gearT = 3), (this.calmT = Math.min(this.calmT, 1));
+    this.gearT -= dt;
+    E.wpn.classList.toggle('lazy', this.gearT < 0 && w.kind !== 'gun' && (!w.wear || (dd ?? 100) > 30));
+    if (thumb) G.touch.mark('wheel', w.id, '');
+    G.touch.root.classList.toggle('busy', this.tipT > 0 || p.fightK > 0.1);
   }
   /** a small mark on the thing the button is about */
   private spot(c: { x: number; y: number; z: number } | null) {
@@ -999,6 +1095,7 @@ export class Ui {
           btn('Load', () => this.saves('load')),
           btn('Settings', () => this.settings()),
           btn('Controls', () => this.controls()),
+          btn('What he has learned', () => this.learned()),
           G.ch.stage === 'pro'
             ? btn('Skip the prologue', () =>
                 this.ask('Go straight to the night it begins?', () => {
@@ -1124,16 +1221,31 @@ export class Ui {
           '',
           'Close to a wall, Crouch becomes Cover: aim to lean out, walk away to leave. On wet ground with somebody near, the gold button says Hide: lie still in the mud and they can pass you.',
         ),
-        h('p', '', 'Swap goes round what he carries. The last stop is his bare hands: punch, knee, throw, cover up.'),
+        h('p', '', 'Gear holds his weapons, his bare hands, the lamp, the satchel, the map and the view. Time nearly stops while it is open.'),
         h(
           'p',
           'dimt',
-          'The gold button is for whatever is in front of you. Load and Treat come up when they are needed. Names fade once you know the buttons.',
+          'The gold button is for whatever is in front of you. Load and Treat come up when they are needed. When all is quiet the screen clears: tap the top of it to see your errand.',
         ),
         then ? btn('Begin', then, 'big') : btn('Back', () => this.pop(), 'big'),
       ]),
     ]);
     this.push('howto', el, () => this.pop());
+  }
+  /** every lesson in one place, whenever it is wanted */
+  learned() {
+    const l = this.lessons();
+    this.push(
+      'small',
+      this.page('What he has learned', [
+        h(
+          'dl',
+          'keys less',
+          Object.values(l).flatMap((q) => [h('dt', '', q.n), h('dd', '', q.t)]),
+        ),
+      ]),
+      () => this.pop(),
+    );
   }
   controls() {
     const t = G.input.device === 'touch';
@@ -1166,6 +1278,7 @@ export class Ui {
           [L('interact'), 'Use, pick up, break free. On wet ground with somebody near: hide in the mud'],
           [L('lure'), 'Strike iron to lure'],
           ...(G.sense.has ? [[L('sense'), 'Listen for the others'] as [string, string]] : []),
+          [L('wheel'), 'Everything he carries, on one ring'],
           [L('lantern'), 'Lantern'],
           G.input.device === 'pad'
             ? [L('view'), 'Change view: right shoulder, left shoulder, first person']
@@ -1256,18 +1369,29 @@ export class Ui {
               ['harrowing', 'Unforgiving'],
             ]),
           ),
-          row('Look speed', rng('sens', 0.2, 3, 0.05)),
-          row('Touch look speed', rng('touchSens', 0.3, 2.5, 0.05)),
-          row('Invert up and down', sw('invertY')),
           row('Aim help', rng('aimAssist', 0, 1, 0.05)),
           row(
             'Auto aim',
             sw('autoAim'),
             'Raises the gun, turns to the nearest of them and stays on him. Blows find him too. Drag to change who.',
           ),
+          row('Lessons', sw('hints'), 'Short hints about the controls, one at a time. What he has learned, in the pause menu, keeps them all.'),
+        ],
+      ],
+      [
+        'Controls',
+        () => [
+          row('Look speed', rng('sens', 0.2, 3, 0.05)),
+          row('Up and down', rng('sensY', 0.3, 2, 0.05), 'As a share of left and right.'),
+          row('Touch look speed', rng('touchSens', 0.3, 2.5, 0.05)),
+          row('Invert up and down', sw('invertY')),
+          row('View follows him', sw('follow'), 'With a stick or a thumb: the view comes round behind him while he walks.'),
           row('Hold to aim', sw('holdAim')),
           row('Vibration', sw('vibration')),
           row('Touch button size', rng('touchScale', 0.7, 1.4, 0.05)),
+          row('Thumb stick size', rng('stickScale', 0.7, 1.5, 0.05)),
+          row('Thumb stick stays put', sw('fixedStick'), 'Off, it comes to wherever the thumb lands.'),
+          row('Touch button strength', rng('hudOpacity', 0.3, 1, 0.05)),
           row('Left-handed touch', sw('leftHanded')),
         ],
       ],
@@ -1287,7 +1411,9 @@ export class Ui {
           row('Brightness', rng('brightness', 0.6, 1.8, 0.05)),
           row('Field of view', rng('fov', 50, 85, 1)),
           row('First person', sw('first'), 'See through his eyes. The eye button or key switches while you play.'),
-          row('Camera shake', rng('shake', 0, 1, 0.1)),
+          row('Camera movement', rng('shake', 0, 1, 0.1), 'Shake, and the sway of his walk. 0 holds it still.'),
+          row('Clear screen when quiet', sw('hudFade')),
+          row('Bars and writing size', rng('hudScale', 0.8, 1.4, 0.05)),
           row('Blood', sw('gore')),
         ],
       ],
@@ -1345,7 +1471,7 @@ export class Ui {
                 h(
                   'span',
                   '',
-                  ({ lure: 'Strike iron', command: 'Moses: wait or follow', melee: 'Hammer strike', heavy: 'Heavy blow' } as any)[
+                  ({ lure: 'Strike iron', wheel: 'Gear', command: 'Moses: wait or follow', melee: 'Hammer strike', heavy: 'Heavy blow' } as any)[
                     k
                   ] || k.replace('slot', 'Quick slot ').replace(/^./, (c) => c.toUpperCase()),
                 ),

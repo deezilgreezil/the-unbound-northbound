@@ -165,6 +165,35 @@ export class Collision {
     p.z = clamp(p.z, this.bounds.z0, this.bounds.z1);
     return touched;
   }
+  /** ease a ball out of whatever would show its inside */
+  ease(p: { x: number; y: number; z: number }, r: number) {
+    for (let it = 0; it < 2; it++)
+      this.near(p.x, p.z, r, (c) => {
+        if (!c.shot || p.y <= c.y0 - r || p.y >= c.y1 + r) return;
+        const dx = p.x - c.x,
+          dz = p.z - c.z;
+        if (c.kind) {
+          const d = Math.hypot(dx, dz),
+            m = c.r + r;
+          if (d < m && d > 1e-4 && p.y > c.y0 && p.y < c.y1) {
+            p.x += (dx / d) * (m - d);
+            p.z += (dz / d) * (m - d);
+          }
+          return;
+        }
+        const lx = dx * c.c - dz * c.s,
+          lz = dx * c.s + dz * c.c,
+          ex = lx - clamp(lx, -c.hx, c.hx),
+          ey = p.y - clamp(p.y, c.y0, c.y1),
+          ez = lz - clamp(lz, -c.hz, c.hz),
+          d = Math.hypot(ex, ey, ez);
+        if (d >= r || d < 1e-4) return;
+        const k = (r - d) / d;
+        p.x += (ex * c.c + ez * c.s) * k;
+        p.y += ey * k;
+        p.z += (-ex * c.s + ez * c.c) * k;
+      });
+  }
   blocked(x: number, z: number, y: number, r: number, h = 1.5, step = 0.45) {
     let b = false;
     this.near(x, z, r, (c) => {
@@ -193,6 +222,7 @@ export class Collision {
     max: number,
     mask: 'shot' | 'sight' | 'solid' = 'shot',
     terrain = true,
+    grow = 0,
   ): Hit | null {
     let best = max,
       hit: Hit | null = null;
@@ -205,14 +235,17 @@ export class Collision {
         rz = oz - c.z;
       let t0 = 0,
         t1 = best,
+        cy0 = c.y0 - grow,
+        cy1 = c.y1 + grow,
+        cr = c.r + grow,
         nx = 0,
         ny = 0,
         nz = 0; // slabs
       if (Math.abs(dy) < 1e-9) {
-        if (oy < c.y0 || oy > c.y1) return;
+        if (oy < cy0 || oy > cy1) return;
       } else {
-        let a = (c.y0 - oy) / dy,
-          b = (c.y1 - oy) / dy,
+        let a = (cy0 - oy) / dy,
+          b = (cy1 - oy) / dy,
           s = -1;
         if (a > b) {
           const q = a;
@@ -230,7 +263,7 @@ export class Collision {
       if (c.kind) {
         const A = dx * dx + dz * dz,
           B = rx * dx + rz * dz,
-          C = rx * rx + rz * rz - c.r * c.r;
+          C = rx * rx + rz * rz - cr * cr;
         if (A < 1e-9) {
           if (C > 0) return;
         } else {
@@ -242,8 +275,8 @@ export class Collision {
           if (a > t0) {
             t0 = a;
             ny = 0;
-            nx = (rx + dx * a) / c.r;
-            nz = (rz + dz * a) / c.r;
+            nx = (rx + dx * a) / cr;
+            nz = (rz + dz * a) / cr;
           }
           if (b < t1) t1 = b;
           if (t0 > t1) return;
@@ -256,7 +289,7 @@ export class Collision {
         for (let k = 0; k < 2; k++) {
           const o = k ? lz : lx,
             d = k ? ez : ex,
-            h = k ? c.hz : c.hx;
+            h = (k ? c.hz : c.hx) + grow;
           if (Math.abs(d) < 1e-9) {
             if (Math.abs(o) > h) return;
             continue;
@@ -291,7 +324,16 @@ export class Collision {
       }
     };
     // walk the grid
-    if (L < 1e-6) {
+    if (grow) {
+      // a ball can touch what stands in the next square over
+      const e = grow + 0.01,
+        x0 = Math.min(ox, ox + dx * max) - e,
+        x1 = Math.max(ox, ox + dx * max) + e,
+        z0 = Math.min(oz, oz + dz * max) - e,
+        z1 = Math.max(oz, oz + dz * max) + e;
+      for (let i = Math.floor(x0 / CS); i <= Math.floor(x1 / CS); i++)
+        for (let j = Math.floor(z0 / CS); j <= Math.floor(z1 / CS); j++) this.grid.get(this.key(i, j))?.forEach(test);
+    } else if (L < 1e-6) {
       const a = this.grid.get(this.key(Math.floor(ox / CS), Math.floor(oz / CS)));
       a?.forEach(test);
     } else {

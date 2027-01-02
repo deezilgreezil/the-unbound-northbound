@@ -18,6 +18,7 @@ export type Act =
   | 'inventory'
   | 'journal'
   | 'map'
+  | 'wheel'
   | 'slot1'
   | 'slot2'
   | 'slot3'
@@ -51,7 +52,6 @@ const PAD: [number, Act][] = [
   [9, 'pause'],
   [10, 'sprint'],
   [11, 'crouch'],
-  [12, 'next'],
   [12, 'up'],
   [13, 'lantern'],
   [13, 'down'],
@@ -74,6 +74,7 @@ export class Input {
   private queue: Act[] = [];
   private src: Record<string, Set<Act>> = { key: new Set(), pad: new Set(), touch: new Set(), mouse: new Set() };
   touch = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false };
+  private whirl = 0;
   private dx = 0;
   private dy = 0;
   locked = false;
@@ -91,6 +92,7 @@ export class Input {
   private shapes = false;
   /** how long the button that does two things has been down, and the direction held in a menu */
   private sideT = -1;
+  private upT = -1;
   private dir: Act | '' = '';
   private dirT = 0;
   constructor(public el: HTMLElement) {
@@ -252,6 +254,7 @@ export class Input {
           this.queue.push(d);
         }
         this.sideT = side ? 9 : -1;
+        this.upT = pad.buttons[12]?.pressed ? 9 : -1;
       } else {
         this.dir = '';
         // tapped it changes the view, held it speaks to whoever is with him
@@ -262,6 +265,15 @@ export class Input {
         } else {
           if (this.sideT >= 0 && this.sideT < 0.35) this.queue.push('view');
           this.sideT = -1;
+        }
+        // tapped it goes to the next thing he carries, held it opens the ring
+        now.delete('up');
+        if (pad.buttons[12]?.pressed) {
+          this.upT = this.upT < 0 ? 0 : this.upT + dt;
+          if (this.upT >= 0.22 && this.upT < 9) now.add('wheel');
+        } else {
+          if (this.upT >= 0 && this.upT < 0.22) this.queue.push('next');
+          this.upT = -1;
         }
       }
       for (const a of now) if (!this.padPrev.has(a)) this.queue.push(a);
@@ -281,9 +293,10 @@ export class Input {
     x += px + this.touch.mx;
     y += -py + this.touch.my;
     const cr = (v: number) => v * Math.abs(v) ** 0.7;
-    const ps = 3.0 * settings.sens * (this.down.has('aim') ? 0.55 : 1);
+    this.whirl = Math.hypot(plx, ply) > 0.92 ? Math.min(1, this.whirl + dt / 0.55) : Math.max(0, this.whirl - dt / 0.12);
+    const ps = 2.7 * settings.sens * (this.down.has('aim') ? 0.55 : 1 + 0.55 * this.whirl);
     this.lx = this.dx + cr(plx) * ps * dt + this.touch.lx;
-    this.ly = (this.dy + cr(ply) * ps * 0.75 * dt + this.touch.ly) * (settings.invertY ? -1 : 1);
+    this.ly = (this.dy + cr(ply) * ps * 0.75 * dt + this.touch.ly) * settings.sensY * (settings.invertY ? -1 : 1);
     this.dx = this.dy = this.touch.lx = this.touch.ly = 0;
     if (this.touch.sprint) this.down.add('sprint');
     if ((!settings.holdAim || this.device === 'touch') && !this.guardMode) {
@@ -350,6 +363,7 @@ export class Input {
           journal: 'View',
           pause: 'Menu',
           next: 'D-pad up',
+          wheel: 'D-pad up, held',
           prev: 'D-pad up',
           slot5: 'D-pad up',
           lantern: 'D-pad down',

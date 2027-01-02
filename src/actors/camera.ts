@@ -37,6 +37,18 @@ export class CameraRig {
   /** how far into his own eyes the view has gone, 0 to 1 */
   fp = 0;
   private eye = new T.Vector3();
+  /** a wall at his shoulder sends the view to the other one until there is room again */
+  private flip = 1;
+  private flipT = 0;
+  private wait = 0;
+  private room = 0;
+  private jam = 0;
+  /** looks from a thumb or a stick are poured in over a few frames, so the view glides instead of ticking */
+  private gx = 0;
+  private gy = 0;
+  /** where a scene left the lens, and how much of that is still in the picture */
+  private was = { p: new T.Vector3(), q: new T.Quaternion(), fov: 50, on: false, k: 0 };
+  private q0 = new T.Quaternion();
   private lean = new T.Vector3();
   /** first person is on and nothing (a scene, a finisher, a roll) has borrowed the view */
   get first() {
@@ -46,8 +58,25 @@ export class CameraRig {
     this.cine = { p: new T.Vector3(a[0], a[1], a[2]), l: new T.Vector3(a[3], a[4], a[5]), fov: a[6] };
   }
   look(dx: number, dy: number) {
+    if (G.input.device === 'kbm' || G.input.script) return this.by(dx, dy);
+    this.gx += dx;
+    this.gy += dy;
+  }
+  private by(dx: number, dy: number) {
     this.yaw = wrap(this.yaw - dx);
     this.pitch = clamp(this.pitch - dy, -1.05, 1.12);
+  }
+  /** nobody is turning the view and he is walking: it comes round behind him, and levels out */
+  private trail(dt: number) {
+    const p = G.player,
+      I = G.input;
+    if (!settings.follow || I.device === 'kbm' || I.script || G.mode !== 'play' || this.first || this.hold || this.cine || p.aiming || p.guard || p.fightK > 0.25 || p.cv) return;
+    const idle = G.time - p.lastLook;
+    if (idle < 0.9 || p.speed < 1.2) return;
+    const d = wrap(Math.atan2(p.vel.x, p.vel.z) - this.yaw),
+      k = clamp((idle - 0.9) / 0.8) * clamp(p.speed / 3.5);
+    if (Math.abs(d) < 2.5) this.yaw = wrap(this.yaw + Math.sin(d) * (p.speed > 4.2 ? 1.5 : 1) * k * dt);
+    this.pitch = damp(this.pitch, -0.06, 0.7 * k, dt);
   }
   shake(k: number) {
     this.trauma = Math.min(1, this.trauma + k * settings.shake);
@@ -62,7 +91,11 @@ export class CameraRig {
     this.arm = 0.4;
     this.trauma = this.punch = this.hk = 0;
     this.hold = null;
-    this.kickP = this.kickY = 0;
+    this.kickP = this.kickY = this.gx = this.gy = 0;
+    this.flip = 1;
+    this.flipT = this.wait = this.was.k = this.jam = 0;
+    this.was.on = false;
+    this.room = G.stage.rain.indoors(p.pos.x, p.pos.y + 1, p.pos.z) ? 1 : 0;
   }
   update(dt: number) {
     const c = G.stage.cam,
@@ -70,7 +103,17 @@ export class CameraRig {
     this.trauma = Math.max(0, this.trauma - dt * 1.5);
     this.kickP = damp(this.kickP, 0, 9, dt);
     this.kickY = damp(this.kickY, 0, 9, dt);
-    this.sideL = damp(this.sideL, this.side, 9, dt);
+    if (this.gx || this.gy) {
+      const k = 1 - Math.exp(-34 * dt),
+        x = Math.abs(this.gx) < 2e-5 ? this.gx : this.gx * k,
+        y = Math.abs(this.gy) < 2e-5 ? this.gy : this.gy * k;
+      this.gx -= x;
+      this.gy -= y;
+      this.by(x, y);
+    }
+    this.trail(dt);
+    this.sideL = damp(this.sideL, this.side * this.flip, 9, dt);
+    this.room = damp(this.room, G.stage.rain.indoors(p.pos.x, p.pos.y + 1, p.pos.z) ? 1 : 0, 2.5, dt);
     this.aimK = damp(this.aimK, p.aiming ? 1 : 0, 12, dt);
     this.low = damp(this.low, p.crouching ? 1 : 0, 8, dt);
     this.py = Math.abs(p.pos.y - this.py) > 1.5 ? p.pos.y : damp(this.py, p.pos.y, 12, dt);
@@ -101,31 +144,65 @@ export class CameraRig {
     const fk = p.fightK * (1 - a);
     const side = (0.46 - 0.04 * a - 0.66 * box) * this.sideL * (1 - hk),
       up = 1.56 - 0.44 * this.low - 0.04 * a,
-      far = ((2.35 + 0.35 * sp + 0.42 * fk - 0.55 * box) * (1 - a) + 1.08 * a) * (1 - hk) + H.dist * hk;
+      far = ((2.5 - 0.42 * this.room + (0.38 - 0.2 * this.room) * sp + 0.42 * fk - 0.55 * box) * (1 - a) + 1.08 * a) * (1 - hk) + H.dist * hk;
     const ox = p.pos.x + (H.x - p.pos.x) * hk,
       oy = this.py + up - (0.42 + (H.low || 0)) * hk,
       oz = p.pos.z + (H.z - p.pos.z) * hk;
     const W = G.world.col; // arm out to the shoulder, then back
     let s = Math.abs(side);
     const sd = Math.sign(side) || 1;
-    const h = W.ray(ox, oy, oz, rx * sd, 0, rz * sd, s + 0.2, 'shot', false);
-    if (h) s = Math.max(0, h.t - 0.2);
+    const h = W.ray(ox, oy, oz, rx * sd, 0, rz * sd, 0.66, 'shot', false);
+    if (h) s = Math.min(s, Math.max(0, h.t - 0.2));
+    // no room at this shoulder and plenty at the other: change over, and back again once there is
+    const tight = !!h && h.t < 0.42,
+      free = !tight || !!W.ray(ox, oy, oz, -rx * sd, 0, -rz * sd, 0.72, 'shot', false);
+    this.flipT = this.cine || hk > 0.1 || box > 0.2 ? 0 : this.flip > 0 ? (tight && !free ? this.flipT + dt : 0) : W.ray(ox, oy, oz, rx * this.side, 0, rz * this.side, 0.75, 'shot', false) ? 0 : this.flipT + dt;
+    if (this.flipT > (this.flip > 0 ? 0.22 : 0.7)) (this.flip = -this.flip), (this.flipT = 0);
     const sx = ox + rx * s * sd,
       sz = oz + rz * s * sd;
+    // a ball rolled back along the arm: it stops where the lens would touch, not where its middle would
+    const BALL = 0.2;
     let d = far;
-    for (const [ux, uy] of [
-      [0, 0],
-      [0.17, 0.1],
-      [-0.17, 0.1],
-      [0, -0.14],
-    ]) {
-      const h2 = W.ray(sx + rx * ux, oy + uy, sz + rz * ux, -fx, -fy, -fz, far + 0.22, 'shot');
-      if (h2) d = Math.min(d, Math.max(0.12, h2.t - 0.22));
-    }
-    this.arm = d < this.arm ? damp(this.arm, d, 30, dt) : damp(this.arm, d, 5, dt);
-    if (this.arm > d + 0.35) this.arm = d + 0.05;
+    const hit = W.ray(sx, oy, sz, -fx, -fy, -fz, far + 0.05, 'shot', true, BALL),
+      thin = W.ray(sx, oy, sz, -fx, -fy, -fz, far + BALL, 'shot');
+    if (hit) d = Math.min(d, Math.max(0.12, hit.t - 0.03));
+    if (thin) d = Math.min(d, Math.max(0.12, thin.t - BALL - 0.02));
+    // two feelers out to the sides: a corner about to swing into the way is answered before it arrives
+    let soon = d;
+    if (hk < 0.1 && !this.cine)
+      for (const k of [-0.34, 0.34]) {
+        const c0 = Math.cos(k),
+          s0 = Math.sin(k),
+          q = W.ray(sx, oy, sz, -(fx * c0 + fz * s0), -fy, -(fz * c0 - fx * s0), far, 'shot', false, 0.08);
+        if (q && q.t < d) soon = Math.min(soon, d - (d - Math.max(0.9, q.t)) * 0.45);
+      }
+    if (d < this.arm) {
+      this.arm = damp(this.arm, d, 30, dt);
+      this.wait = 0.22;
+    } else if ((this.wait -= dt) < 0) this.arm = damp(this.arm, soon, soon < this.arm ? 4 : 3.4, dt);
+    if (this.arm > d + 0.3) this.arm = d + 0.04;
     this.pos.set(sx - fx * this.arm, oy - fy * this.arm, sz - fz * this.arm);
-    const g = G.world.H(this.pos.x, this.pos.z) + 0.16;
+    // his back to a wall: there is no behind him, so the lens goes up over his head and looks down past it
+    this.jam = damp(this.jam, hk > 0.1 || a > 0.3 || this.cine ? 0 : clamp((1.15 - this.arm) / 0.65), 9, dt);
+    if (this.jam > 0.01) {
+      const q = W.ray(ox, oy, oz, 0, 1, 0, 0.9, 'shot', false),
+        up1 = Math.min(0.56, q ? Math.max(0, q.t - 0.25) : 1) * this.jam,
+        in1 = 0.72 * this.jam;
+      this.pos.x += (ox - sx) * in1;
+      this.pos.z += (oz - sz) * in1;
+      this.pos.y += up1;
+    }
+    if (this.arm > 0.5) W.ease(this.pos, 0.17);
+    // his own walk, just felt
+    const m = settings.shake * (1 - a) * (1 - hk) * (1 - this.fp) * clamp(p.speed / 1.2) * (p.act === 'none' ? 1 : 0);
+    if (m > 0.01) {
+      const ph = p.ch.an.phase * Math.PI * 2,
+        am = (p.speed > 4.2 ? 0.02 : p.speed > 2 ? 0.011 : 0.006) * m;
+      this.pos.y += Math.sin(ph * 2) * am;
+      this.pos.x += rx * Math.sin(ph) * am * 0.7;
+      this.pos.z += rz * Math.sin(ph) * am * 0.7;
+    }
+    const g = G.world.H(this.pos.x, this.pos.z) + 0.2;
     if (this.pos.y < g) this.pos.y = g;
     // his own eyes: a steady point at head height that leans with the head, so blows and wounds are felt but walking is not
     const inside = this.first && hk < 0.3;
@@ -157,24 +234,45 @@ export class CameraRig {
       this.pos.lerp(this.eye, e);
       if (inside && (p.act === 'swing' || p.guard) && p.foe?.alive) this.yaw = dampAngle(this.yaw, Math.atan2(p.foe.pos.x - p.pos.x, p.foe.pos.z - p.pos.z), 5, dt);
       p.fadeNear(rolling && this.fp > 0.5 ? 0 : 9);
-    } else p.fadeNear(this.arm);
-    inkU.inkNear.value = this.fp > 0.4 && !this.cine ? (p.act === 'swing' ? 0.46 : p.act === 'none' ? 0.31 : 0.38) : 0;
+    } else p.fadeNear(this.jam > 0.3 ? 9 : this.arm);
+    inkU.inkNear.value = this.fp > 0.4 && !this.cine ? (p.act === 'swing' ? 0.46 : p.act === 'none' ? 0.31 : 0.38) : this.cine ? 0 : 0.26;
     const fov = settings.fov + 8 * this.fp + (a ? -14 * a : 0) + sp * 4 - this.punch * 4.5 * settings.shake;
     this.fov = damp(this.fov, fov, this.punch > 0.3 ? 30 : 8, dt);
     const t = G.time * 22,
       q = this.trauma * this.trauma;
     const breathe = p.alive ? 0.0016 * Math.sin(G.time * 1.6) * (1 + 2 * (1 - p.stam / 100)) : 0;
     this.cp.copy(this.pos);
-    this.cl.set(this.pos.x + fx, this.pos.y + fy + breathe, this.pos.z + fz);
+    const dn = this.jam * 0.62 * (1 - this.fp);
+    this.cl.set(this.pos.x + fx, this.pos.y + fy + breathe - dn, this.pos.z + fz);
     if (this.cine) {
       this.blend = Math.min(1, this.blend + dt * 1000);
       this.cp.copy(this.cine.p);
       this.cl.copy(this.cine.l);
       this.fov = this.cine.fov;
-    } else this.blend = 0;
-    c.position.copy(this.cp);
+      this.was.on = true;
+      this.was.p.copy(this.cp);
+      this.was.fov = this.fov;
+    } else {
+      this.blend = 0;
+      if (this.was.on) {
+        // a scene that ends near him hands the view back in one move; from farther off, or through a wall, it is a cut
+        this.was.on = false;
+        const w = this.was.p,
+          far0 = w.distanceTo(this.cp);
+        this.was.k = far0 > 0.05 && far0 < 6.5 && !this.first && W.clear(w.x, w.y, w.z, this.cp.x, this.cp.y, this.cp.z, 'shot') ? 1 : 0;
+      }
+    }
     c.up.set(0, 1, 0);
+    c.position.copy(this.cp);
     c.lookAt(this.cl);
+    if (this.cine) this.was.q.copy(c.quaternion);
+    else if (this.was.k > 0) {
+      this.was.k = Math.max(0, this.was.k - dt / 0.85);
+      const e = this.was.k * this.was.k * (3 - 2 * this.was.k);
+      c.position.lerp(this.was.p, e);
+      c.quaternion.slerp(this.was.q, e);
+      this.fov = this.fov + (this.was.fov - this.fov) * e;
+    }
     if (q > 0.0001) {
       c.rotateX((noise2(t, 1) - 0.5) * 0.09 * q);
       c.rotateY((noise2(t, 9) - 0.5) * 0.09 * q);
@@ -186,6 +284,16 @@ export class CameraRig {
       c.updateProjectionMatrix();
     }
     c.updateMatrixWorld();
+    // the window: a little wider than his shoulders, from the belt up, and only for what stands well in front of him
+    const S = inkU.inkSee.value;
+    if (this.cine || this.fp > 0.1 || this.arm < 0.9) S.z = 0;
+    else {
+      const e = this.cl.set(p.pos.x, this.py + 1.38 - 0.45 * this.low, p.pos.z).applyMatrix4(c.matrixWorldInverse),
+        z = -e.z;
+      if (z > 0.8) S.set(e.x / e.z, e.y / e.z, 0.46 / z, z - 0.5);
+      else S.z = 0;
+      inkU.inkSeeY.value = this.py + 0.5;
+    }
   }
   arm0() {
     return this.arm * 0.7;

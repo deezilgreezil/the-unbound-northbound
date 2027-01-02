@@ -25,6 +25,7 @@ import { chapterEight, chapterFive, chapterFour, chapterNine, chapterSeven, chap
 import * as roadlib from './game/road';
 import { Ui } from './ui/ui';
 import { Icons } from './ui/icons';
+import { Wheel } from './ui/wheel';
 import { titleSet, titleTick } from './game/scenes';
 import { bus } from './core/events';
 import { isTouch, settings } from './core/settings';
@@ -76,6 +77,7 @@ async function start() {
   G.ui = new Ui();
   G.touch = new TouchLayer(G.input, $('ui'));
   $('ui').insertBefore(G.touch.root, G.ui.hud.nextSibling);
+  G.wheel = new Wheel($('ui'));
   const [mats, props, tools, guns, works, ct, cm] = await Promise.all([
     loadMaterials(q.normals),
     loadAtlas('props'),
@@ -158,6 +160,7 @@ export function step(dt: number) {
   runLater();
   G.input.poll(dt);
   const I = G.input;
+  G.wheel?.update();
   if (G.mode === 'play') {
     if (I.hit.has('pause')) {
       G.ui.pause();

@@ -7,6 +7,10 @@ export interface Settings {
   first: boolean;
   sens: number;
   touchSens: number;
+  /** up and down, as a share of left and right */
+  sensY: number;
+  /** the view comes round behind him by itself while he walks and nobody is turning it */
+  follow: boolean;
   invertY: boolean;
   aimAssist: number;
   /** find the nearest of them, turn to him and hold there while he shoots or swings */
@@ -27,6 +31,16 @@ export interface Settings {
   holdAim: boolean;
   tapToSprint: boolean;
   touchScale: number;
+  /** how solid the phone buttons are, and how big the rest of the picture's writing and bars */
+  hudOpacity: number;
+  hudScale: number;
+  /** the thumb stick waits in one place instead of coming to the thumb */
+  fixedStick: boolean;
+  stickScale: number;
+  /** quiet walking clears the screen */
+  hudFade: boolean;
+  /** the short lessons that come up as things first happen, and which have been learned */
+  hints: boolean;
   leftHanded: boolean;
   binds: Record<string, string>;
   /** how often each phone button has been pressed, so its name can fade */
@@ -50,6 +64,7 @@ export const defaultBinds: Record<string, string> = {
   sense: 'KeyZ',
   shoulder: 'KeyQ',
   view: 'KeyX',
+  wheel: 'KeyB',
   inventory: 'Tab',
   journal: 'KeyJ',
   map: 'KeyM',
@@ -70,6 +85,8 @@ const def = (): Settings => ({
   first: false,
   sens: 1,
   touchSens: 1,
+  sensY: 1,
+  follow: isTouch,
   invertY: false,
   aimAssist: isTouch ? 0.7 : 0.25,
   autoAim: isTouch,
@@ -89,6 +106,12 @@ const def = (): Settings => ({
   holdAim: !isTouch,
   tapToSprint: true,
   touchScale: 1,
+  hudOpacity: 1,
+  hudScale: 1,
+  fixedStick: false,
+  stickScale: 1,
+  hudFade: true,
+  hints: true,
   leftHanded: false,
   binds: { ...defaultBinds },
   known: {},
