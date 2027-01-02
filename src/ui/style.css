@@ -2121,9 +2121,13 @@ summary {
 [data-dev='touch'] .meter {
   top: 79%;
 }
+/* in a scene the words sit in the dark under the picture, not on somebody's shirt */
+.cine .sub {
+  bottom: calc(1.6% + var(--sb));
+}
 .cine [data-dev='touch'] .sub {
   width: min(640px, 72vw);
-  bottom: 10.5%;
+  bottom: calc(6px + var(--sb));
 }
 [data-dev='touch'] .tip {
   max-width: 32vw;

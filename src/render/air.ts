@@ -55,7 +55,10 @@ export class Air {
   /** his eyes getting used to the dark, or to the light: 1 when they have */
   eyes = 1;
   private was = false;
-  constructor(private tier: string) {
+  private get tier(): string {
+    return G.stage.strain > 1 ? 'low' : G.stage.tier;
+  }
+  constructor(tier: string) {
     this.k = tier === 'low' ? 0 : tier === 'medium' ? 0.6 : 1;
     const ring = new T.RingGeometry(0.55, 1, 9);
     ring.rotateX(-Math.PI / 2);
@@ -122,7 +125,7 @@ export class Air {
     const t = this.was && G.mode !== 'title' ? ROOM : h === 'night' || h === 'dusk' ? LOOK[L] || PLAIN : PLAIN;
     g.tS.value.lerp(C.setRGB(t[0], t[1], t[2]), k);
     g.tH.value.lerp(C.setRGB(t[3], t[4], t[5]), k);
-    g.ao.value = this.tier === 'high' || this.tier === 'ultra' ? 0.5 : this.tier === 'medium' ? 0.34 : 0;
+    g.ao.value = this.tier === 'high' || this.tier === 'ultra' ? 0.5 : this.tier === 'medium' && G.stage.strain < 1 ? 0.34 : 0;
     // the air over a fire will not keep still
     const C0 = G.stage.cam;
     let hot = 0;
@@ -166,7 +169,9 @@ export class Air {
       if (G.mode === 'play') this.eyes = inside ? 0.84 : 0.72;
     }
     this.eyes = damp(this.eyes, 1, 1.5, dt);
-    if (this.k <= 0) return;
+    const off = this.k <= 0 || G.stage.strain > 2;
+    for (const o of [this.hit, this.leaf, this.mist, this.moth, this.dust]) o.parent && off && (o.visible = false);
+    if (off) return;
     this.put();
     if (L !== this.land) {
       this.land = L;

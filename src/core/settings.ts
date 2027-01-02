@@ -1,6 +1,6 @@
 import { bus } from './events';
 export interface Settings {
-  quality: 'auto' | 'low' | 'medium' | 'high';
+  quality: 'auto' | 'low' | 'medium' | 'high' | 'ultra';
   brightness: number;
   fov: number;
   /** seen through his own eyes, or over his shoulder */

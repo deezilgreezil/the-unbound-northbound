@@ -35,6 +35,7 @@ export const TIERS = {
     normals: true,
   },
   high: { dpr: 1.5, maxPx: 3.2e6, shadow: 2048, msaa: 4, bloom: true, lights: 6, dens: 1, view: 1, rain: 2400, normals: true },
+  ultra: { dpr: 2, maxPx: 6.5e6, shadow: 4096, msaa: 4, bloom: true, lights: 8, dens: 1.15, view: 1.25, rain: 3000, normals: true },
 } as const;
 /** what the sky is doing: the story keeps four hours, and most of it happens in the first */
 export const HOURS = {
@@ -154,6 +155,33 @@ export class Stage {
     this.cam.updateProjectionMatrix();
     (this.sky.stars.material as T.ShaderMaterial).uniforms.dpr.value = Math.max(1, d);
   }
+  /** how hard the machine is finding it, 0 to 3: past the point where less sharpness helps, the finish goes, a piece at a time */
+  strain = 0;
+  private bad = 0;
+  private even = false;
+  private trim() {
+    const t = TIERS[this.tier],
+      m = this.strain > 0 ? Math.min(t.msaa, this.strain > 1 ? 0 : 2) : t.msaa;
+    if (this.post.samples !== m) {
+      this.post.samples = m;
+      this.resize(true);
+    }
+  }
+  /** another level of detail, without starting again: what was planted stays as it was planted */
+  setTier(q: Tier | 'auto') {
+    const n: Tier = q === 'auto' ? (isTouch ? 'medium' : 'high') : q;
+    this.strain = this.bad = 0;
+    this.scale = 1;
+    if (n !== this.tier) {
+      this.tier = n;
+      const s = TIERS[n].shadow;
+      this.moon.shadow.mapSize.set(s, s);
+      this.moon.shadow.map?.dispose();
+      this.moon.shadow.map = null as any;
+    }
+    this.post.samples = TIERS[n].msaa;
+    this.resize(true);
+  }
   /** keep the frame rate honest: drop resolution first, climb back slowly */
   govern(ms: number) {
     this.ms = damp(this.ms, ms, 2, 0.05);
@@ -169,6 +197,18 @@ export class Stage {
       this.scale = Math.max(0.5, this.scale - 0.12);
       this.hold = 6;
       this.resize(true);
+    } else if (a > goal * 1.3 && this.scale <= 0.62 && this.strain < 3) {
+      // sharpness is spent, and it is still slow. Twice running, so that one long loading frame does not cost anything
+      if (++this.bad > 1) {
+        this.strain++;
+        this.bad = 0;
+        this.hold = 10;
+        this.trim();
+      }
+    } else if (a < goal * 0.5 && this.strain > 0 && this.scale >= 1 && !this.hold) {
+      this.strain--;
+      this.hold = 30;
+      this.trim();
     } else if (a < goal * 0.62 && this.scale < 1 && !this.hold) {
       this.scale = Math.min(1, this.scale + 0.08);
       this.hold = 8;
@@ -209,7 +249,8 @@ export class Stage {
     this.moon.target.position.copy(f);
     this.moon.position.copy(f).addScaledVector(MOON, 45);
     this.moon.target.updateMatrixWorld();
-    if (shadows) this.r.shadowMap.needsUpdate = true;
+    this.even = !this.even;
+    if (shadows && (this.strain < 2 || this.even)) this.r.shadowMap.needsUpdate = true;
     this.post.grade.uniforms.exposure.value = HOURS[this.hour].exp * Math.pow(settings.brightness, 1.2);
     this.post.grade.uniforms.time.value = shared.time.value;
     this.rain.u.fogDensity.value = this.fog.density;

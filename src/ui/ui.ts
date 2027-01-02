@@ -1457,6 +1457,7 @@ export class Ui {
               () => {
                 S[k] = v;
                 saveSettings();
+                if (k === 'quality') G.stage.setTier(v as any);
                 draw();
               },
               S[k] === v ? 'on' : '',
@@ -1535,10 +1536,11 @@ export class Ui {
             sel('quality', [
               ['auto', 'Auto'],
               ['low', 'Low'],
-              ['medium', 'Medium'],
+              ['medium', 'Balanced'],
               ['high', 'High'],
+              ['ultra', 'Ultra'],
             ]),
-            'Auto lowers sharpness to protect frame rate. Changes apply after a reload.',
+            'Auto starts at what suits this device, and gives up sharpness first and finish second when the picture slows. Ultra is for a strong computer. Plants, rain and lamps follow after a reload.',
           ),
           row('Brightness', rng('brightness', 0.6, 1.8, 0.05)),
           row('Field of view', rng('fov', 50, 85, 1)),
