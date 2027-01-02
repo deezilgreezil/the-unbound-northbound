@@ -1457,7 +1457,6 @@ export class Ui {
               () => {
                 S[k] = v;
                 saveSettings();
-                if (k === 'quality') G.stage.setTier(v as any);
                 draw();
               },
               S[k] === v ? 'on' : '',
@@ -1477,6 +1476,7 @@ export class Ui {
               () => {
                 S[k] = v;
                 saveSettings();
+                if (k === 'quality') G.stage.setTier(v as any);
                 draw();
               },
               S[k] === v ? 'on' : '',

@@ -312,6 +312,15 @@ function* lastWords(e: any): Scene {
   p.act = 'none';
   p.ch.morph('strain', 0);
   p.ch.morph('fear', 0.42);
+  // he has got up, and stands a step back from him
+  const sx0 = p.pos.x - h.x,
+    sz0 = p.pos.z - h.z,
+    sl = Math.hypot(sx0, sz0) || 1;
+  if (sl < 1) {
+    const x = h.x + (sx0 / sl) * 1.05,
+      z = h.z + (sz0 / sl) * 1.05;
+    if (seen(p.pos.x, p.pos.y + 0.9, p.pos.z, x + (sx0 / sl) * 0.35, p.pos.y + 0.9, z + (sz0 / sl) * 0.35)) (p.pos.x = x), (p.pos.z = z);
+  }
   p.yaw = yawOf(h.x - p.pos.x, h.z - p.pos.z);
   p.place();
   const f = e.ch.drawn?.facing(new T.Vector3()) ?? new T.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw)),
@@ -324,15 +333,25 @@ function* lastWords(e: any): Scene {
     a0 = Math.hypot(f.x, f.z) > 0.72 ? Math.atan2(f.x, f.z) : Math.atan2((fz * s0 + fx * 0.35) / fl, (-fx * s0 + fz * 0.35) / fl),
     fy = p.ch.bonePos('head', new T.Vector3()) as T.Vector3;
   // in front of him if there is room for the lens there, and if not as near to it as there is. Nobody's legs in the way
-  for (const k of [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, Math.PI]) {
-    const x = h.x + Math.sin(a0 + k) * 1.25,
-      z = h.z + Math.cos(a0 + k) * 1.25,
-      y = p.pos.y + (f.y > 0.6 ? 0.66 : 0.42);
-    const t = clamp(((p.pos.x - x) * (h.x - x) + (p.pos.z - z) * (h.z - z)) / 1.5625, 0, 1);
-    if (!seen(h.x, h.y + 0.12, h.z, x + Math.sin(a0 + k) * 0.2, y, z + Math.cos(a0 + k) * 0.2) || Math.hypot(x + (h.x - x) * t - p.pos.x, z + (h.z - z) * t - p.pos.z) < 0.42) continue;
-    low = [x, y, z];
-    break;
-  }
+  let best = -9;
+  for (const r of [1.25, 1.0, 1.55])
+    for (let i = 0; i < 24; i++) {
+      const k = (i / 24) * Math.PI * 2,
+        ux = Math.sin(a0 + k),
+        uz = Math.cos(a0 + k),
+        x = h.x + ux * r,
+        z = h.z + uz * r,
+        y = p.pos.y + (f.y > 0.6 ? 0.66 : 0.42);
+      // level with the face is worth most; over his own back or from the crown, least
+      const own = clamp(((hp.x - x) * (h.x - x) + (hp.z - z) * (h.z - z)) / (r * r), 0, 1),
+        back = Math.hypot(x + (h.x - x) * own - hp.x, z + (h.z - z) * own - hp.z) < 0.3 ? 1 : 0,
+        t = clamp(((p.pos.x - x) * (h.x - x) + (p.pos.z - z) * (h.z - z)) / (r * r), 0, 1),
+        legs = Math.hypot(x + (h.x - x) * t - p.pos.x, z + (h.z - z) * t - p.pos.z) < 0.34 ? 1 : 0,
+        v = Math.cos(k) - back * 1.2 - legs * 1.5 - Math.abs(r - 1.25) * 0.4;
+      if (v <= best || !seen(h.x, h.y + 0.14, h.z, x + ux * 0.16, y, z + uz * 0.16)) continue;
+      best = v;
+      low = [x, y, z];
+    }
   if (low) {
     const d = [(low[0] - h.x) * 0.22, (low[1] - h.y) * 0.22, (low[2] - h.z) * 0.22];
     G.cine.shot([...low, h.x, h.y + 0.02, h.z, 40], [low[0] - d[0], low[1] - d[1], low[2] - d[2], h.x, h.y + 0.02, h.z, 36], 4.2);
