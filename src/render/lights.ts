@@ -14,6 +14,8 @@ export interface Src {
   seed: number;
   /** carried by somebody, so it outlives the ground they stand on */
   keep?: boolean;
+  /** put it out for good */
+  out?: () => void;
 }
 /** Many fires and lanterns, few GPU lights: the strongest nearby sources borrow a fixed pool, cross-fading so nothing pops. */
 export class Lights {

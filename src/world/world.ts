@@ -1,4 +1,5 @@
 import { shafts } from './shafts';
+import { ruts } from './ruts';
 import { INK, inkify } from '../render/ink';
 import * as T from 'three';
 import { Builder, type Opening } from './builder';
@@ -60,7 +61,7 @@ export class World {
   /** by day the torches are out and only the forge burns */
   daylight(v: boolean) {
     for (const t of this.torches) t.set(!v);
-    for (const s of this.lanterns) s.on = !v;
+    for (const s of this.lanterns) s.on = !v && !(s as any).broken;
   }
   movers: ((dt: number) => void)[] = [];
   cover: { x: number; z: number; r: number }[] = [];
@@ -319,6 +320,7 @@ export class World {
     m.add(g);
     const s = this.lights.add(x, y + 0.25, z, 0xffa04d, power, range, { flicker: 0.12 });
     this.lanterns.push(s);
+    s.out = () => (g.visible = false);
     return { m, s };
   }
   /** a six-sided tin lantern, all flat panes and dark frame, with the glow drawn round it */
@@ -334,7 +336,7 @@ export class World {
       return q;
     };
     const R = 0.078;
-    add(
+    const pane = add(
       new T.CylinderGeometry(R * 0.88, R * 0.88, 0.2, 6, 1, true),
       new T.MeshBasicMaterial({ color: new T.Color(1.9, 0.82, 0.2) }),
       0.15,
@@ -361,6 +363,10 @@ export class World {
     m.children.forEach((q: any) => q.material === tin && (q.castShadow = false));
     const s = this.lights.add(x, y + 0.2, z, 0xffa04d, power, range, { flicker: 0.12 });
     this.lanterns.push(s);
+    s.out = () => {
+      fl.visible = false;
+      pane.visible = false;
+    };
     this.halo(x, y + 0.15, z, 0.95, 0.5, s);
     return { m, s };
   }
@@ -446,6 +452,8 @@ export class World {
     this.group.add(this.plants.group);
     this.water = waterMesh();
     this.group.add(this.water);
+    const rt = ruts(landNow());
+    if (rt) this.group.add(rt);
     const sh = shafts(this.b.panes, this.col, (x, y, z) => this.rain.indoors(x, y, z));
     if (sh) this.group.add(sh);
     this.nav = new Nav(this.col);
@@ -493,7 +501,7 @@ export class World {
         if (d > 34) continue;
         if (Math.random() < b.k * 0.5) this.fx.embers(b.x, b.y, b.z, b.r);
         if (Math.random() < b.k * 0.24 && d < 26)
-          this.fx.smoke(b.x, b.y + 0.3, b.z, { s: 0.25 + b.r * 0.6, a: 0.2, c: 0.05, v: 1.1, life: 2.6 });
+          this.fx.smoke(b.x, b.y + 0.3, b.z, { s: 0.2 + b.r * 0.5, a: 0.16, c: 0.05, v: 1.1, life: 2.2, soft: true });
       }
     }
   }

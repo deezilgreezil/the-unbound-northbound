@@ -87,6 +87,23 @@ export class Stones {
       const s = this.fly[i],
         p = s.m.position;
       s.t += dt;
+      // a lantern in the way goes out, and stays out
+      if (!s.n && s.v.lengthSq() > 1)
+        for (const q of G.world.lanterns)
+          if (q.on && q.out && Math.hypot(q.x - p.x, q.y - p.y - 0.05, q.z - p.z) < 0.34) {
+            q.on = false;
+            q.out();
+            (q as any).broken = true;
+            s.n = 1;
+            s.v.multiplyScalar(-0.15);
+            sound.play('keys', { x: q.x, y: q.y, z: q.z, v: 1, r: 1.7, ref: 5 });
+            sound.play('dry', { x: q.x, y: q.y, z: q.z, v: 0.8, r: 0.8, ref: 5 });
+            G.stage.fx.splinters(q.x, q.y, q.z, 8, [0.5, 0.6, 0.7]);
+            G.pursuit.noise(q.x, q.z, 15, 'stone', 'world');
+            G.pursuit.disturb(q.x, q.z);
+            bus.emit('lampout', { x: q.x, z: q.z });
+            break;
+          }
       const l = s.v.length() * dt || 1e-6,
         h = G.world.col.ray(p.x, p.y, p.z, (s.v.x * dt) / l, (s.v.y * dt) / l, (s.v.z * dt) / l, l, 'shot');
       if (h) {

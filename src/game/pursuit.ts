@@ -1,3 +1,4 @@
+import { shared } from '../render/materials';
 import { G } from './ctx';
 import { bus } from '../core/events';
 import { WATER } from '../world/terrain';
@@ -34,6 +35,7 @@ export class Pursuit {
   level = 0;
   calm = 0;
   exposure = 0;
+  private still = 0;
   lastSeen = { x: 0, z: 0, t: -99 };
   disturbed: { x: number; z: number; t: number; body?: boolean }[] = [];
   /** where each of them is looking, and where somebody has looked already, so that two do not turn over the same ground */
@@ -158,6 +160,12 @@ export class Pursuit {
     if (p.mud > 0) v *= 1 - 0.5 * p.mud;
     if (p.lying) v *= 0.12;
     v *= p.speed > 4 ? 1.25 : p.speed < 0.3 ? 0.8 : 1;
+    // keep quite still and low, and after a breath or two the eye goes over him
+    this.still = p.speed < 0.15 && cr ? Math.min(3, this.still + G.dt) : 0;
+    v *= 1 - 0.14 * clamp((this.still - 0.8) / 1.6);
+    // lightning shows everybody to everybody, if he is out in it
+    const fl = shared.flash.value;
+    if (fl > 0.3 && !p.lying && !G.stage.rain.indoors(p.pos.x, p.pos.y + 1, p.pos.z)) v = Math.max(v, (c ? 0.35 : 0.72) * fl);
     this.exposure = clamp(v);
     return this.exposure;
   }

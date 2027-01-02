@@ -49,6 +49,9 @@ export class Air {
   private birdMat = new T.MeshBasicMaterial({ color: 0x0b0a10, side: T.DoubleSide });
   private birdT = 25;
   private land = '';
+  private ride = new T.Group();
+  private rideT = 40;
+  private rideV = 0;
   /** his eyes getting used to the dark, or to the light: 1 when they have */
   eyes = 1;
   private was = false;
@@ -103,10 +106,11 @@ export class Air {
     const w = new T.BufferGeometry();
     w.setAttribute('position', new T.Float32BufferAttribute([0, 0, -0.1, 0, 0, 0.12, 0.27, 0, -0.03, 0, 0, -0.1, 0, 0, 0.12, -0.27, 0, -0.03, -0.02, 0, 0.12, 0.02, 0, 0.12, 0, 0.01, 0.2], 3));
     this.birdGeo = w;
+    this.mount();
   }
   private put() {
     if (this.hit.parent === G.scene) return;
-    G.scene.add(this.hit, this.leaf, this.mist, this.moth, this.dust);
+    G.scene.add(this.hit, this.leaf, this.mist, this.moth, this.dust, this.ride);
   }
   /** the picture's own color for the place, and what the lens holds sharp while somebody is talking */
   paint(dt: number) {
@@ -119,6 +123,23 @@ export class Air {
     g.tS.value.lerp(C.setRGB(t[0], t[1], t[2]), k);
     g.tH.value.lerp(C.setRGB(t[3], t[4], t[5]), k);
     g.ao.value = this.tier === 'high' || this.tier === 'ultra' ? 0.5 : this.tier === 'medium' ? 0.34 : 0;
+    // the air over a fire will not keep still
+    const C0 = G.stage.cam;
+    let hot = 0;
+    if (this.tier !== 'low')
+      for (const b of G.world.burn) {
+        if (b.k < 0.3) continue;
+        P.set(b.x, b.y + 0.75 + b.r, b.z);
+        const d = P.distanceTo(C0.position);
+        if (d > 9 || d < 0.8) continue;
+        P.project(C0);
+        if (P.z > 1 || Math.abs(P.x) > 1.3 || Math.abs(P.y) > 1.4) continue;
+        const k = clamp(b.k) * clamp((9 - d) / 4);
+        if (k <= hot) continue;
+        hot = k;
+        g.hz.value.set(P.x * 0.5 + 0.5, P.y * 0.5 + 0.5, (0.9 + b.r) / d / Math.tan((C0.fov * Math.PI) / 360), k);
+      }
+    g.hz.value.w = hot;
     const on = G.mode === 'cine' && !!c && this.tier !== 'low';
     if (on) {
       const d = c!.p.distanceTo(c!.l);
@@ -242,6 +263,7 @@ export class Air {
     }
     this.glow(dt, inside, am, under);
     this.fowl(dt, inside || under, cam);
+    this.patrol(dt, inside, cam);
   }
   /** moths round the three nearest lamps, and the dust of a room where the light crosses it */
   private glow(dt: number, inside: boolean, am: number, under: boolean) {
@@ -282,6 +304,81 @@ export class Air {
       }
     }
     q.needsUpdate = k.needsUpdate = true;
+  }
+  /** two men and two horses, as far off as can be made out, and the light one of them carries */
+  private mount() {
+    const s = new T.Shape();
+    // the horse, walking, nose to +x, feet at 0
+    const o: [number, number][] = [
+      [-0.95, 1.32], [-1.12, 1.1], [-1.2, 0.72], [-1.1, 0.7], [-1.0, 1.0], [-0.92, 0.84], [-0.98, 0.5], [-1.02, 0.04], [-0.88, 0], [-0.84, 0.46], [-0.66, 0.86], [-0.62, 0.5], [-0.74, 0.06], [-0.6, 0], [-0.5, 0.46], [-0.42, 0.84],
+      [0.32, 0.8], [0.36, 0.44], [0.24, 0.05], [0.38, 0], [0.5, 0.44], [0.54, 0.82], [0.66, 0.6], [0.82, 0.4], [0.74, 0.12], [0.88, 0.08], [0.96, 0.42], [0.78, 0.7], [0.78, 1.12],
+      [1.0, 1.42], [1.2, 1.5], [1.46, 1.36], [1.54, 1.46], [1.32, 1.74], [1.16, 1.86], [1.12, 1.98], [1.04, 1.86], [0.78, 1.66], [0.42, 1.4],
+      // and the man on him, hat and long coat
+      [0.3, 1.38], [0.28, 1.72], [0.34, 2.02], [0.2, 2.2], [0.18, 2.3], [0.42, 2.31], [0.42, 2.37], [0.2, 2.4], [0.17, 2.56], [-0.05, 2.56], [-0.08, 2.4], [-0.28, 2.36], [-0.28, 2.3], [-0.06, 2.28], [-0.08, 2.18], [-0.24, 2.0], [-0.26, 1.66], [-0.4, 1.28],
+    ];
+    s.moveTo(...o[0]);
+    for (const q of o.slice(1)) s.lineTo(...q);
+    const g = new T.ShapeGeometry(s),
+      m = new T.MeshBasicMaterial({ color: 0x05060b, side: T.DoubleSide });
+    for (const x of [0, -3.1]) {
+      const h = new T.Mesh(g, m);
+      h.position.x = x;
+      this.ride.add(h);
+    }
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const k = c.getContext('2d')!,
+      q = k.createRadialGradient(16, 16, 0, 16, 16, 16);
+    q.addColorStop(0, 'rgba(255,225,160,1)');
+    q.addColorStop(0.18, 'rgba(255,150,50,.75)');
+    q.addColorStop(1, 'rgba(255,90,10,0)');
+    k.fillStyle = q;
+    k.fillRect(0, 0, 32, 32);
+    const t = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+    t.scale.setScalar(1.5);
+    t.position.set(0.75, 2.5, 0.1);
+    this.ride.add(t);
+    this.ride.visible = false;
+  }
+  private patrol(dt: number, no: boolean, cam: T.Vector3) {
+    const R = this.ride,
+      p = G.player.pos;
+    if (!R.visible) {
+      if (no || this.land !== 'ashcroft' || G.mode !== 'play' || G.stage.hour !== 'night' || G.pursuit.level > 3 || (this.rideT -= dt) > 0) return;
+      // across what he is looking at, a long way out
+      const a = G.cam.yaw,
+        s = Math.random() < 0.5 ? 1 : -1,
+        x = p.x + Math.sin(a) * 44 + Math.cos(a) * 30 * s,
+        z = p.z + Math.cos(a) * 44 - Math.sin(a) * 30 * s;
+      this.rideT = 6;
+      if (Math.abs(x) > 74 || Math.abs(z) > 150) return;
+      // only where there is something to see of them
+      const mx = p.x + Math.sin(a) * 44,
+        mz = p.z + Math.cos(a) * 44,
+        sees = (ux: number, uz: number) => G.world.col.clear(cam.x, cam.y, cam.z, ux, G.world.H(ux, uz) + 1.3, uz);
+      // out past the fences, never between the houses
+      if (Math.abs(mx) < 38 && mz > 28 && mz < 122) return;
+      if (!sees(mx, mz) && !sees((mx + x) / 2, (mz + z) / 2)) return;
+      R.position.set(x, 0, z);
+      R.rotation.y = Math.atan2(-Math.sin(a) * s, -Math.cos(a) * s);
+      R.visible = true;
+      this.rideV = 0;
+      return;
+    }
+    this.rideV += dt;
+    const yw = R.rotation.y,
+      v = 1.7;
+    // nose is local +x
+    R.position.x += Math.cos(yw) * v * dt;
+    R.position.z -= Math.sin(yw) * v * dt;
+    R.position.y = G.world.H(R.position.x, R.position.z) + 0.035 * Math.abs(Math.sin(this.rideV * 3.4));
+    R.children.forEach((h, i) => i < 2 && (h.rotation.z = 0.018 * Math.sin(this.rideV * 3.4 + i * 2)));
+    (R.children[2] as T.Sprite).scale.setScalar(1.3 + 0.35 * noise2(G.time * 8, 3));
+    // never near enough to be anything but a shape
+    if (this.rideV > 38 || dist2(R.position.x, R.position.z, p.x, p.z) < 24) {
+      R.visible = false;
+      this.rideT = 90 + Math.random() * 90;
+    }
   }
   /** roosting on the ground ahead of him. Come too near too fast and they go up, and anybody listening looks round */
   private scatter() {

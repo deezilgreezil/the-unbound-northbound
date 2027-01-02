@@ -3,7 +3,7 @@ import { EDGE, INK, hullSize } from './ink';
 /** Small bespoke post chain: HDR target (MSAA) -> half/quarter bloom -> filmic grade, vignette, grain, state effects. */
 const VS = `varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 /** the drawn picture: ink first, then a little glow, then a plain filmic shoulder so paint stays paint */
-const INKGRADE = `varying vec2 v; uniform sampler2D t,b0,b1; uniform float time,exposure,bloom,hurt,hunted,fade,desat,contrast,aim,warm,sense,root,ao; uniform vec2 res; uniform vec3 fadeCol,tS,tH; uniform vec4 dof;
+const INKGRADE = `varying vec2 v; uniform sampler2D t,b0,b1; uniform float time,exposure,bloom,hurt,hunted,fade,desat,contrast,aim,warm,sense,root,ao; uniform vec2 res; uniform vec3 fadeCol,tS,tH; uniform vec4 dof,hz;
  ${EDGE}
  float hs(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
  float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+1.),f.x),f.y); }
@@ -11,7 +11,7 @@ const INKGRADE = `varying vec2 v; uniform sampler2D t,b0,b1; uniform float time,
  // where things meet it is darker: raw depth is a straight line across anything flat, so only a hollow bends it
  float hollow(){ float n=nf.x,f=nf.y,A=f/(f-n),B=f*n/(f-n),d=dd(vec2(0.)),z=B/max(A-d,1e-6); if(z>26.) return 0.; float R=clamp(.34/(z*ang),5.,70.),o=0.; float j=hs(v*res)*.5+.75;
  for(int i=0;i<4;i++){ float a=float(i)*.785+j; vec2 k=vec2(cos(a),sin(a))*R*(i<2?1.:.55)*j; float x=dd(k),y=dd(-k); float e=(2.*d-x-y)/B*z*z; o+=smoothstep(.02,.22,e)*smoothstep(.9,.45,max(d-x,d-y)/B*z*z); } return o*.25*(1.-smoothstep(14.,26.,z)); }
- void main(){ vec2 q=v-.5; float r2=dot(q,q); vec4 c4=texture2D(t,v); float soft=0.;
+ void main(){ vec2 q=v-.5; float r2=dot(q,q); vec2 vv=v; if(hz.w>.01){ vec2 hq=(v-hz.xy)/vec2(hz.z*.4,hz.z*.85); float hk=hz.w*smoothstep(1.,.35,length(hq))*smoothstep(-1.,-.3,hq.y); vv.x+=hk*hz.z*.0035*sin(v.y/hz.z*26.-time*7.+2.*sin(v.y/hz.z*9.+time*2.)); } vec4 c4=texture2D(t,vv); float soft=0.;
  if(dof.x>.01){ float z=zat(dd(vec2(0.))); soft=dof.x*clamp(z>dof.y?(z-dof.y-dof.z)/(dof.w+z*.35):(dof.y*.62-z)/(dof.y*.5),0.,1.); if(soft>.04){ float R=soft*res.y*.0075; vec3 s=c4.rgb; float w=1.; for(int i=0;i<10;i++){ float a=float(i)*2.4,r=sqrt((float(i)+.5)/10.); vec2 o=vec2(cos(a),sin(a))*r*R; float zz=zat(dd(o)); float k=zz<dof.y+dof.z&&z>dof.y?.04:1.; s+=min(texture2D(t,v+o*px).rgb,vec3(6.))*k; w+=k; } c4.rgb=s/w; } }
  vec3 c=c4.rgb*exposure*.62; if(ao>.01) c*=1.-ao*hollow()*smoothstep(.6,.9,c4.a); c=mix(c,vec3(.010,.008,.014),edge()*.93*smoothstep(.72,.9,c4.a)*(1.-soft*.85));
  c+=(texture2D(b0,v).rgb*.5+texture2D(b1,v).rgb*1.1)*bloom*exposure*.6;
@@ -75,6 +75,7 @@ export class Post {
         root: { value: 0 },
         ao: { value: 0 },
         dof: { value: new T.Vector4(0, 4, 1.5, 3) },
+        hz: { value: new T.Vector4(0, 0, 0.2, 0) },
         tS: { value: new T.Color(1, 1, 1) },
         tH: { value: new T.Color(1, 1, 1) },
         res: { value: new T.Vector2() },

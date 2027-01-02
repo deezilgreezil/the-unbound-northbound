@@ -351,7 +351,7 @@ export class Fx {
     x: number,
     y: number,
     z: number,
-    o: { s?: number; a?: number; v?: number; c?: number; life?: number; dark?: boolean } = {},
+    o: { s?: number; a?: number; v?: number; c?: number; life?: number; dark?: boolean; soft?: boolean } = {},
   ) {
     const c = o.c ?? 0.25,
       s = o.s ?? 0.3;
@@ -370,7 +370,7 @@ export class Fx {
       b: c * 1.06,
       a: o.a ?? 0.35,
       drag: 0.4,
-      tex: 0,
+      tex: o.soft ? 1 : 0,
     });
   }
   dust(x: number, y: number, z: number, n = 4, c = 0.2, s = 0.3) {
