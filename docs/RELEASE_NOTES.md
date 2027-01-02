@@ -40,6 +40,16 @@ Running well
 - Detail is now Low, Balanced, High or Ultra, and changes at once
 - On Auto, when the picture slows, sharpness goes first. If that is not enough, smoothing goes, then shadows are drawn every other frame, then the small things in the air. They come back when there is room
 
+Still needed, and not something code can stand in for
+- Recorded voices. Every line is written on the screen and nobody speaks
+- Sounds: men talking a long way off, floorboards that creak, rain on a tin roof and on canvas. Nothing was made up to fill these
+- Drawn sheets, each approved by the owner, for everybody after Isaiah and Jeremiah, and a model from each
+- Movement recorded from real people for struggles between two bodies, for hands closing round tools, and for stairs
+
+Not known
+- The chapters are played through by a script, and the pictures are checked by eye. Nobody has played this build by hand
+- No frame rate is claimed. It has not run on a real phone here, or with a real controller in the hand. Memory was followed through the whole of Chapter Three and stayed level
+
 ## 0.19.0 (1 January 2027, on the branch `upgrade-phase-1`, not released)
 
 Jeremiah as the owner drew him, Phase 2 of the upgrade (combat, animation, enemies), and the first part of Phase 3 (stealth, weather, light). The story, its scenes, the levels and the saves are as they were.
