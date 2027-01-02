@@ -127,6 +127,7 @@ export class Rock {
     this.tri(a, c, d, k * 1.04, warm);
   }
   put(w: World) {
+    w.col.shell(this.p);
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3));

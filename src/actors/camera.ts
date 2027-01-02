@@ -192,7 +192,7 @@ export class CameraRig {
     this.pos.set(sx - fx * this.arm, oy - fy * this.arm, sz - fz * this.arm);
     // his back to a wall, square enough on: look through it. The cut is made along the face of the wall itself
     const wall = thin || hit,
-      square = !!wall && Math.abs(wall.ny) < 0.35 && wall.nx * fx + wall.nz * fz > 0.42,
+      square = !!wall?.col && Math.abs(wall.ny) < 0.35 && wall.nx * fx + wall.nz * fz > 0.56,
       shut = hk > 0.1 || a > 0.3 || !!this.cine || this.first;
     // in a corner the lens would come out past the other wall too, and see the whole room from outside
     let fits = square && !shut && d < 1.2 && p.alive;
@@ -333,6 +333,7 @@ export class CameraRig {
     }
     c.updateMatrixWorld();
     inkU.inkCut.value = 0;
+    inkU.inkCutN.value.set(0, 0, 0);
     if (this.cut > 0 && !this.cine && this.was.k <= 0 && this.fp < 0.01) this.slice(c);
     // the window: a little wider than his shoulders, from the belt up, and only for what stands well in front of him
     const S = inkU.inkSee.value;
@@ -350,7 +351,10 @@ export class CameraRig {
     const n = this.cutN,
       at = this.cutP;
     if ((c.position.x - at.x) * n.x + (c.position.z - at.z) * n.z > -0.05) return;
-    const k = this.plane.set(n, -(at.x + n.x * 0.015) * n.x - (at.z + n.z * 0.015) * n.z).applyMatrix4(c.matrixWorldInverse),
+    // as far in from the wall as he leaves room for: what hangs or leans on it goes too
+    const q = G.player.pos,
+      on = clamp((q.x - at.x) * n.x + (q.z - at.z) * n.z - 0.4, 0.015, 0.4);
+    const k = this.plane.set(n, -(at.x + n.x * on) * n.x - (at.z + n.z * on) * n.z).applyMatrix4(c.matrixWorldInverse),
       e = c.projectionMatrix.elements,
       x = k.normal.x,
       y = k.normal.y,
@@ -364,6 +368,7 @@ export class CameraRig {
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     this.sliced = true;
     inkU.inkCut.value = m * 0.4;
+    inkU.inkCutN.value.copy(n);
   }
   arm0() {
     return this.arm * 0.7;

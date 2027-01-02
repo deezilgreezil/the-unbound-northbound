@@ -214,6 +214,66 @@ export class Collision {
     });
     return b;
   }
+  /** the inside of a cave is no set of boxes. What the lens must stay this side of, face by face */
+  private skin = new Map<number, number[]>();
+  private face: number[] = [];
+  shell(p: ArrayLike<number>) {
+    for (let i = 0; i + 8 < p.length; i += 9) {
+      const at = this.face.length;
+      for (let k = 0; k < 9; k++) this.face.push(p[i + k]);
+      for (let a = Math.floor(Math.min(p[i], p[i + 3], p[i + 6]) / CS); a <= Math.floor(Math.max(p[i], p[i + 3], p[i + 6]) / CS); a++)
+        for (let b = Math.floor(Math.min(p[i + 2], p[i + 5], p[i + 8]) / CS); b <= Math.floor(Math.max(p[i + 2], p[i + 5], p[i + 8]) / CS); b++) {
+          const k = this.key(a, b),
+            l = this.skin.get(k);
+          if (l) l.push(at);
+          else this.skin.set(k, [at]);
+        }
+    }
+  }
+  private pierce(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number, grow: number): Hit | null {
+    let best = max + grow,
+      hit: Hit | null = null;
+    const F = this.face,
+      x1 = ox + dx * best,
+      z1 = oz + dz * best;
+    for (let a = Math.floor(Math.min(ox, x1) / CS); a <= Math.floor(Math.max(ox, x1) / CS); a++)
+      for (let b = Math.floor(Math.min(oz, z1) / CS); b <= Math.floor(Math.max(oz, z1) / CS); b++) {
+        const l = this.skin.get(this.key(a, b));
+        if (!l) continue;
+        for (const i of l) {
+          const ax = F[i + 3] - F[i],
+            ay = F[i + 4] - F[i + 1],
+            az = F[i + 5] - F[i + 2],
+            bx = F[i + 6] - F[i],
+            by = F[i + 7] - F[i + 1],
+            bz = F[i + 8] - F[i + 2];
+          let nx = ay * bz - az * by,
+            ny = az * bx - ax * bz,
+            nz = ax * by - ay * bx;
+          const D = -(dx * nx + dy * ny + dz * nz);
+          if (Math.abs(D) < 1e-9) continue;
+          const qx = ox - F[i],
+            qy = oy - F[i + 1],
+            qz = oz - F[i + 2],
+            t = (qx * nx + qy * ny + qz * nz) / D;
+          if (t < 1e-4 || t >= best) continue;
+          const cx = qy * dz - qz * dy,
+            cy = qz * dx - qx * dz,
+            cz = qx * dy - qy * dx,
+            u = (bx * cx + by * cy + bz * cz) / D,
+            v = -(ax * cx + ay * cy + az * cz) / D;
+          if (u < 0 || v < 0 || u + v > 1) continue;
+          const len = Math.hypot(nx, ny, nz) * Math.sign(D),
+            at = Math.max(0.02, t - grow);
+          nx /= len;
+          ny /= len;
+          nz /= len;
+          best = t;
+          hit = { t: at, x: ox + dx * at, y: oy + dy * at, z: oz + dz * at, nx, ny, nz, col: null };
+        }
+      }
+    return hit;
+  }
   /** mask: 'shot' | 'sight' | 'solid' */
   ray(
     ox: number,
@@ -361,6 +421,13 @@ export class Collision {
           tz += tdz;
           j += sj;
         }
+      }
+    }
+    if (mask === 'lens' && this.face.length) {
+      const q = this.pierce(ox, oy, oz, dx, dy, dz, best, grow);
+      if (q && q.t < best) {
+        hit = q;
+        best = q.t;
       }
     }
     if (terrain) {

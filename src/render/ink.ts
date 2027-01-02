@@ -15,6 +15,8 @@ export const inkU = {
   inkSeeY: { value: 0 },
   /** when the picture is cut along a wall behind him: how much of an arm swung back past the cut is still drawn. 0 when nothing is cut */
   inkCut: { value: 0 },
+  /** and which way that wall faces: what lies past the end of the cut is the dark of the wall, not open sky */
+  inkCutN: { value: new T.Vector3() },
 };
 const LUM = 'vec3(.3,.55,.15)';
 type Kind = 'body' | 'skin' | 'coil' | 'env' | 'eye' | 'hair' | 'prop';

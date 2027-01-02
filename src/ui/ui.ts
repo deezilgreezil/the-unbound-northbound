@@ -737,7 +737,8 @@ export class Ui {
     (E.children[0] as HTMLElement).style.transform = `rotate(${seen ? 0 : a.toFixed(0)}deg)`;
     E.classList.toggle('faint', way === 'faint');
     // on another floor, which way
-    const up = ((m as any).y ?? G.world.floorAt(m.x, m.z)) - p.pos.y,
+    const at = (m as any).y,
+      up = (at === undefined ? G.world.floorAt(m.x, m.z) : at - 1) - p.pos.y,
       w = Math.round(d) + ' paces' + (d < 30 && up > 1.9 ? ', above' : d < 30 && up < -1.9 ? ', below' : '');
     if (E.children[1].textContent !== w) E.children[1].textContent = w;
   }
