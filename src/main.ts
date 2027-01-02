@@ -261,6 +261,8 @@ function cull(c: T.PerspectiveCamera) {
   };
   for (const e of G.enemies) {
     e.ch.g.visible = f((e.pos as any) && e.ch.g, 1.6);
+    // nobody is ever seen from inside
+    if (G.mode === 'play' && !G.cam.first && e.alive && Math.hypot(e.pos.x - c.position.x, e.pos.z - c.position.z) < 0.42 && Math.abs(c.position.y - e.pos.y - 0.9) < 0.95 && !(G.player as any).fin) e.ch.g.visible = false;
     far(e.ch);
   }
   for (const n of G.npcs) far(n.ch);

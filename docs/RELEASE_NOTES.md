@@ -4,6 +4,9 @@
 
 The rest of Phase 3 (stealth, weather, light), Phase 4 (scenes, sound, the forge, the title page), and Phase 5 (running well on weaker devices). The story, the levels and the saves are as they were.
 
+Camera
+- When somebody stands between the view and Isaiah, the view goes up over that man's shoulder and keeps Isaiah in sight. Nobody is ever seen from inside
+
 Falling
 - Whoever falls lies on the ground. Heads and hands no longer go through the floor, and nobody ends up half way through a wall
 

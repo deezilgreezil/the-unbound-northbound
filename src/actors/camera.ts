@@ -107,6 +107,8 @@ export class CameraRig {
     this.kickY += y;
   }
   /** the scene now ending is left with a cut, however near it is */
+  private over = 0;
+  private overY = 0;
   leave() {
     this.cutNow = true;
   }
@@ -264,6 +266,27 @@ export class CameraRig {
       this.pos.z += (oz - sz) * in1;
       this.pos.y += up1;
     }
+    // one of them standing between the lens and him: it goes up over that man's shoulder, and looks down past him
+    let way = 0;
+    if (hk < 0.1 && a < 0.3 && !this.cine && !this.first && p.alive && !p.fin)
+      for (const e of G.enemies) {
+        if (!e.alive) continue;
+        const ex = e.pos.x - p.pos.x,
+          ez = e.pos.z - p.pos.z,
+          bx = this.pos.x - p.pos.x,
+          bz = this.pos.z - p.pos.z,
+          bl = Math.hypot(bx, bz);
+        if (bl < 0.6) continue;
+        const t = (ex * bx + ez * bz) / bl;
+        if (t < 0.35 || t > bl + 0.45) continue;
+        way = Math.max(way, clamp((0.62 - Math.abs(ex * bz - ez * bx) / bl) / 0.3));
+      }
+    this.over = damp(this.over, way, way > this.over ? 6 : 2.2, dt);
+    if (this.over > 0.01) {
+      const q = W.ray(this.pos.x, this.pos.y, this.pos.z, 0, 1, 0, 1.2, 'lens', false);
+      this.overY = Math.min(0.82, q ? Math.max(0, q.t - 0.25) : 1) * this.over;
+      this.pos.y += this.overY;
+    } else this.overY = 0;
     if (this.arm > 0.5 && this.cut < 0.02) W.ease(this.pos, 0.17);
     // his own walk, just felt
     const m = settings.shake * (1 - a) * (1 - hk) * (1 - this.fp) * clamp(p.speed / 1.2) * (p.act === 'none' ? 1 : 0);
@@ -320,7 +343,7 @@ export class CameraRig {
       q = this.trauma * this.trauma;
     const breathe = p.alive ? 0.0016 * Math.sin(G.time * 1.6) * (1 + 2 * (1 - p.stam / 100)) : 0;
     this.cp.copy(this.pos);
-    const dn = this.jam * 0.62 * (1 - this.fp);
+    const dn = (this.jam * 0.62 + (this.overY / Math.max(0.9, eff)) * 0.8) * (1 - this.fp);
     this.cl.set(this.pos.x + fx, this.pos.y + fy + breathe - dn, this.pos.z + fz);
     if (this.cine) {
       this.blend = Math.min(1, this.blend + dt * 1000);
