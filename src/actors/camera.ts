@@ -151,20 +151,20 @@ export class CameraRig {
     const W = G.world.col; // arm out to the shoulder, then back
     let s = Math.abs(side);
     const sd = Math.sign(side) || 1;
-    const h = W.ray(ox, oy, oz, rx * sd, 0, rz * sd, 0.66, 'shot', false);
+    const h = W.ray(ox, oy, oz, rx * sd, 0, rz * sd, 0.66, 'lens', false);
     if (h) s = Math.min(s, Math.max(0, h.t - 0.2));
     // no room at this shoulder and plenty at the other: change over, and back again once there is
     const tight = !!h && h.t < 0.42,
-      free = !tight || !!W.ray(ox, oy, oz, -rx * sd, 0, -rz * sd, 0.72, 'shot', false);
-    this.flipT = this.cine || hk > 0.1 || box > 0.2 ? 0 : this.flip > 0 ? (tight && !free ? this.flipT + dt : 0) : W.ray(ox, oy, oz, rx * this.side, 0, rz * this.side, 0.75, 'shot', false) ? 0 : this.flipT + dt;
+      free = !tight || !!W.ray(ox, oy, oz, -rx * sd, 0, -rz * sd, 0.72, 'lens', false);
+    this.flipT = this.cine || hk > 0.1 || box > 0.2 ? 0 : this.flip > 0 ? (tight && !free ? this.flipT + dt : 0) : W.ray(ox, oy, oz, rx * this.side, 0, rz * this.side, 0.75, 'lens', false) ? 0 : this.flipT + dt;
     if (this.flipT > (this.flip > 0 ? 0.22 : 0.7)) (this.flip = -this.flip), (this.flipT = 0);
     const sx = ox + rx * s * sd,
       sz = oz + rz * s * sd;
     // a ball rolled back along the arm: it stops where the lens would touch, not where its middle would
     const BALL = 0.2;
     let d = far;
-    const hit = W.ray(sx, oy, sz, -fx, -fy, -fz, far + 0.05, 'shot', true, BALL),
-      thin = W.ray(sx, oy, sz, -fx, -fy, -fz, far + BALL, 'shot');
+    const hit = W.ray(sx, oy, sz, -fx, -fy, -fz, far + 0.05, 'lens', true, BALL),
+      thin = W.ray(sx, oy, sz, -fx, -fy, -fz, far + BALL, 'lens');
     if (hit) d = Math.min(d, Math.max(0.12, hit.t - 0.03));
     if (thin) d = Math.min(d, Math.max(0.12, thin.t - BALL - 0.02));
     // two feelers out to the sides: a corner about to swing into the way is answered before it arrives
@@ -173,7 +173,7 @@ export class CameraRig {
       for (const k of [-0.34, 0.34]) {
         const c0 = Math.cos(k),
           s0 = Math.sin(k),
-          q = W.ray(sx, oy, sz, -(fx * c0 + fz * s0), -fy, -(fz * c0 - fx * s0), far, 'shot', false, 0.08);
+          q = W.ray(sx, oy, sz, -(fx * c0 + fz * s0), -fy, -(fz * c0 - fx * s0), far, 'lens', false, 0.08);
         if (q && q.t < d) soon = Math.min(soon, d - (d - Math.max(0.9, q.t)) * 0.45);
       }
     if (d < this.arm) {
@@ -185,7 +185,7 @@ export class CameraRig {
     // his back to a wall: there is no behind him, so the lens goes up over his head and looks down past it
     this.jam = damp(this.jam, hk > 0.1 || a > 0.3 || this.cine ? 0 : clamp((1.15 - this.arm) / 0.65), 9, dt);
     if (this.jam > 0.01) {
-      const q = W.ray(ox, oy, oz, 0, 1, 0, 0.9, 'shot', false),
+      const q = W.ray(ox, oy, oz, 0, 1, 0, 0.9, 'lens', false),
         up1 = Math.min(0.56, q ? Math.max(0, q.t - 0.25) : 1) * this.jam,
         in1 = 0.72 * this.jam;
       this.pos.x += (ox - sx) * in1;
@@ -259,7 +259,7 @@ export class CameraRig {
         this.was.on = false;
         const w = this.was.p,
           far0 = w.distanceTo(this.cp);
-        this.was.k = far0 > 0.05 && far0 < 6.5 && !this.first && W.clear(w.x, w.y, w.z, this.cp.x, this.cp.y, this.cp.z, 'shot') ? 1 : 0;
+        this.was.k = far0 > 0.05 && far0 < 6.5 && !this.first && W.clear(w.x, w.y, w.z, this.cp.x, this.cp.y, this.cp.z, 'lens') ? 1 : 0;
       }
     }
     c.up.set(0, 1, 0);

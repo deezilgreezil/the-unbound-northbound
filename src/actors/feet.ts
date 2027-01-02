@@ -46,7 +46,8 @@ export class Feet {
       B['foot_' + s].getWorldPosition(c);
       // a foot in the air is on its way somewhere: the ground matters less to it
       const up = clamp((c.y - this.drop - y - 0.1) / 0.3),
-        e = (this.off[i] * (1 - 0.45 * up) - this.drop) * this.k;
+        sole = y + this.off[i] + 0.074 - c.y,
+        e = Math.max((this.off[i] * (1 - 0.45 * up) - this.drop) * this.k, sole * this.k);
       if (Math.abs(e) > 0.004) {
         t.copy(c);
         t.y += e;

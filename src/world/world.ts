@@ -426,6 +426,7 @@ export class World {
   finish(C: any, density: number) {
     this.terr = buildTerrain(this.mats.ground, this.col.bounds);
     this.group.add(this.terr);
+    this.b.roofs();
     const bm = this.b.mesh(this.mats);
     this.group.add(bm);
     for (const m of bm.children as T.Mesh[])

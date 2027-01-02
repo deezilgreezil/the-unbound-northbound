@@ -32,6 +32,8 @@ export class Builder {
   private v = new T.Vector3();
   private nn = new T.Vector3();
   aoY = 0;
+  /** whatever is laid flat or sloping above head height, gathered by the square */
+  private over = new Map<string, [number, number]>();
   constructor(
     public col: Collision,
     public band = 40,
@@ -84,6 +86,24 @@ export class Builder {
     const b = this.buf(mat, wp.z, wp.x);
     const q = new T.Quaternion().setFromEuler(new T.Euler(o.rx || 0, o.ry || 0, o.rz || 0));
     const h = [sx / 2, sy / 2, sz / 2];
+    if (cy > 1.8 && sx > 0.18 && sz > 0.18 && sx * sz > 0.09) {
+      const n = new T.Vector3(0, 1, 0).applyQuaternion(q);
+      if (n.y > 0.45) {
+        const m = Math.hypot(n.x, n.z) / n.y,
+          CELL = 0.7;
+        for (let i = Math.floor((wp.x - Math.max(h[0], h[2]) * 0.7) / CELL); i <= Math.floor((wp.x + Math.max(h[0], h[2]) * 0.7) / CELL); i++)
+          for (let j = Math.floor((wp.z - Math.max(h[0], h[2]) * 0.7) / CELL); j <= Math.floor((wp.z + Math.max(h[0], h[2]) * 0.7) / CELL); j++) {
+            // only the squares this board really lies over, in its own frame
+            const l = new T.Vector3((i + 0.5) * CELL - wp.x, 0, (j + 0.5) * CELL - wp.z).applyAxisAngle(new T.Vector3(0, 1, 0), -this.yaw - (o.ry || 0));
+            if (Math.abs(l.x) > h[0] + CELL / 2 || Math.abs(l.z) > h[2] + CELL / 2) continue;
+            const r = m * Math.min(CELL / 2, Math.max(h[0], h[2])) + h[1],
+              k2 = i + ',' + j + ',' + Math.round(wp.y / 1.6),
+              v2 = this.over.get(k2);
+            if (v2) (v2[0] = Math.min(v2[0], wp.y - r)), (v2[1] = Math.max(v2[1], wp.y + r));
+            else this.over.set(k2, [wp.y - r, wp.y + r]);
+          }
+      }
+    }
     const L = sx >= sy && sx >= sz ? 0 : sy >= sz ? 1 : 2;
     const k = this.rng.int(0, 7),
       off = this.rng.next();
@@ -397,6 +417,14 @@ export class Builder {
     for (const y of [0.25, h * 0.5, h - 0.25]) b.board(mat, w / 2, y, 0.034, w - 0.06, 0.13, 0.03);
     b.board(mat, w / 2, h * 0.38, 0.034, Math.hypot(w - 0.1, h * 0.25), 0.11, 0.028, { rz: 0.5 });
     return b;
+  }
+  /** roofs and ceilings, for the camera alone */
+  roofs() {
+    for (const [k, v] of this.over) {
+      const [i, j] = k.split(',').map(Number);
+      this.col.add({ x: (i + 0.5) * 0.7, z: (j + 0.5) * 0.7, hx: 0.35, hz: 0.35, y0: v[0], y1: v[1], solid: false, sight: false, shot: false, lens: true });
+    }
+    this.over.clear();
   }
   mesh(mats: Record<string, T.Material>, shadow = true) {
     const g = new T.Group();

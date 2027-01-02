@@ -80,7 +80,7 @@ function smithy(w: World) {
     b.slab('brick', -2.95, 1.98 + k * 0.066, 3.25 + t * 0.45, s * 0.95, INK ? 0.066 : 0.072, s * 0.74, INK ? 0.947 : 0.8, 0.6, 1.947);
   }
   // the hood hangs at the height of an eye: nothing may look through it
-  b.solid(-2.95, 3.45, 1.55, 1.15, 1.95, 3.45, { solid: false, sight: false, surf: 'brick' });
+  b.solid(-2.95, 3.45, 1.55, 1.15, 1.95, 3.45, { solid: false, sight: false, shot: false, lens: true });
   b.slab('brick', -2.95, 4.9, 3.75, 0.75, 3.4, 0.75, 0.8, 0.9);
   b.slab('brick', -3.75, 1.5, 4.1, 0.3, 1.3, 0.6, 0.8, 0.5);
   b.slab('brick', -2.1, 1.5, 4.2, 0.2, 1.3, 0.4, 0.8, 0.5);

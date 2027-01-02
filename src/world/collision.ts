@@ -15,6 +15,8 @@ export interface Col {
   solid: boolean;
   sight: boolean;
   shot: boolean;
+  /** stops the eye that follows him, and nothing else: roofs, hoods, anything overhead */
+  lens: boolean;
   walk: boolean;
   vault: boolean;
   surf: string;
@@ -55,6 +57,7 @@ export class Collision {
       solid: true,
       sight: true,
       shot: true,
+      lens: false,
       walk: false,
       vault: false,
       surf: 'wood',
@@ -169,7 +172,7 @@ export class Collision {
   ease(p: { x: number; y: number; z: number }, r: number) {
     for (let it = 0; it < 2; it++)
       this.near(p.x, p.z, r, (c) => {
-        if (!c.shot || p.y <= c.y0 - r || p.y >= c.y1 + r) return;
+        if (!(c.shot || c.lens) || p.y <= c.y0 - r || p.y >= c.y1 + r) return;
         const dx = p.x - c.x,
           dz = p.z - c.z;
         if (c.kind) {
@@ -220,7 +223,7 @@ export class Collision {
     dy: number,
     dz: number,
     max: number,
-    mask: 'shot' | 'sight' | 'solid' = 'shot',
+    mask: 'shot' | 'sight' | 'solid' | 'lens' = 'shot',
     terrain = true,
     grow = 0,
   ): Hit | null {
@@ -229,7 +232,7 @@ export class Collision {
     const st = ++this.st;
     const L = Math.hypot(dx, dz);
     const test = (c: Col) => {
-      if (c.stamp === st || !c.on || !c[mask]) return;
+      if (c.stamp === st || !c.on || !(c[mask] || (mask === 'lens' && c.shot))) return;
       c.stamp = st;
       const rx = ox - c.x,
         rz = oz - c.z;
@@ -381,7 +384,7 @@ export class Collision {
     }
     return hit;
   }
-  clear(ax: number, ay: number, az: number, bx: number, by: number, bz: number, mask: 'shot' | 'sight' | 'solid' = 'sight') {
+  clear(ax: number, ay: number, az: number, bx: number, by: number, bz: number, mask: 'shot' | 'sight' | 'solid' | 'lens' = 'sight') {
     const dx = bx - ax,
       dy = by - ay,
       dz = bz - az,
