@@ -106,6 +106,11 @@ export class CameraRig {
     this.kickP += p;
     this.kickY += y;
   }
+  /** the scene now ending is left with a cut, however near it is */
+  leave() {
+    this.cutNow = true;
+  }
+  private cutNow = false;
   snap() {
     const p = G.player;
     this.py = p.pos.y;
@@ -331,9 +336,11 @@ export class CameraRig {
         // a scene that ends near him hands the view back in one move; from farther off, or through a wall, it is a cut
         this.was.on = false;
         const w = this.was.p,
+          cut = this.cutNow,
           far0 = w.distanceTo(this.cp);
+        this.cutNow = false;
         this.was.k =
-          far0 > 0.05 && far0 < 6.5 && !this.first && W.clear(w.x, w.y, w.z, this.cp.x, this.cp.y, this.cp.z, 'lens') ? 1 : 0;
+          !cut && far0 > 0.05 && far0 < 6.5 && !this.first && W.clear(w.x, w.y, w.z, this.cp.x, this.cp.y, this.cp.z, 'lens') ? 1 : 0;
       }
     }
     c.up.set(0, 1, 0);

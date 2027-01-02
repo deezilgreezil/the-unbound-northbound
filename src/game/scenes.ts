@@ -7,7 +7,7 @@ import { sound } from '../audio/audio';
 import type { Scene } from './cinematic';
 import type { Chapter } from './chapter1';
 import { Npc } from '../actors/npc';
-import { yawOf } from '../core/math';
+import { clamp, yawOf } from '../core/math';
 export const JOS = { x: -12.9, z: 110.3 };
 const S = { x: -14, z: 112 };
 export const sub = (who: string, t: string, d?: number) => {
@@ -303,11 +303,74 @@ export function* opening(ch: Chapter): Scene {
   G.npcs.splice(G.npcs.indexOf(jos), 1);
   R.forgeLight.power = 19;
 }
+function* lastWords(e: any): Scene {
+  // he says it to his friend's face, and it is the friend's own face
+  const p = G.player,
+    h = e.ch.bonePos('head', new T.Vector3()) as T.Vector3;
+  const seen = (x: number, y: number, z: number, X: number, Y: number, Z: number) => G.world.col.clear(x, y, z, X, Y, Z);
+  let low: number[] | null = null;
+  p.act = 'none';
+  p.ch.morph('strain', 0);
+  p.ch.morph('fear', 0.42);
+  p.yaw = yawOf(h.x - p.pos.x, h.z - p.pos.z);
+  p.place();
+  const f = e.ch.drawn?.facing(new T.Vector3()) ?? new T.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw)),
+    hp = e.ch.bonePos('hips', new T.Vector3()) as T.Vector3,
+    fx = hp.x - h.x,
+    fz = hp.z - h.z,
+    fl = Math.hypot(fx, fz) || 1,
+    // on his back: from beside him, a little toward his feet, and on the side Isaiah is not
+    s0 = (p.pos.x - h.x) * fz - (p.pos.z - h.z) * fx > 0 ? -1 : 1,
+    a0 = Math.hypot(f.x, f.z) > 0.72 ? Math.atan2(f.x, f.z) : Math.atan2((fz * s0 + fx * 0.35) / fl, (-fx * s0 + fz * 0.35) / fl),
+    fy = p.ch.bonePos('head', new T.Vector3()) as T.Vector3;
+  // in front of him if there is room for the lens there, and if not as near to it as there is. Nobody's legs in the way
+  for (const k of [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, Math.PI]) {
+    const x = h.x + Math.sin(a0 + k) * 1.25,
+      z = h.z + Math.cos(a0 + k) * 1.25,
+      y = p.pos.y + (f.y > 0.6 ? 0.66 : 0.42);
+    const t = clamp(((p.pos.x - x) * (h.x - x) + (p.pos.z - z) * (h.z - z)) / 1.5625, 0, 1);
+    if (!seen(h.x, h.y + 0.12, h.z, x + Math.sin(a0 + k) * 0.2, y, z + Math.cos(a0 + k) * 0.2) || Math.hypot(x + (h.x - x) * t - p.pos.x, z + (h.z - z) * t - p.pos.z) < 0.42) continue;
+    low = [x, y, z];
+    break;
+  }
+  if (low) {
+    const d = [(low[0] - h.x) * 0.22, (low[1] - h.y) * 0.22, (low[2] - h.z) * 0.22];
+    G.cine.shot([...low, h.x, h.y + 0.02, h.z, 40], [low[0] - d[0], low[1] - d[1], low[2] - d[2], h.x, h.y + 0.02, h.z, 36], 4.2);
+  }
+  yield 0.9;
+  mine('I heard you. They won\u2019t take you anywhere.', 3);
+  yield 2;
+  // and up at the one who is left
+  const sx = Math.sin(p.yaw),
+    sz = Math.cos(p.yaw);
+  for (const [a, r] of [
+    [1.15, 0.45],
+    [1.15, -0.45],
+    [0.9, 0],
+  ]) {
+    const x = p.pos.x + sx * a - sz * r,
+      z = p.pos.z + sz * a + sx * r,
+      y = p.pos.y + 0.72;
+    if (!seen(fy.x, fy.y, fy.z, x, y, z)) continue;
+    G.cine.shot([x, y, z, fy.x, fy.y - 0.06, fy.z, 44], [x, y + 0.05, z, fy.x, fy.y - 0.04, fy.z, 40], 3);
+    break;
+  }
+  yield 1.9;
+  p.ch.morph('fear', 0);
+  // he is seen from the front here: swinging all the way round behind him would be a fairground ride
+  G.cam.leave();
+}
 export function* jeremiahGone(ch: Chapter): Scene {
   ch.cue = 'sorrow';
   yield 0.8;
-  yield mine('I heard you. They won\u2019t take you anywhere.', 3);
-  yield 1.1;
+  const e: any = G.enemies.find((q: any) => q.id === 'jeremiah');
+  if (e) {
+    G.cine.play(lastWords(e));
+    yield 0.6;
+  } else {
+    yield mine('I heard you. They won\u2019t take you anywhere.', 3);
+    yield 1.1;
+  }
   yield* patrolComes(ch);
 }
 function* cobbEnters(ch: Chapter, got: (e: any) => void): Scene {

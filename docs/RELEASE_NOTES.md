@@ -1,5 +1,42 @@
 # Release notes
 
+## 0.20.0 (1 January 2027, on the branch `upgrade-phase-1`, not released)
+
+The rest of Phase 3 (stealth, weather, light), Phase 4 (scenes, sound, the forge, the title page), and Phase 5 (running well on weaker devices). The story, the levels and the saves are as they were.
+
+Falling
+- Whoever falls lies on the ground. Heads and hands no longer go through the floor, and nobody ends up half way through a wall
+
+The forge
+- Iron has a heat. It goes from white through orange to a dull red as it cools, and strikes worth anything only while it is hot
+- The bellows are his to work, and the fire answers them. Water takes the heat out with steam
+- With a mouse or a controller he chooses where the hammer falls, and a strike on the mark counts for more. On a phone the hammer finds the mark
+- The view moves between the anvil, the bellows and the trough. Two small bars say how hot it is and how far along
+- The same bench now carries all three pieces of work in the story, and is built to take more
+
+Scenes
+- When Jeremiah falls, Isaiah's words to him have their own shots: Jeremiah's face, then his
+- Whoever is listening looks at whoever is speaking
+- The camera breathes a little, as if somebody held it. Camera movement at 0 holds it still
+- Words sit in the dark band under the picture and not across somebody's chest
+
+Hiding
+- Keeping still makes him harder to see. A flash of lightning shows him to everybody
+- A thrown stone puts out a lantern, and the men nearby come to see why
+
+Weather, light and sound
+- Rain soaks his clothes from the shoulders down, and they dry under a roof. Wind takes his apron, the bow at his back and the chain
+- Wheel ruts on the roads. On the plantation's nights, riders with a torch pass a long way off, outside the fences
+- Heat shakes the air over a fire, and smoke from fires is softer
+- Under a roof the weather is heard through it
+
+Title page
+- The company's name over the title, embers, and How to play on every device
+
+Running well
+- Detail is now Low, Balanced, High or Ultra, and changes at once
+- On Auto, when the picture slows, sharpness goes first. If that is not enough, smoothing goes, then shadows are drawn every other frame, then the small things in the air. They come back when there is room
+
 ## 0.19.0 (1 January 2027, on the branch `upgrade-phase-1`, not released)
 
 Jeremiah as the owner drew him, Phase 2 of the upgrade (combat, animation, enemies), and the first part of Phase 3 (stealth, weather, light). The story, its scenes, the levels and the saves are as they were.

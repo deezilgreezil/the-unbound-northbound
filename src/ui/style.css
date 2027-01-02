@@ -2124,6 +2124,7 @@ summary {
 /* in a scene the words sit in the dark under the picture, not on somebody's shirt */
 .cine .sub {
   bottom: calc(1.6% + var(--sb));
+  z-index: 1;
 }
 .cine [data-dev='touch'] .sub {
   width: min(640px, 72vw);

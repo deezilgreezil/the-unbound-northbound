@@ -41,6 +41,21 @@ const warm = (s: any) =>
   (s.fragmentShader = s.fragmentShader
     .replace('S1=iB*inkSh*(.07+.92*lev)', 'S1=iB*mix(inkSh*1.25,vec3(.66,.55,.54),.72)*(.10+1.06*lev)')
     .replace('L1=iB*hue*(.14+1.12*lev)', 'L1=iB*mix(vec3(1.),hue,.8)*(.18+1.30*lev)'));
+/** how wet he is, 0 to 1. Rain takes the shoulders first and works down; cloth goes dark and his skin only shines */
+export const soak = { value: 0 };
+const rained = (s: any) => {
+  s.uniforms.uSoak = soak;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSk=position;');
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uSoak; varying vec3 vSk; float skW=0.;')
+    .replace(
+      '#include <lights_physical_fragment>',
+      `if(uSoak>.01){ float e=sin(vSk.x*31.+vSk.z*17.)*.5+sin(vSk.x*67.-vSk.z*41.+vSk.y*9.)*.3; float y=mix(1.62,-.1,uSoak*1.25)+e*.045; skW=smoothstep(y-.012,y+.012,vSk.y)*(1.-smoothstep(1.57,1.61,vSk.y));
+ vec3 c=diffuseColor.rgb; float mx=max(c.r,max(c.g,c.b)),sat=(mx-min(c.r,min(c.g,c.b)))/max(mx,1e-3); float cloth=max(1.-smoothstep(.62,.80,sat),step(c.r,c.b)); diffuseColor.rgb*=mix(vec3(1.),mix(vec3(mix(.72,1.,smoothstep(1.46,1.52,vSk.y))),vec3(.40,.43,.52),cloth),skW); }
+#include <lights_physical_fragment>
+material.roughness=mix(material.roughness,.34,skW*.8);`,
+    );
+};
 const behind = (s: any) =>
   (s.vertexShader = s.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec4 _ink;')
@@ -93,7 +108,9 @@ export async function loadDrawn(name: string) {
       m.customProgramCacheKey = () => 'drawn';
       inkify(m, 'body');
       const k = m.onBeforeCompile;
-      m.onBeforeCompile = (s, r) => (k.call(m, s, r), quiet(s), warm(s));
+      const wet = name === 'isaiah';
+      if (wet) m.customProgramCacheKey = () => 'inkbodydrawn-wet';
+      m.onBeforeCompile = (s, r) => (k.call(m, s, r), quiet(s), warm(s), wet && rained(s));
     }
     mats[m.name] = m;
     o.frustumCulled = false;
@@ -200,6 +217,10 @@ export class Drawn {
       this.links.push({ b: bones[n], rest, len: rest.length(), tip: new T.Vector3(), vel: new T.Vector3(), k: h[0], c: h[1], hang: h[2], legs: h[3], on: false });
     }
   }
+  /** which way his face is turned, out in the world */
+  facing(out: T.Vector3) {
+    return out.copy(this.own('x_brow', 0, 0, 1)).transformDirection(this.brow.matrixWorld);
+  }
   /** a direction in the drawing, in this joint's own axes */
   private own(n: string, x: number, y: number, z: number) {
     const a = this.axes[n];
@@ -248,7 +269,7 @@ export class Drawn {
   private was = new T.Vector3();
   private leg: Record<string, T.Vector3> = {};
   /** after every pose and twist of the frame, so it hangs from where he really is */
-  cloth(dt: number) {
+  cloth(dt: number, wind = 0) {
     dt = Math.min(dt, 0.05);
     if (dt <= 0) return;
     this.t += dt;
@@ -261,7 +282,11 @@ export class Drawn {
       fz = f.z,
       g = this.leg;
     for (const n of ['thigh_L', 'shin_L', 'foot_L', 'thigh_R', 'shin_R', 'foot_R']) this.bones[n].getWorldPosition((g[n] ??= new T.Vector3()));
-    const gust = Math.sin(this.t * 1.7) * 0.5 + Math.sin(this.t * 2.9 + 1) * 0.3;
+    // wind comes in breaths, mostly one way, and a soaked cloth answers it less
+    const gust = Math.sin(this.t * 1.7) * 0.5 + Math.sin(this.t * 2.9 + 1) * 0.3,
+      heavy = soak.value,
+      blow = wind * (0.55 + 0.45 * Math.sin(this.t * 0.61) * Math.sin(this.t * 0.37 + 2)) * (1 - 0.4 * heavy),
+      snap = Math.sin(this.t * 9.3) * 0.5 + Math.sin(this.t * 14.1 + 2) * 0.35;
     for (const l of this.links) {
       const at = v[0],
         want = v[1];
@@ -270,7 +295,8 @@ export class Drawn {
       want.copy(l.rest).applyQuaternion(q[0]).multiplyScalar(1 - l.hang);
       want.y -= l.len * l.hang;
       want.setLength(l.len);
-      want.x += gust * 0.018 * l.len;
+      want.x += (gust * 0.018 + blow * (0.34 + 0.16 * snap) * (1.15 - l.hang)) * l.len;
+      want.z += blow * (0.16 + 0.1 * snap) * (1.15 - l.hang) * l.len;
       want.add(at);
       if (!l.on) (l.on = true), l.tip.copy(want), l.vel.set(0, 0, 0);
       const n = dt > 0.02 ? 3 : 2,

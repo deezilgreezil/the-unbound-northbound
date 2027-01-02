@@ -1,3 +1,4 @@
+import { soak } from './drawn';
 import * as T from 'three';
 import { G, later } from '../game/ctx';
 import { Character } from './character';
@@ -2466,7 +2467,10 @@ export class Player {
             : this.act === 'use'
               ? 'hammer'
               : w.id;
-    this.ch.drawn?.cloth(dt);
+    // rain soaks him in under a minute; under a roof he dries slowly. Wind reaches only what is out of doors
+    const rk = this.wet > 0.5 ? G.pursuit.rainK() : 0;
+    soak.value = Math.max(0, Math.min(1, soak.value + dt * (rk > 0.08 ? rk / 40 : -1 / 110)));
+    this.ch.drawn?.cloth(dt, this.wet * (0.28 + 0.85 * G.pursuit.rainK()));
     if (this.disarm) this.setModels('');
     else this.setModels(eq);
     if (this.lantern) {
