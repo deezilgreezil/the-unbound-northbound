@@ -43,8 +43,9 @@ window.bot = (() => {
       .filter((f) => !adds || !f.e.isBoss)
       .filter(
         (f) =>
-          !bot.los ||
-          f.d < 2 ||
+          // not through a shut door: a blow does not go through it either
+          (f.d < 2.4 && G.world.col.clear(G.player.pos.x, G.player.pos.y + 1.1, G.player.pos.z, f.e.pos.x, f.e.pos.y + 1.1, f.e.pos.z, 'solid')) ||
+          (f.d >= 2.4 && !bot.los) ||
           G.world.col.clear(G.player.pos.x, G.player.pos.y + 1.5, G.player.pos.z, f.e.pos.x, f.e.pos.y + 1.3, f.e.pos.z, 'sight'),
       )
       .filter((f) => ['engaged', 'hunting'].includes(f.e.alert) || f.e.isBoss || f.d < 2.4);
@@ -1893,6 +1894,7 @@ window.play = {
         const b = g.boss,
           p = g.player,
           R = g.world.ref;
+        if (g.mode === 'pause') return bot.send({ down: bot.alt() ? ['back'] : [] });
         if (g.mode !== 'play') return bot.send({});
         if (F().phase9 !== ph) bot.say(`phase ${(ph = F().phase9)} hp ${Math.round(p.hp)} ${JSON.stringify(J)}`);
         const to = (x, z, run, L) => {
