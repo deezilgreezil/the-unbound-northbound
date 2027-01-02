@@ -460,6 +460,38 @@ export class Overseer extends Enemy {
   hurtSound() {
     this.say('ov_hurt', 0.9, 0.4);
   }
+  cunning = 1;
+  foundBody(x: number, z: number) {
+    this.sawBody = true;
+    this.bark('body', 0);
+    // whoever is near enough to be called comes and looks as well
+    for (const e of G.enemies)
+      if (e !== this && e.alive && e instanceof Overseer && RANK[e.alert] < 4 && dist2(e.pos.x, e.pos.z, this.pos.x, this.pos.z) < 15) later(() => e.alive && e.told(x, z), 700);
+  }
+  /** struck, he lets everybody know it */
+  hit(h: HitInfo) {
+    const calm = RANK[this.alert] < 5;
+    super.hit(h);
+    if (calm && this.alive && this.act !== 'held' && !(h as any).silent) this.shout();
+  }
+  /** who he expects to see on his round, and who has stopped being there */
+  private mates: Enemy[] | null = null;
+  private mateT = rnd.range(4, 8);
+  private missing(dt: number) {
+    this.mateT -= dt;
+    if (this.mateT > 0) return;
+    this.mateT = 3;
+    if (!this.mates) {
+      this.mates = G.enemies.filter((e) => e !== this && e.alive && e instanceof Overseer && !(e as any).arriving && dist2(e.home.x, e.home.z, this.home.x, this.home.z) < 18);
+      return;
+    }
+    const m = this.mates.find((e) => !e.alive && e.deadT > 16);
+    if (!m) return;
+    this.mates = this.mates.filter((e) => e !== m);
+    this.bark('missing', 0);
+    this.aware = Math.max(this.aware, 0.5);
+    this.interest(m.home.x, m.home.z, 'investigating');
+  }
   think(dt: number) {
     const p = G.player;
     if (this.takenTick(dt)) {
@@ -504,6 +536,7 @@ export class Overseer extends Enemy {
     switch (this.alert) {
       case 'unaware':
         this.patrol(dt, 1.15);
+        this.missing(dt);
         this.look = Math.sin(G.time * 0.7 + this.home.x) * 0.35;
         break;
       case 'suspicious':
@@ -1004,7 +1037,7 @@ export class Hound extends Enemy {
     this.ch.an.set('lo', 'death', { loop: false, restart: true, fade: 16 });
     this.say('dog_yelp', 1);
     bus.emit('killed', { e: this, h });
-    G.pursuit.disturb(this.pos.x, this.pos.z);
+    G.pursuit.disturb(this.pos.x, this.pos.z, true);
   }
   dispose() {
     super.dispose();

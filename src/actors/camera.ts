@@ -78,7 +78,20 @@ export class CameraRig {
   private trail(dt: number) {
     const p = G.player,
       I = G.input;
-    if (!settings.follow || I.device === 'kbm' || I.script || G.mode !== 'play' || this.first || this.hold || this.cine || p.aiming || p.guard || p.fightK > 0.25 || p.cv) return;
+    if (
+      !settings.follow ||
+      I.device === 'kbm' ||
+      I.script ||
+      G.mode !== 'play' ||
+      this.first ||
+      this.hold ||
+      this.cine ||
+      p.aiming ||
+      p.guard ||
+      p.fightK > 0.25 ||
+      p.cv
+    )
+      return;
     const idle = G.time - p.lastLook;
     if (idle < 0.9 || p.speed < 1.2) return;
     const d = wrap(Math.atan2(p.vel.x, p.vel.z) - this.yaw),
@@ -152,7 +165,9 @@ export class CameraRig {
     const fk = p.fightK * (1 - a);
     const side = (0.46 - 0.04 * a - 0.66 * box) * this.sideL * (1 - hk),
       up = 1.56 - 0.44 * this.low - 0.04 * a,
-      far = ((2.5 - 0.42 * this.room + (0.38 - 0.2 * this.room) * sp + 0.42 * fk - 0.55 * box) * (1 - a) + 1.08 * a) * (1 - hk) + H.dist * hk;
+      far =
+        ((2.5 - 0.42 * this.room + (0.38 - 0.2 * this.room) * sp + 0.42 * fk - 0.55 * box) * (1 - a) + 1.08 * a) * (1 - hk) +
+        H.dist * hk;
     const ox = p.pos.x + (H.x - p.pos.x) * hk,
       oy = this.py + up - (0.42 + (H.low || 0)) * hk,
       oz = p.pos.z + (H.z - p.pos.z) * hk;
@@ -164,8 +179,17 @@ export class CameraRig {
     // no room at this shoulder and plenty at the other: change over, and back again once there is
     const tight = !!h && h.t < 0.42,
       free = !tight || !!W.ray(ox, oy, oz, -rx * sd, 0, -rz * sd, 0.72, 'lens', false);
-    this.flipT = this.cine || hk > 0.1 || box > 0.2 ? 0 : this.flip > 0 ? (tight && !free ? this.flipT + dt : 0) : W.ray(ox, oy, oz, rx * this.side, 0, rz * this.side, 0.75, 'lens', false) ? 0 : this.flipT + dt;
-    if (this.flipT > (this.flip > 0 ? 0.22 : 0.7)) (this.flip = -this.flip), (this.flipT = 0);
+    this.flipT =
+      this.cine || hk > 0.1 || box > 0.2
+        ? 0
+        : this.flip > 0
+          ? tight && !free
+            ? this.flipT + dt
+            : 0
+          : W.ray(ox, oy, oz, rx * this.side, 0, rz * this.side, 0.75, 'lens', false)
+            ? 0
+            : this.flipT + dt;
+    if (this.flipT > (this.flip > 0 ? 0.22 : 0.7)) ((this.flip = -this.flip), (this.flipT = 0));
     const sx = ox + rx * s * sd,
       sz = oz + rz * s * sd;
     // a ball rolled back along the arm: it stops where the lens would touch, not where its middle would
@@ -275,14 +299,16 @@ export class CameraRig {
       }
       const e = this.fp * this.fp * (3 - 2 * this.fp);
       this.pos.lerp(this.eye, e);
-      if (inside && (p.act === 'swing' || p.guard) && p.foe?.alive) this.yaw = dampAngle(this.yaw, Math.atan2(p.foe.pos.x - p.pos.x, p.foe.pos.z - p.pos.z), 5, dt);
+      if (inside && (p.act === 'swing' || p.guard) && p.foe?.alive)
+        this.yaw = dampAngle(this.yaw, Math.atan2(p.foe.pos.x - p.pos.x, p.foe.pos.z - p.pos.z), 5, dt);
       p.fadeNear(rolling && this.fp > 0.5 ? 0 : 9);
     } else if (this.jam > 0.3) {
       // over his head there is room to keep him. Where there is none, under a low hood in a corner, he steps out of the picture
       const h = p.ch.bonePos('head', this.cl);
       p.fadeNear(Math.hypot(h.x - this.pos.x, h.y + 0.1 - this.pos.y, h.z - this.pos.z) < 0.46 ? 0 : 9);
     } else p.fadeNear(eff);
-    inkU.inkNear.value = this.fp > 0.4 && !this.cine ? (p.act === 'swing' ? 0.46 : p.act === 'none' ? 0.31 : 0.38) : this.cine ? 0 : 0.26;
+    inkU.inkNear.value =
+      this.fp > 0.4 && !this.cine ? (p.act === 'swing' ? 0.46 : p.act === 'none' ? 0.31 : 0.38) : this.cine ? 0 : 0.26;
     const fov = settings.fov + 8 * this.fp + (a ? -14 * a : 0) + sp * 4 - this.punch * 4.5 * settings.shake;
     this.fov = damp(this.fov, fov, this.punch > 0.3 ? 30 : 8, dt);
     const t = G.time * 22,
@@ -306,7 +332,8 @@ export class CameraRig {
         this.was.on = false;
         const w = this.was.p,
           far0 = w.distanceTo(this.cp);
-        this.was.k = far0 > 0.05 && far0 < 6.5 && !this.first && W.clear(w.x, w.y, w.z, this.cp.x, this.cp.y, this.cp.z, 'lens') ? 1 : 0;
+        this.was.k =
+          far0 > 0.05 && far0 < 6.5 && !this.first && W.clear(w.x, w.y, w.z, this.cp.x, this.cp.y, this.cp.z, 'lens') ? 1 : 0;
       }
     }
     c.up.set(0, 1, 0);

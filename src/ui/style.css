@@ -2355,3 +2355,48 @@ summary {
   top: calc(72px + var(--st));
   max-width: 27vw;
 }
+
+/* the one he has his eyes on: four short strokes of ink round the breastbone */
+.eyem {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+  --c: #f3e6c8;
+}
+.eyem.on {
+  opacity: 0.92;
+}
+.eyem[data-tell='red'] {
+  --c: #ff5a3c;
+}
+.eyem[data-tell='pale'] {
+  --c: #fffbe8;
+}
+.eyem::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: 26px;
+  height: 26px;
+  rotate: 45deg;
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / 8px 2px,
+    linear-gradient(var(--c), var(--c)) 0 0 / 2px 8px,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 8px 2px,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 2px 8px,
+    linear-gradient(var(--c), var(--c)) 0 100% / 8px 2px,
+    linear-gradient(var(--c), var(--c)) 0 100% / 2px 8px,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 8px 2px,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 2px 8px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 1px #0a0604) drop-shadow(0 0 1px #0a0604) drop-shadow(0 0 1px #0a0604);
+}
+.wheeling .eyem {
+  opacity: 0 !important;
+}

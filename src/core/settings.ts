@@ -78,6 +78,7 @@ export const defaultBinds: Record<string, string> = {
   slot4: 'Digit4',
   slot5: 'Digit5',
   command: 'KeyT',
+  lock: 'Backquote',
 };
 export const isTouch =
   typeof window !== 'undefined' &&

@@ -85,6 +85,8 @@ export class TouchLayer {
   private walk: HTMLElement;
   private look: HTMLElement;
   private gone = { walk: 0, look: 0 };
+  /** a finger that has only touched the glass so far: lifted quickly, it points at somebody */
+  private pt: { id: number; x: number; y: number; t: number } | null = null;
   private lab: HTMLElement;
   constructor(
     public inp: Input,
@@ -220,6 +222,7 @@ export class TouchLayer {
         continue;
       }
       if (t.clientY < innerHeight * 0.26) bus.emit('peek');
+      this.pt = { id: t.identifier, x: t.clientX, y: t.clientY, t: performance.now() };
       let left = settings.leftHanded ? t.clientX > innerWidth * 0.55 : t.clientX < innerWidth * 0.45;
       let hx = t.clientX,
         hy = t.clientY;
@@ -275,6 +278,7 @@ export class TouchLayer {
   private move(e: TouchEvent) {
     if (e.cancelable) e.preventDefault();
     for (const t of Array.from(e.changedTouches)) {
+      if (this.pt?.id === t.identifier && Math.hypot(t.clientX - this.pt.x, t.clientY - this.pt.y) > 14) this.pt = null;
       if (t.identifier === this.mid) this.stickTo(t.clientX, t.clientY);
       if (t.identifier === this.lid) {
         const k = 0.0052 * settings.touchSens * (this.inp.aimToggle ? 0.62 : 1);
@@ -313,6 +317,12 @@ export class TouchLayer {
   sync(list: TouchList) {
     const live = new Set<number>();
     for (let i = 0; i < list.length; i++) live.add(list[i].identifier);
+    if (this.pt && !live.has(this.pt.id)) {
+      const q = { x: this.pt.x, y: this.pt.y, took: false };
+      if (performance.now() - this.pt.t < 260) bus.emit('point', q);
+      if (q.took) this.lt = 0;
+      this.pt = null;
+    }
     if (this.mid !== null && !live.has(this.mid)) {
       this.mid = null;
       this.inp.touch.mx = this.inp.touch.my = 0;

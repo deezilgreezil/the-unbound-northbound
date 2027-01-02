@@ -35,11 +35,14 @@ export class Pursuit {
   calm = 0;
   exposure = 0;
   lastSeen = { x: 0, z: 0, t: -99 };
-  disturbed: { x: number; z: number; t: number }[] = [];
+  disturbed: { x: number; z: number; t: number; body?: boolean }[] = [];
+  /** where each of them is looking, and where somebody has looked already, so that two do not turn over the same ground */
+  sweep: { x: number; z: number; t: number; e: any }[] = [];
   reset() {
     this.tracks = [];
     this.noises = [];
     this.disturbed = [];
+    this.sweep = [];
     this.level = 0;
     this.exposure = 0;
     this.lastSeen.t = -99;
@@ -81,6 +84,7 @@ export class Pursuit {
     while (this.tracks.length && t - this.tracks[0].t > life * (this.tracks[0].blood ? 1.7 : 1)) this.tracks.shift();
     this.noises = this.noises.filter((n) => t - n.t < 1);
     this.disturbed = this.disturbed.filter((d) => t - d.t < 60);
+    if (this.sweep.length) this.sweep = this.sweep.filter((q) => t - q.t < 22 && q.e.alive);
     let L = 0;
     for (const e of G.enemies) if (e.alive) L = Math.max(L, RANK[e.alert]);
     if (G.boss?.active) L = 6;
@@ -128,8 +132,8 @@ export class Pursuit {
       if (l > 0.04) e.hear(x, z, l, kind, by);
     }
   }
-  disturb(x: number, z: number) {
-    this.disturbed.push({ x, z, t: G.time });
+  disturb(x: number, z: number, body = false) {
+    this.disturbed.push({ x, z, t: G.time, body });
   }
   /** how visible the player is right now, 0..1 */
   visibility() {

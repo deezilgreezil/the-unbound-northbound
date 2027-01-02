@@ -513,4 +513,6 @@ export const BARKS: Record<string, string[]> = {
   blood: ['Blood here. He\u2019s hurt.', 'He\u2019s bleeding. Follow it.'],
   reload: ['Loading!', 'I\u2019m dry!'],
   door: ['That door was shut.', 'Who left this open?'],
+  body: ['Man down! Over here!', 'He\u2019s dead. Somebody\u2019s in here with us.'],
+  missing: ['Where\u2019s he got to? He was just there.', 'He should have come round by now.'],
 };

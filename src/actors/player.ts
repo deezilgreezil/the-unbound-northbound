@@ -178,6 +178,108 @@ export class Player {
   fightK = 0;
   foe: any = null;
   lastLook = 0;
+  /** the one he has chosen to keep his eyes on. He faces them, steps round them, and his blows are for them */
+  eye: any = null;
+  private eyeLost = 0;
+  private eyeFlick = 0;
+  private every(): any[] {
+    return G.boss?.active && G.boss.alive ? [...G.enemies, G.boss] : G.enemies;
+  }
+  /** who there is to choose: `dir` asks for the next one over to that side */
+  private choose(dir = 0, range = 13): any {
+    let b: any = null,
+      bs = 1e9;
+    for (const e of this.every()) {
+      if (!e.alive || e.hiddenFoe || e.act === 'held' || e.beaten || (dir && e === this.eye)) continue;
+      const d = dist2(e.pos.x, e.pos.z, this.pos.x, this.pos.z);
+      if (d > range) continue;
+      const a = wrap(yawOf(e.pos.x - this.pos.x, e.pos.z - this.pos.z) - G.cam.yaw);
+      if (dir ? Math.sign(a) !== dir || Math.abs(a) > 2.2 : Math.abs(a) > 1.3) continue;
+      if (!G.world.col.clear(this.pos.x, this.pos.y + 1.5, this.pos.z, e.pos.x, e.pos.y + 1.3, e.pos.z)) continue;
+      const s = (dir ? Math.abs(a) * 4 : Math.abs(a) * 6) + d * 0.5 + (e.act === 'downed' || e.kneeling ? 3 : 0);
+      if (s < bs) {
+        bs = s;
+        b = e;
+      }
+    }
+    return b;
+  }
+  setEye(e: any) {
+    if (this.eye === e) return;
+    this.eye = e;
+    this.eyeLost = this.eyeFlick = 0;
+    sound.play('cloth', { v: e ? 0.3 : 0.16, r: e ? 1.2 : 0.9 });
+    if (e) {
+      settings.known.lock = (settings.known.lock || 0) + 1;
+      if (settings.known.lock < 3) saveSettings();
+    }
+  }
+  private eyes(dt: number) {
+    const I = G.input;
+    I.fight = !!(this.foe || this.eye) && !this.crouching && !this.cv && !this.near4 && this.alive;
+    if (I.hit.has('lock')) this.setEye(this.eye ? null : this.choose());
+    const e = this.eye;
+    if (!e) return;
+    const d = dist2(e.pos.x, e.pos.z, this.pos.x, this.pos.z);
+    if (!e.alive || e.hiddenFoe || e.freed || e.beaten) {
+      // that one is done with. If others are already on him, the nearest of them is next
+      this.eye = null;
+      const n = this.fin ? null : this.choose(0, 7);
+      if (n && (n.isBoss || RANK[(n as Enemy).alert] >= 5)) this.setEye(n);
+      return;
+    }
+    const seen = G.world.col.clear(this.pos.x, this.pos.y + 1.5, this.pos.z, e.pos.x, e.pos.y + 1.3, e.pos.z);
+    this.eyeLost = seen && d < 15 ? 0 : this.eyeLost + dt;
+    if (this.eyeLost > 2.2 || d > 22 || this.cv) return this.setEye(null);
+    if (this.fin || G.mode !== 'play') return;
+    // a flick of the view asks for the next one over
+    this.eyeFlick = damp(this.eyeFlick, 0, 5, dt) + I.lx;
+    if (Math.abs(this.eyeFlick) > 0.3) {
+      const n = this.choose(-Math.sign(this.eyeFlick));
+      this.eyeFlick = 0;
+      if (n) {
+        this.setEye(n);
+        this.lastLook = -9;
+      }
+    }
+    if (this.gun && this.aiming && this.auto) {
+      this.held = this.eye;
+      return;
+    }
+    if (this.aiming || G.time - this.lastLook < 0.45) return;
+    // close to, straight ahead is behind his own back: the view stands off to one side so that both can be seen
+    const q = this.eye,
+      w = wrap(yawOf(q.pos.x - this.pos.x, q.pos.z - this.pos.z) - G.cam.yaw) + (G.cam.first ? 0 : (G.cam.side || 1) * clamp(0.95 / Math.max(d, 0.9), 0.1, 0.52)),
+      o = Math.max(0, Math.abs(w) - 0.07) * Math.sign(w);
+    G.cam.yaw = wrap(G.cam.yaw + clamp(o * 5, -5.5, 5.5) * dt);
+    G.cam.pitch = damp(G.cam.pitch, d < 3 ? -0.14 : -0.07, 1.6, dt);
+  }
+  /** a finger put on somebody: those, or not those any more */
+  point(q: { x: number; y: number; took: boolean }) {
+    if (G.mode !== 'play' || !this.alive || this.fin) return;
+    let b: any = null,
+      bd = 1;
+    for (const e of this.every()) {
+      if (!e.alive || e.hiddenFoe || e.beaten) continue;
+      const d = dist2(e.pos.x, e.pos.z, this.pos.x, this.pos.z);
+      if (d > 14) continue;
+      const a = v1.set(e.pos.x, e.pos.y + 1.1, e.pos.z).project(G.stage.cam),
+        ax = ((a.x + 1) / 2) * innerWidth,
+        ay = ((1 - a.y) / 2) * innerHeight,
+        away = a.z > 1,
+        h = v2.set(e.pos.x, e.pos.y + 1.95, e.pos.z).project(G.stage.cam),
+        half = Math.abs(((1 - h.y) / 2) * innerHeight - ay);
+      if (away) continue;
+      const u = Math.max(Math.abs(q.x - ax) / Math.max(34, half * 0.62), Math.abs(q.y - ay) / Math.max(44, half * 1.25));
+      if (u < bd) {
+        bd = u;
+        b = e;
+      }
+    }
+    if (!b) return;
+    q.took = true;
+    this.setEye(this.eye === b ? null : b);
+  }
   trail: Trail;
   glints: Glints;
   chain: ChainLine;
@@ -231,7 +333,8 @@ export class Player {
   constructor() {
     this.ch = new Character('isaiah', G.scene, 1);
     this.ch.ownMats();
-    for (const k in this.ch.mats) if (k !== 'eye') muddy(this.ch.mats[k], k === 'skin' || k === 'drawnface' || k.startsWith('hair'));
+    for (const k in this.ch.mats)
+      if (k !== 'eye') muddy(this.ch.mats[k], k === 'skin' || k === 'drawnface' || k.startsWith('hair'));
     for (const [id, w] of Object.entries(WEAPONS)) {
       if (id === 'fists') continue;
       const a = (G.world.at as any)[w.model[0]];
@@ -310,6 +413,7 @@ export class Player {
     this.vel.set(0, 0, 0);
     this.yaw = yaw;
     this.act = 'none';
+    this.eye = null;
     this.over = '';
     this.alive = true;
     this.aiming = false;
@@ -493,6 +597,8 @@ export class Player {
       tgt *= hurt * (1 - 0.5 * water);
       if (this.over) tgt = Math.min(tgt, 1.9);
       if (this.guard) tgt = Math.min(tgt, 1.5);
+      // going round somebody he is facing, he does not run
+      else if (this.squared && !sprint && tgt > 2.9) tgt = 2.9;
     }
     if (sprint) {
       this.stam = Math.max(0, this.stam - dt * 11);
@@ -500,7 +606,14 @@ export class Player {
     } else if (this.noRegen <= 0) this.stam = Math.min(100, this.stam + dt * (this.speed < 0.5 ? 26 : 17));
     // a man this size takes a stride to get going, and one to stop; flung the other way at a run, he plants first
     const going = Math.hypot(this.vel.x, this.vel.z);
-    if (tgt > 3 && going > 3.4 && this.plantT <= -0.4 && canMove && this.act === 'none' && (this.vel.x * dx + this.vel.z * dz) / going < -0.4) {
+    if (
+      tgt > 3 &&
+      going > 3.4 &&
+      this.plantT <= -0.4 &&
+      canMove &&
+      this.act === 'none' &&
+      (this.vel.x * dx + this.vel.z * dz) / going < -0.4
+    ) {
       this.plantT = 0.15;
       G.stage.fx.dust(this.pos.x, this.pos.y, this.pos.z, 3, 0.1, 0.25);
       sound.play(W.surf(this.pos.x, this.pos.z, this.pos.y) === 'wood' ? 'step_wood' : 'step_dirt', { v: 0.7 });
@@ -567,6 +680,8 @@ export class Player {
       else if (this.guard) {
         const f = this.foe;
         this.yaw = dampAngle(this.yaw, f ? yawOf(f.pos.x - this.pos.x, f.pos.z - this.pos.z) : cy, 14, dt);
+      } else if (this.squared && !sprint) {
+        this.yaw = dampAngle(this.yaw, yawOf(this.eye.pos.x - this.pos.x, this.eye.pos.z - this.pos.z), 13, dt);
       } else if (tgt > 0.1) {
         // he turns the way a heavy man does: into it, round, and out of it
         const om = this.crouching ? 13 : 17,
@@ -580,6 +695,7 @@ export class Player {
     }
     if (!turning) this.yawV *= Math.exp(-14 * dt);
     this.actions(dt);
+    this.eyes(dt);
     this.fight(dt);
     this.steps(dt, real, W);
     this.wounds(dt);
@@ -741,6 +857,10 @@ export class Player {
       G.cam.yaw = wrap(G.cam.yaw + n.dy * 0.92);
       G.cam.pitch += n.dp * 0.92;
     }
+  }
+  /** facing the one he has his eye on, and stepping round them */
+  private get squared() {
+    return !!this.eye && !this.cv && !this.crouching && !this.walkTo && !this.dash && (!this.gun || this.aiming);
   }
   get auto() {
     return settings.autoAim;
@@ -1010,6 +1130,9 @@ export class Player {
   }
   // ---- melee
   private pickTarget(range = 3): Enemy | null {
+    const own = this.eye;
+    if (own?.alive && own.act !== 'held' && dist2(own.pos.x, own.pos.z, this.pos.x, this.pos.z) - (own.radius - 0.35) <= range)
+      return own;
     let best: any = null,
       bs = 1e9;
     const mvx = G.input.mx,
@@ -1056,11 +1179,13 @@ export class Player {
         best = e;
       }
     }
+    if (this.eye) best = this.eye;
     this.foe = best;
     this.fightK = damp(this.fightK, best && !this.gun ? 1 : 0, best ? 3 : 1.6, dt);
     // with a thumb on the stick and one on the blows there is no third to turn the view
     if (
       best &&
+      !this.eye &&
       G.mode === 'play' &&
       this.alive &&
       !this.aiming &&
@@ -1964,6 +2089,16 @@ export class Player {
     o: { heavy?: boolean; bleed?: number; kind?: string; through?: boolean; red?: boolean; by?: any } = {},
   ) {
     if (!this.alive || G.mode !== 'play') return false;
+    // nobody's arm goes through a wall
+    if (
+      o.by &&
+      !o.by.isBoss &&
+      !o.through &&
+      o.kind !== 'shot' &&
+      o.by.pos &&
+      !G.world.col.clear(o.by.pos.x, o.by.pos.y + 1.15, o.by.pos.z, this.pos.x, this.pos.y + 1.15, this.pos.z, 'solid')
+    )
+      return false;
     if (this.inv > 0 && !o.through) {
       // it passed through where he was a moment ago
       if (
@@ -2149,7 +2284,7 @@ export class Player {
       let back = false;
       this.blockT -= dt;
       const eyes = G.cam.first && !this.walkTo && !this.disarm;
-      if ((this.aiming || this.guard || (G.cam.first && !this.walkTo)) && s > 0.25) {
+      if ((this.aiming || this.guard || (this.squared && s < 4.2) || (G.cam.first && !this.walkTo)) && s > 0.25) {
         let d = wrap(mvY - this.yaw);
         if (Math.abs(d) > 1.75) {
           d = wrap(d + Math.PI);
@@ -2256,7 +2391,14 @@ export class Player {
     );
     this.ch.update(dt);
     this.live(dt, s);
-    const own = (this.act === 'none' || this.act === 'swing' || this.act === 'parry') && this.alive && !this.lying && !this.fin && !this.walkTo && this.pos.y > WATER - 0.25 && G.mode === 'play';
+    const own =
+      (this.act === 'none' || this.act === 'swing' || this.act === 'parry') &&
+      this.alive &&
+      !this.lying &&
+      !this.fin &&
+      !this.walkTo &&
+      this.pos.y > WATER - 0.25 &&
+      G.mode === 'play';
     if (own || this.feet.drop < -0.002) {
       this.ch.g.updateMatrixWorld(true);
       this.feet.update(dt, this.pos.y, this.yaw + this.legYaw, own, (x, z) => G.world.col.floor(x, z, this.pos.y, 0.42, 0.03).h);
@@ -2331,7 +2473,8 @@ export class Player {
         q = wrap(yawOf(ix, iz) - this.yaw);
       if (Math.abs(q) < 1.5) {
         d = q;
-        if (!it.pos && it.y !== undefined) dip = clamp(Math.atan2(it.y - this.pos.y - 1.6, Math.hypot(ix, iz) + 0.2) * 0.6, -0.4, 0.2);
+        if (!it.pos && it.y !== undefined)
+          dip = clamp(Math.atan2(it.y - this.pos.y - 1.6, Math.hypot(ix, iz) + 0.2) * 0.6, -0.4, 0.2);
       }
     }
     const see = free && !this.walkTo && G.mode === 'play' && !this.guard && Math.abs(d) < 2.1;
@@ -2372,7 +2515,14 @@ export class Player {
       twist(an, 'spine_002', r, Math.cos(p * 2) * 0.03 * m);
     }
     // run out of breath, he folds over it until it comes back
-    S.spent = damp(S.spent, free && !this.guard && !this.crouching ? clamp((tired - 0.62) / 0.33) * (1 - this.fightK * 0.7) * (1 - clamp((s - 3) / 2)) : 0, 2.6, dt);
+    S.spent = damp(
+      S.spent,
+      free && !this.guard && !this.crouching
+        ? clamp((tired - 0.62) / 0.33) * (1 - this.fightK * 0.7) * (1 - clamp((s - 3) / 2))
+        : 0,
+      2.6,
+      dt,
+    );
     if (S.spent > 0.01) {
       twist(an, 'spine_001', r, 0.16 * S.spent);
       twist(an, 'spine_002', r, 0.14 * S.spent);

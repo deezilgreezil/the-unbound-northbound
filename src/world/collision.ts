@@ -221,8 +221,16 @@ export class Collision {
     for (let i = 0; i + 8 < p.length; i += 9) {
       const at = this.face.length;
       for (let k = 0; k < 9; k++) this.face.push(p[i + k]);
-      for (let a = Math.floor(Math.min(p[i], p[i + 3], p[i + 6]) / CS); a <= Math.floor(Math.max(p[i], p[i + 3], p[i + 6]) / CS); a++)
-        for (let b = Math.floor(Math.min(p[i + 2], p[i + 5], p[i + 8]) / CS); b <= Math.floor(Math.max(p[i + 2], p[i + 5], p[i + 8]) / CS); b++) {
+      for (
+        let a = Math.floor(Math.min(p[i], p[i + 3], p[i + 6]) / CS);
+        a <= Math.floor(Math.max(p[i], p[i + 3], p[i + 6]) / CS);
+        a++
+      )
+        for (
+          let b = Math.floor(Math.min(p[i + 2], p[i + 5], p[i + 8]) / CS);
+          b <= Math.floor(Math.max(p[i + 2], p[i + 5], p[i + 8]) / CS);
+          b++
+        ) {
           const k = this.key(a, b),
             l = this.skin.get(k);
           if (l) l.push(at);
@@ -451,7 +459,15 @@ export class Collision {
     }
     return hit;
   }
-  clear(ax: number, ay: number, az: number, bx: number, by: number, bz: number, mask: 'shot' | 'sight' | 'solid' | 'lens' = 'sight') {
+  clear(
+    ax: number,
+    ay: number,
+    az: number,
+    bx: number,
+    by: number,
+    bz: number,
+    mask: 'shot' | 'sight' | 'solid' | 'lens' = 'sight',
+  ) {
     const dx = bx - ax,
       dy = by - ay,
       dz = bz - az,

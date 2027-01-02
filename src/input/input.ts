@@ -25,6 +25,7 @@ export type Act =
   | 'slot4'
   | 'slot5'
   | 'command'
+  | 'lock'
   | 'fire'
   | 'aim'
   | 'pause'
@@ -88,6 +89,8 @@ export class Input {
   private padPrev = new Set<Act>();
   /** he can hear the others, so the shoulder button listens and the hammer is struck with another */
   listens = false;
+  /** blows are being traded: the button that crouches holds his eyes on one of them instead */
+  fight = false;
   /** a pad from another maker, with shapes on it */
   private shapes = false;
   /** how long the button that does two things has been down, and the direction held in a menu */
@@ -236,6 +239,7 @@ export class Input {
       ply = dz(pad.axes[3]);
       const now = new Set<Act>();
       for (const [i, a] of PAD) if (pad.buttons[i]?.pressed || (pad.buttons[i]?.value || 0) > 0.4) now.add(a);
+      if (this.fight && !this.ui && now.delete('crouch')) now.add('lock');
       const side = !!pad.buttons[14]?.pressed;
       if (now.size || side || px || py || plx || ply) {
         this.shapes = /dualsense|dualshock|playstation|054c|wireless controller/i.test(pad.id || '');
@@ -243,7 +247,16 @@ export class Input {
       }
       if (this.ui) {
         // in a menu the stick and the cross both move the mark, and go on moving it while they are held
-        const d: Act | '' = pad.buttons[12]?.pressed || py < -0.5 ? 'up' : pad.buttons[13]?.pressed || py > 0.5 ? 'down' : side || px < -0.5 ? 'left' : pad.buttons[15]?.pressed || px > 0.5 ? 'right' : '';
+        const d: Act | '' =
+          pad.buttons[12]?.pressed || py < -0.5
+            ? 'up'
+            : pad.buttons[13]?.pressed || py > 0.5
+              ? 'down'
+              : side || px < -0.5
+                ? 'left'
+                : pad.buttons[15]?.pressed || px > 0.5
+                  ? 'right'
+                  : '';
         for (const a of ['up', 'down', 'left', 'right'] as Act[]) now.delete(a);
         if (d !== this.dir) {
           this.dir = d;
@@ -359,6 +372,7 @@ export class Input {
           sense: 'LB',
           sprint: 'L3',
           crouch: 'R3',
+          lock: 'R3',
           inventory: 'View',
           journal: 'View',
           pause: 'Menu',
@@ -372,7 +386,19 @@ export class Input {
           command: 'D-pad left, held',
           map: 'D-pad right',
         },
-        S: any = { A: 'Cross', B: 'Circle', X: 'Square', Y: 'Triangle', LT: 'L2', RT: 'R2', RB: 'R1', LB: 'L1', 'LT + RT': 'L2 + R2', View: 'Create', Menu: 'Options' };
+        S: any = {
+          A: 'Cross',
+          B: 'Circle',
+          X: 'Square',
+          Y: 'Triangle',
+          LT: 'L2',
+          RT: 'R2',
+          RB: 'R1',
+          LB: 'L1',
+          'LT + RT': 'L2 + R2',
+          View: 'Create',
+          Menu: 'Options',
+        };
       const t = X[a] || a;
       return this.shapes ? S[t] || t : t;
     }
@@ -386,4 +412,5 @@ export const keyName = (c: string) =>
     .replace(/^Key|^Digit/, '')
     .replace('ShiftLeft', 'Shift')
     .replace('ControlLeft', 'Ctrl')
+    .replace('Backquote', '`')
     .replace('Arrow', 'Arrow ');

@@ -227,6 +227,17 @@ export abstract class Enemy {
         }
       }
     }
+    // the corner of the eye: no face, no shape, only that something moved. Enough to turn a head, never to name him
+    if (!this.seen && !engaged && d < range * 0.62 && p.speed > (p.crouching ? 1.2 : 0.8) && !p.lying) {
+      const a = Math.abs(wrap(yawOf(dx, dz) - this.yaw - this.look));
+      if (a >= this.fov && a < this.fov * 1.65 && this.aware < 0.62 && G.world.col.clear(this.pos.x, this.pos.y + 1.6, this.pos.z, p.pos.x, p.pos.y + (p.crouching ? 0.85 : 1.45), p.pos.z)) {
+        this.aware = Math.min(0.62, this.aware + dt * (0.11 + (0.4 + 0.25 * p.speed) * v * (1 - d / Math.max(1, range * 0.62))) * diff().aggro);
+        if (this.aware > 0.4 && RANK[this.alert] < 2) {
+          this.know = { x: p.pos.x, z: p.pos.z, t: G.time };
+          this.setAlert('suspicious');
+        }
+      }
+    }
     if (!this.seen) this.aware = Math.max(0, this.aware - dt * (engaged ? 0.05 : 0.11));
   }
   /** things out of place: an open door, a body */
@@ -242,11 +253,16 @@ export abstract class Enemy {
         this.aware = Math.max(this.aware, 0.6);
         this.interest(d.x, d.z, 'investigating');
         bus.emit('noticed', { e: this, d });
+        if (d.body) this.foundBody(d.x, d.z);
         return;
       }
     }
   }
   shout() {}
+  /** what each of them makes of one of their own on the ground */
+  foundBody(_x: number, _z: number) {}
+  /** looks where a man could be, and not only where he was */
+  cunning = 0;
   moveTo(x: number, z: number, sp: number, dt: number, stop = 0.4): boolean {
     const W = G.world;
     const d = dist2(x, z, this.pos.x, this.pos.z);
@@ -860,7 +876,7 @@ export abstract class Enemy {
     if (!h.held && !h.down) this.ch.an.set('both', k ? 'kneel_death' : 'death', { loop: false, rate: k ? 1 : 1.35, fade: 16, restart: true });
     this.onDeath(h);
     bus.emit('killed', { e: this, h });
-    G.pursuit.disturb(this.pos.x, this.pos.z);
+    G.pursuit.disturb(this.pos.x, this.pos.z, true);
     later(() => {
       if (this.gone) return;
       if (!this.ride || this.ride.y > this.pos.y - 1) G.stage.fx.decals.put(this.pos.x, this.pos.z, 0.42, this.dark ? 'scorch' : 'pool');
@@ -914,17 +930,44 @@ export abstract class Enemy {
     if (q) this.lastTrack = q.id;
     return q;
   }
-  /** pick somewhere sensible to look near the last known place */
+  /** pick somewhere sensible to look near the last known place: ground nobody else has, and, for those who think of it, somewhere a man could hide */
   searchPoint() {
-    for (let i = 0; i < 8; i++) {
+    const P = G.pursuit,
+      W = G.world,
+      K = this.know,
+      far = 6 + this.searchN * 1.6;
+    let b = { x: K.x, z: K.z },
+      bs = -1e9;
+    const weigh = (x: number, z: number, plus: number) => {
+      if (!W.nav.ok(x, z)) return;
+      let s = plus - dist2(x, z, this.pos.x, this.pos.z) * 0.12 + rnd.range(0, 1.2);
+      for (const q of P.sweep) {
+        const d = dist2(x, z, q.x, q.z);
+        if (d < 5) s -= (5 - d) * (q.e === this ? 0.7 : 0.55);
+      }
+      if (s > bs) {
+        bs = s;
+        b = { x, z };
+      }
+    };
+    for (let i = 0; i < 9; i++) {
       const a = rnd.range(0, 6.28),
-        d = rnd.range(2.5, 6 + this.searchN * 1.6);
-      const x = this.know.x + Math.sin(a) * d,
-        z = this.know.z + Math.cos(a) * d;
-      if (G.world.nav.ok(x, z)) return { x, z };
+        d = rnd.range(2.5, far);
+      weigh(K.x + Math.sin(a) * d, K.z + Math.cos(a) * d, 0);
     }
-    return { x: this.know.x, z: this.know.z };
+    if (this.cunning > 0)
+      for (const L of [W.cover, W.wallows])
+        for (const c of L as { x: number; z: number; r: number }[]) {
+          const d = dist2(c.x, c.z, K.x, K.z);
+          if (d > far + 1.5 || c.r > 4) continue;
+          const a = yawOf(this.pos.x - c.x, this.pos.z - c.z),
+            r = c.r * 0.6;
+          weigh(c.x + Math.sin(a) * r, c.z + Math.cos(a) * r, this.cunning * 1.5);
+        }
+    P.sweep.push({ x: b.x, z: b.z, t: G.time, e: this });
+    return b;
   }
+  private turnBack = 1;
   patrol(dt: number, sp: number) {
     const r = this.opt.route;
     if (!r || r.length < 2) {
@@ -941,8 +984,10 @@ export abstract class Enemy {
     }
     const p = r[this.routeI % r.length];
     if (this.moveTo(p[0], p[1], sp, dt, 0.7)) {
-      this.routeI++;
-      this.waitT = p[2] ?? rnd.range(1.2, 3.5);
+      // the same round every night, but not to the second: now and then he stands longer, or goes back the way he came
+      if (r.length > 2 && rnd.next() < 0.16) this.turnBack = -this.turnBack;
+      this.routeI = (this.routeI + this.turnBack + r.length * 8) % r.length;
+      this.waitT = (p[2] ?? rnd.range(1.2, 3.5)) * (rnd.next() < 0.2 ? rnd.range(1.5, 2.1) : rnd.range(0.8, 1.2));
     }
   }
   aimSpine(yaw: number, pitch: number) {

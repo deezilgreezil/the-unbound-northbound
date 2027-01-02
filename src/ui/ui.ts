@@ -80,7 +80,19 @@ const row = (t: string, note: string, f: () => void) => {
   b.append(h('small', '', note));
   return b;
 };
-const CH = ['The Breaking', 'Blood in the Bayou', 'Follow the North Star', 'Sanctuary', 'The Auction', 'The Congregation', 'The Crossing', 'The Foundry', 'The Last Master', 'Unbound', 'A Name of His Own'];
+const CH = [
+  'The Breaking',
+  'Blood in the Bayou',
+  'Follow the North Star',
+  'Sanctuary',
+  'The Auction',
+  'The Congregation',
+  'The Crossing',
+  'The Foundry',
+  'The Last Master',
+  'Unbound',
+  'A Name of His Own',
+];
 const STAGE: Record<string, string> = {
   pro: 'October',
   open: 'The forge',
@@ -188,6 +200,7 @@ export class Ui {
   private gearId = '';
   private subT = 0;
   private objT = 0;
+  private fightT = 0;
   private hitT = 0;
   private invSel = 0;
   private spinT = 0;
@@ -220,6 +233,7 @@ export class Ui {
       mk('hit', 'hitm'),
       mk('prompt', 'prompt', [h('kbd'), h('span'), h('u', '', [h('i')])]),
       mk('spot', 'spot', []),
+      mk('hold', 'eyem', []),
       mk('meter', 'meter', [h('span'), h('div', '', [h('i')])]),
       mk('beat', 'beat', [h('i'), h('em'), h('span')]),
       mk('got', 'got'),
@@ -315,6 +329,7 @@ export class Ui {
     on('travel', (o: any) => this.go(o));
     on('learned', (id: string) => this.toast('Journal: ' + HISTORY[id].t));
     on('tip', (t: string) => this.tip(t));
+    on('point', (q: any) => G.player?.point(q));
     on('peek', () => ((this.calmT = Math.min(this.calmT, -2)), (this.objT = Math.max(this.objT, 5))));
     on('reset', () => {
       this.tips = [];
@@ -428,13 +443,17 @@ export class Ui {
         n: 'Finishing',
         act: ['heavy', 'melee'],
         of: 1,
-        t: t ? 'Beaten to the knees. Tap Finish to end it.' : `Beaten to the knees. End it ${L(G.input.device === 'pad' ? 'melee' : 'heavy')}.`,
+        t: t
+          ? 'Beaten to the knees. Tap Finish to end it.'
+          : `Beaten to the knees. End it ${L(G.input.device === 'pad' ? 'melee' : 'heavy')}.`,
       },
       bare: {
         n: 'Empty hands',
         act: ['wheel'],
         of: 1,
-        t: t ? 'Open Gear and choose Bare hands, and Isaiah fights with his fists.' : `${L('slot5')} empties his hands, and Isaiah fights with his fists.`,
+        t: t
+          ? 'Open Gear and choose Bare hands, and Isaiah fights with his fists.'
+          : `${L('slot5')} empties his hands, and Isaiah fights with his fists.`,
       },
       fists: {
         n: 'Fighting with his hands',
@@ -448,7 +467,9 @@ export class Ui {
         n: 'Bleeding',
         act: ['heal'],
         of: 1,
-        t: t ? 'You are bleeding, and leaving a trail. Tap Treat to bind the wound.' : `You are bleeding, and leaving a trail. Bind it ${L('heal')}.`,
+        t: t
+          ? 'You are bleeding, and leaving a trail. Tap Treat to bind the wound.'
+          : `You are bleeding, and leaving a trail. Bind it ${L('heal')}.`,
       },
       stealth: {
         n: 'Going quietly',
@@ -466,12 +487,27 @@ export class Ui {
           ? 'Close to a wall, Crouch becomes Cover. Aim to lean out. Walk away to leave.'
           : `Close to a wall, ${L('crouch')} gets him behind it. Aim to lean out, push toward other cover and press again to run to it, walk away to leave.`,
       },
-      mud: { n: 'Mud', act: ['interact'], of: 1, t: 'On wet ground with somebody near, he can lie down in the mud. Keep still and they can pass him.' },
+      mud: {
+        n: 'Mud',
+        act: ['interact'],
+        of: 1,
+        t: 'On wet ground with somebody near, he can lie down in the mud. Keep still and they can pass him.',
+      },
       gear: {
         n: 'What he carries',
         act: ['wheel'],
         of: 1,
-        t: t ? 'Gear holds his weapons, the lamp, the satchel and the map. Time nearly stops while it is open.' : `Hold ${L('wheel')} for everything he carries. Lean toward one and let go.`,
+        t: t
+          ? 'Gear holds his weapons, the lamp, the satchel and the map. Time nearly stops while it is open.'
+          : `Hold ${L('wheel')} for everything he carries. Lean toward one and let go.`,
+      },
+      lock: {
+        n: 'Keeping his eyes on one',
+        act: ['lock'],
+        of: 1,
+        t: t
+          ? 'Tap one of them to keep his eyes on them. Tap again to let go. Flick the view for the next.'
+          : `${L('lock')} keeps his eyes on one of them, and again lets go. Flick the view for the next.`,
       },
       shoulder: {
         n: 'The view',
@@ -526,7 +562,8 @@ export class Ui {
       this.tipT -= dt;
       // shown that he knows it, the lesson goes
       const a = this.cur?.act;
-      if (a && G.mode === 'play' && a.some((q) => G.input.hit.has(q)) && ++this.done >= (this.cur!.of || 1)) this.tipT = Math.min(this.tipT, 0.7);
+      if (a && G.mode === 'play' && a.some((q) => G.input.hit.has(q)) && ++this.done >= (this.cur!.of || 1))
+        this.tipT = Math.min(this.tipT, 0.7);
       if (this.tipT <= 0) this.nextTip();
     }
     if (this.meterT > 0 && G.player.act !== 'grab') {
@@ -671,14 +708,25 @@ export class Ui {
     });
     this.cues();
     // nothing wrong for a while: the bars, the weapon and the errand leave the picture, and come back the moment they matter
-    const fine = !L && aw < 0.08 && !G.boss?.active && p.hp > 94 && !p.bleeding && p.stam > 70 && !p.aiming && !p.guard && p.fightK < 0.1 && !G.ch.beat && !hy;
+    const fine =
+      !L &&
+      aw < 0.08 &&
+      !G.boss?.active &&
+      p.hp > 94 &&
+      !p.bleeding &&
+      p.stam > 70 &&
+      !p.aiming &&
+      !p.guard &&
+      p.fightK < 0.1 &&
+      !G.ch.beat &&
+      !hy;
     this.calmT = fine ? this.calmT + dt : Math.min(0, this.calmT);
     this.root.classList.toggle('hush', settings.hudFade && this.calmT > 4);
     this.root.classList.toggle('bare', settings.immersive);
     // with somebody on him the middle of the screen belongs to the fight
     this.root.classList.toggle('danger', G.mode === 'play' && G.pursuit.level >= 5);
     // the weapon says its name when it changes, and its count while it has one
-    if (w.id !== this.gearId) (this.gearId = w.id), (this.gearT = 3), (this.calmT = Math.min(this.calmT, 1));
+    if (w.id !== this.gearId) ((this.gearId = w.id), (this.gearT = 3), (this.calmT = Math.min(this.calmT, 1)));
     this.gearT -= dt;
     // the ring is worth telling about once there is something on it, and once only
     if (!settings.known.ring && this.calmT > 2 && !p.disarm && G.inv.s.quick.filter(Boolean).length > 1) {
@@ -755,14 +803,23 @@ export class Ui {
     const now = q && q.tellT < PARRY[settings.difficulty] ? ' now' : '';
     const fin = !p.fin ? p.finishable() : null;
     const cv = p.near4 && G.mode === 'play' ? p.near4 : null;
-    t.mark('crouch', cv || p.dash ? 'cover' : p.cv ? 'leave' : 'crouch', '', cv ? (p.need4 || p.cv ? 'gold' : p.gun4 ? 'pale' : '') : '');
+    t.mark(
+      'crouch',
+      cv || p.dash ? 'cover' : p.cv ? 'leave' : 'crouch',
+      '',
+      cv ? (p.need4 || p.cv ? 'gold' : p.gun4 ? 'pale' : '') : '',
+    );
     t.name('crouch', cv ? (p.cv ? 'Move' : 'Cover') : p.cv ? 'Leave' : p.crouching ? 'Stand' : 'Crouch');
     // and the place itself, marked where he would be
     const M = this.el.cvm,
       far4 = cv ? Math.hypot(cv.x - p.pos.x, cv.z - p.pos.z) : 0;
     let on4 = !!cv && (p.gun4 || !!p.cv) && far4 > 0.6 && !p.aiming;
     if (on4) {
-      const v = new T3.Vector3(cv!.x - cv!.nx * 0.2, G.world.floorAt(cv!.x, cv!.z, p.pos.y + 0.4) + (cv!.low ? cv!.top + 0.12 : 1.35), cv!.z - cv!.nz * 0.2),
+      const v = new T3.Vector3(
+          cv!.x - cv!.nx * 0.2,
+          G.world.floorAt(cv!.x, cv!.z, p.pos.y + 0.4) + (cv!.low ? cv!.top + 0.12 : 1.35),
+          cv!.z - cv!.nz * 0.2,
+        ),
         c = G.stage.cam;
       on4 = v.clone().sub(c.position).dot(c.getWorldDirection(new T3.Vector3())) > 0.3;
       v.project(c);
@@ -788,6 +845,20 @@ export class Ui {
       t.name('aim', melee ? 'Guard' : 'Aim');
     }
     document.documentElement.classList.toggle('finning', !!p.fin);
+    // the one he has his eyes on
+    const Y = this.el.hold;
+    let onY = !!p.eye && p.eye.act !== 'torn' && !p.fin && G.mode === 'play';
+    if (onY) {
+      const e = p.eye,
+        v = (e.chest ? e.chest(new T3.Vector3()) : new T3.Vector3(e.pos.x, e.pos.y + 1.3, e.pos.z)).project(G.stage.cam);
+      onY = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1;
+      if (onY)
+        Y.style.transform = `translate(${(((v.x + 1) / 2) * innerWidth).toFixed(1)}px,${(((1 - v.y) / 2) * innerHeight).toFixed(1)}px)`;
+      Y.dataset.tell = e.tellT > 0 && e.tellT < 0.75 ? (e.tellRed ? 'red' : 'pale') : '';
+    }
+    Y.classList.toggle('on', onY);
+    if (p.fightK > 0.5 && !settings.known.lock && !p.eye && this.fightT > 3.5 && G.stats.kills > 0) this.tip('lock');
+    this.fightT = p.fightK > 0.5 ? this.fightT + 1 / 60 : 0;
     const E = this.el.fin;
     E.classList.toggle('on', !!fin);
     if (fin) {
@@ -813,8 +884,7 @@ export class Ui {
     G.input.unlock();
     G.input.clear();
     G.touch?.show(false);
-    if (G.input.device !== 'touch')
-      requestAnimationFrame(() => this.first(el));
+    if (G.input.device !== 'touch') requestAnimationFrame(() => this.first(el));
   }
   /** where the mark starts: on what the page is for, not on the way out of it */
   private first(el: HTMLElement) {
@@ -1087,7 +1157,9 @@ export class Ui {
         ),
         line(
           'A Name of His Own',
-          s10 ? 'Epilogue. Canada West, with what you brought over the river' : 'Epilogue. Canada West, the spring of 1858. Nobody is looking for him',
+          s10
+            ? 'Epilogue. Canada West, with what you brought over the river'
+            : 'Epilogue. Canada West, the spring of 1858. Nobody is looking for him',
           () => go(() => epilogue()),
         ),
       ]),
@@ -1235,7 +1307,11 @@ export class Ui {
           '',
           'Close to a wall, Crouch becomes Cover: aim to lean out, walk away to leave. On wet ground with somebody near, the gold button says Hide: lie still in the mud and they can pass you.',
         ),
-        h('p', '', 'Gear holds his weapons, his bare hands, the lamp, the satchel, the map and the view. Time nearly stops while it is open.'),
+        h(
+          'p',
+          '',
+          'Gear holds his weapons, his bare hands, the lamp, the satchel, the map and the view. Time nearly stops while it is open.',
+        ),
         h(
           'p',
           'dimt',
@@ -1280,13 +1356,22 @@ export class Ui {
       : [
           [G.input.device === 'pad' ? 'Left stick' : 'W A S D', 'Move'],
           [L('sprint'), 'Sprint'],
-          [L('crouch'), 'Crouch. When the cover mark shows: run to it and get behind it. Aim to lean out, push toward other cover and press again to move, walk away to leave'],
+          [
+            L('crouch'),
+            'Crouch. When the cover mark shows: run to it and get behind it. Aim to lean out, push toward other cover and press again to move, walk away to leave',
+          ],
           [L('dodge'), 'Step aside, twice to roll, or vault a low fence'],
           [L('fire'), 'Strike or fire'],
           [L('aim'), 'Aim a gun, or guard with the hammer or bare arms'],
           [L('melee'), G.input.device === 'pad' ? 'Hammer strike, and finish a man on his knees' : 'Hammer strike'],
           [L('heavy'), 'Heavy blow, launch, sweep, finish. With bare hands: knee, uppercut, throw'],
           [G.input.device === 'pad' ? L('next') : L('slot5'), 'Bare hands'],
+          [
+            L('lock'),
+            G.input.device === 'pad'
+              ? 'In a fight: keep his eyes on one of them, or let go. Flick the right stick for the next'
+              : 'Keep his eyes on one of them, or let go. Flick the view for the next',
+          ],
           [L('reload'), 'Reload'],
           [L('heal'), 'Treat wounds'],
           [L('interact'), 'Use, pick up, break free. On wet ground with somebody near: hide in the mud'],
@@ -1389,7 +1474,11 @@ export class Ui {
             sw('autoAim'),
             'Raises the gun, turns to the nearest of them and stays on him. Blows find him too. Drag to change who.',
           ),
-          row('Lessons', sw('hints'), 'Short hints about the controls, one at a time. What he has learned, in the pause menu, keeps them all.'),
+          row(
+            'Lessons',
+            sw('hints'),
+            'Short hints about the controls, one at a time. What he has learned, in the pause menu, keeps them all.',
+          ),
         ],
       ],
       [
@@ -1495,9 +1584,15 @@ export class Ui {
                 h(
                   'span',
                   '',
-                  ({ lure: 'Strike iron', wheel: 'Gear', command: 'Moses: wait or follow', melee: 'Hammer strike', heavy: 'Heavy blow' } as any)[
-                    k
-                  ] || k.replace('slot', 'Quick slot ').replace(/^./, (c) => c.toUpperCase()),
+                  (
+                    {
+                      lure: 'Strike iron',
+                      wheel: 'Gear',
+                      command: 'Moses: wait or follow',
+                      melee: 'Hammer strike',
+                      heavy: 'Heavy blow',
+                    } as any
+                  )[k] || k.replace('slot', 'Quick slot ').replace(/^./, (c) => c.toUpperCase()),
                 ),
                 b,
               ];
@@ -1530,10 +1625,31 @@ export class Ui {
         ...s('A production of', 'Deezil Greezil Entertainment'),
         ...s('Music', 'The Road to Redemption', 'The Road to Zion', 'by Deezil Greezil'),
         ...s('The Freemans', 'Isaiah', 'Sarah', 'Samuel'),
-        ...s('On the road', 'Moses Carter', 'Ruth Bell', 'Kit Marrow', 'Jeremiah', 'Dinah', 'Caleb', 'Ida and Solomon', 'Ruby and June', 'Gabriel', 'Ambrose Tull', 'Viney', 'Tobias', 'Dovie', 'Easter'),
+        ...s(
+          'On the road',
+          'Moses Carter',
+          'Ruth Bell',
+          'Kit Marrow',
+          'Jeremiah',
+          'Dinah',
+          'Caleb',
+          'Ida and Solomon',
+          'Ruby and June',
+          'Gabriel',
+          'Ambrose Tull',
+          'Viney',
+          'Tobias',
+          'Dovie',
+          'Easter',
+        ),
         ...s('In the field', ...['Nell', 'Primus Tate', 'Sukey', 'Scipio', 'Dorcas', 'Candace', 'Cato', 'Phillis']),
         ...s('Daybreak', 'Hiram Tully', 'Miss Amelia Shaw', 'Theo'),
-        ...s('Set down along the way', ...(road.names.length ? NAMES.filter((q) => road.names.includes(q.id)).map((q) => q.name) : ['The names on the road are still there to be found.'])),
+        ...s(
+          'Set down along the way',
+          ...(road.names.length
+            ? NAMES.filter((q) => road.names.includes(q.id)).map((q) => q.name)
+            : ['The names on the road are still there to be found.']),
+        ),
         ...s(
           'Made with',
           'MakeHuman',
@@ -1746,104 +1862,110 @@ export class Ui {
         roaming()
           ? h('p', '', 'I have come back down the road. There are people on it nobody wrote down.')
           : G.ch.n === 11
-            ? h('p', '', G.ch.flags.sarah11 ? 'Freeman. I said it out loud, and nothing fell down.' : 'I keep listening for the horn. There isn\u2019t one.')
-          : G.ch.n === 10
             ? h(
                 'p',
                 '',
-                G.ch.stage === ('river10' as any)
-                  ? G.ch.flags.mercy10
-                    ? 'It went at eight. Samuel says that is a good number.'
-                    : 'One blow. I hope it was quick. I think it was.'
-                  : G.ch.flags.loose10
-                    ? 'It never was the Colonel\u2019s, or anybody\u2019s. It is only afraid, and it has got hold of my boy.'
-                    : G.ch.flags.dosed10
-                      ? 'It has let go of him. He has not let go of it.'
-                      : 'I cut it, I cut him. So we do it Sarah\u2019s way.',
+                G.ch.flags.sarah11
+                  ? 'Freeman. I said it out loud, and nothing fell down.'
+                  : 'I keep listening for the horn. There isn\u2019t one.',
               )
-          : G.ch.n === 9
-          ? h(
-              'p',
-              '',
-              (G.ch.flags.phase9 || 0) >= 4
-                ? 'He asked me what he was to do. He never in his life had to find out.'
-                : (G.ch.flags.phase9 || 0) >= 1
-                  ? 'They don\u2019t get up because he is strong. They get up because they are scared not to.'
-                  : G.ch.flags.papers9 !== undefined
-                    ? G.ch.flags.papers9
-                      ? 'I took the papers. A paper is a tool. It does not get to say what I am.'
-                      : 'I burned them. He can\u2019t sign for what he never had.'
-                    : G.ch.flags.easter9
-                      ? 'Break it off them. Then say who they are, before it can.'
-                      : 'Two voices, counting. My boy never missed a number.',
-            )
-          : G.ch.n === 8
-          ? h(
-              'p',
-              '',
-              G.ch.idx() >= G.ch.idx('boy8' as any)
-                ? 'He built that iron on himself. It came off the same way it went on.'
-                : G.ch.flags.hands8 === 1
-                  ? 'Eighteen people heard what I asked, and nobody sat back down.'
-                  : G.ch.flags.hands8 === 0
-                    ? 'They are gone to the river. Viney would not go. She has a tray to carry.'
-                    : G.ch.flags.voice8
-                      ? 'Break the hold on one and the ones beside it wake too. Nobody in here is by himself.'
-                      : 'They push the barrows and they do not look up. Walk slow. Look at the ground.',
-            )
-          : G.ch.n === 5
-          ? h(
-              'p',
-              '',
-              G.ch.idx() >= G.ch.idx('unlock' as any)
-                ? 'She had all their names. Thirty-one. She would not walk past a shut door.'
-                : G.ch.flags.w1 || G.ch.idx() >= G.ch.idx('cells' as any)
-                  ? 'Number Six is Sarah.'
-                  : (G.ch.flags.lock5 || 0) >= 4
-                    ? 'He asked for one key. I made two.'
-                    : 'I am Tully\u2019s hired smith. I walk slow and I look at the ground.',
-            )
-          : G.ch.n === 4
-            ? h(
-                'p',
-                '',
-                G.inv.s.up.includes('awake')
-                  ? 'I was dead or near it, and I got up. Ruth wrote it down.'
-                  : G.ch.flags.below !== undefined
-                    ? 'They go down the ladder a family at a time. Nobody gets past me.'
-                    : G.inv.s.docs.includes('gathering')
-                      ? 'Sarah was writing to Ruth since April. She never told me. She said why.'
-                      : 'Ruth Bell says rest first. She says it like it\u2019s arithmetic.',
-              )
-            : G.ch.n === 3
+            : G.ch.n === 10
               ? h(
                   'p',
                   '',
-                  G.ch.flags.pen_girl
-                    ? 'Lettie is out. Caleb has not let go of her hand.'
-                    : G.ch.flags.caleb
-                      ? 'Caleb sold us to Gideon Crowe for his sister. We are going to get her.'
-                      : G.ch.flags.knocked
-                        ? 'Hester\u2019s house. Eleven people, one ham bone, and nobody raises their voice.'
-                        : 'One: the star\u2019s road. Two: the opened pine. Three: the branch on my left till it quits.',
+                  G.ch.stage === ('river10' as any)
+                    ? G.ch.flags.mercy10
+                      ? 'It went at eight. Samuel says that is a good number.'
+                      : 'One blow. I hope it was quick. I think it was.'
+                    : G.ch.flags.loose10
+                      ? 'It never was the Colonel\u2019s, or anybody\u2019s. It is only afraid, and it has got hold of my boy.'
+                      : G.ch.flags.dosed10
+                        ? 'It has let go of him. He has not let go of it.'
+                        : 'I cut it, I cut him. So we do it Sarah\u2019s way.',
                 )
-              : G.ch.n === 2
+              : G.ch.n === 9
                 ? h(
                     'p',
                     '',
-                    G.ch.flags.esther
-                      ? 'Esther has seen Sarah. Alive.'
-                      : G.ch.flags.voice
-                        ? G.ch.flags.told
-                          ? 'I heard Samuel on the water. I told Moses.'
-                          : 'I heard Samuel on the water. I have not said so.'
-                        : 'Moses knows a man with a boat.',
+                    (G.ch.flags.phase9 || 0) >= 4
+                      ? 'He asked me what he was to do. He never in his life had to find out.'
+                      : (G.ch.flags.phase9 || 0) >= 1
+                        ? 'They don\u2019t get up because he is strong. They get up because they are scared not to.'
+                        : G.ch.flags.papers9 !== undefined
+                          ? G.ch.flags.papers9
+                            ? 'I took the papers. A paper is a tool. It does not get to say what I am.'
+                            : 'I burned them. He can\u2019t sign for what he never had.'
+                          : G.ch.flags.easter9
+                            ? 'Break it off them. Then say who they are, before it can.'
+                            : 'Two voices, counting. My boy never missed a number.',
                   )
-                : G.ch.flags.moses === 'with'
-                  ? h('p', '', 'Moses is with me. Dinah has the others at the hush harbor.')
-                  : G.ch.flags.moses === 'ahead' && !G.ch.flags.regroup
-                    ? h('p', '', 'Moses took the others ahead. They will be at the hush harbor.')
-                    : null,
+                : G.ch.n === 8
+                  ? h(
+                      'p',
+                      '',
+                      G.ch.idx() >= G.ch.idx('boy8' as any)
+                        ? 'He built that iron on himself. It came off the same way it went on.'
+                        : G.ch.flags.hands8 === 1
+                          ? 'Eighteen people heard what I asked, and nobody sat back down.'
+                          : G.ch.flags.hands8 === 0
+                            ? 'They are gone to the river. Viney would not go. She has a tray to carry.'
+                            : G.ch.flags.voice8
+                              ? 'Break the hold on one and the ones beside it wake too. Nobody in here is by himself.'
+                              : 'They push the barrows and they do not look up. Walk slow. Look at the ground.',
+                    )
+                  : G.ch.n === 5
+                    ? h(
+                        'p',
+                        '',
+                        G.ch.idx() >= G.ch.idx('unlock' as any)
+                          ? 'She had all their names. Thirty-one. She would not walk past a shut door.'
+                          : G.ch.flags.w1 || G.ch.idx() >= G.ch.idx('cells' as any)
+                            ? 'Number Six is Sarah.'
+                            : (G.ch.flags.lock5 || 0) >= 4
+                              ? 'He asked for one key. I made two.'
+                              : 'I am Tully\u2019s hired smith. I walk slow and I look at the ground.',
+                      )
+                    : G.ch.n === 4
+                      ? h(
+                          'p',
+                          '',
+                          G.inv.s.up.includes('awake')
+                            ? 'I was dead or near it, and I got up. Ruth wrote it down.'
+                            : G.ch.flags.below !== undefined
+                              ? 'They go down the ladder a family at a time. Nobody gets past me.'
+                              : G.inv.s.docs.includes('gathering')
+                                ? 'Sarah was writing to Ruth since April. She never told me. She said why.'
+                                : 'Ruth Bell says rest first. She says it like it\u2019s arithmetic.',
+                        )
+                      : G.ch.n === 3
+                        ? h(
+                            'p',
+                            '',
+                            G.ch.flags.pen_girl
+                              ? 'Lettie is out. Caleb has not let go of her hand.'
+                              : G.ch.flags.caleb
+                                ? 'Caleb sold us to Gideon Crowe for his sister. We are going to get her.'
+                                : G.ch.flags.knocked
+                                  ? 'Hester\u2019s house. Eleven people, one ham bone, and nobody raises their voice.'
+                                  : 'One: the star\u2019s road. Two: the opened pine. Three: the branch on my left till it quits.',
+                          )
+                        : G.ch.n === 2
+                          ? h(
+                              'p',
+                              '',
+                              G.ch.flags.esther
+                                ? 'Esther has seen Sarah. Alive.'
+                                : G.ch.flags.voice
+                                  ? G.ch.flags.told
+                                    ? 'I heard Samuel on the water. I told Moses.'
+                                    : 'I heard Samuel on the water. I have not said so.'
+                                  : 'Moses knows a man with a boat.',
+                            )
+                          : G.ch.flags.moses === 'with'
+                            ? h('p', '', 'Moses is with me. Dinah has the others at the hush harbor.')
+                            : G.ch.flags.moses === 'ahead' && !G.ch.flags.regroup
+                              ? h('p', '', 'Moses took the others ahead. They will be at the hush harbor.')
+                              : null,
         h(
           'p',
           '',
@@ -1854,50 +1976,50 @@ export class Ui {
                 ? 'It is done, and we are home. The whole road is open to me, and I can go back down it whenever I choose. Nobody can make me.'
                 : 'The next stretch of the road north is waiting for me. I can go on whenever I like.'
             : G.ch.n === 11
-            ? 'Samuel is learning his letters. His S is going the right way round.'
-            : G.ch.n === 10
-            ? G.ch.stage === ('river10' as any)
-              ? 'All three of us. Down to the boat.'
-              : G.ch.flags.loose10
-                ? 'He is on his own feet. Get him out.'
-                : 'He is lying on the doctor\u2019s table, and he is somewhere else.'
-            : G.ch.n === 9
-            ? (G.ch.flags.phase9 || 0) >= 4
-              ? 'Samuel. He can stop counting now.'
-              : G.inv.s.docs.includes('isaiah9')
-                ? 'They took two and left me, to see how hard I would pull. Samuel is past the last door.'
-                : 'Samuel is ahead of me in the dark. He is counting so I can find him.'
-            : G.ch.n === 8
-            ? G.ch.idx() >= G.ch.idx('boy8' as any)
-              ? 'He is under the pay office. There is a way down behind the cage.'
-              : G.ch.flags.plate8 || G.inv.s.docs.includes('charge8')
-                ? 'Samuel is here. They bring him food twice a day, so he is alive.'
-                : 'Samuel came here in a wagon. It is written down.'
-            : G.ch.n === 7
-            ? G.ch.idx() >= G.ch.idx('moses7' as any)
-              ? 'Sarah is over. Samuel is six miles south, at a furnace.'
-              : G.ch.flags.box7
-                ? 'Samuel came through here in a box. He kept count. Harrow Furnace, six miles south.'
-                : 'Sarah is with me. Samuel came this way. Somebody will have written it down.'
-            : G.ch.n === 6
-              ? G.ch.idx() >= G.ch.idx('shepherd' as any)
-                ? 'Sarah is with me. Abigail is out of it. Samuel is still north of us.'
-                : 'Sarah is with me again. Samuel, somewhere north on the cars.'
-              : G.ch.n === 5
-                ? G.ch.idx() >= G.ch.idx('mirrors' as any)
-                  ? 'Samuel, north on the cars. Forty-one steps to the wagon.'
-                  : 'Sarah. Samuel. Everything stops here first.'
-                : G.ch.n === 4
-                  ? G.inv.s.docs.includes('forisaiah')
-                    ? 'Samuel needs his father. Not another man consumed by hatred.'
-                    : 'Samuel, by rail, to Nashville. Sarah, held at Grand Junction.'
-                  : G.ch.n === 3 || G.ch.flags.esther
-                    ? 'Samuel is upstairs. She counts his steps.'
-                    : G.ch.n === 2 || G.ch.flags.ledger
-                      ? 'Sarah. Samuel. Not sold. Providence.'
-                      : G.ch.stage === 'pro'
-                        ? 'Sarah. Samuel.'
-                        : 'Sarah. Samuel. Three weeks gone.',
+              ? 'Samuel is learning his letters. His S is going the right way round.'
+              : G.ch.n === 10
+                ? G.ch.stage === ('river10' as any)
+                  ? 'All three of us. Down to the boat.'
+                  : G.ch.flags.loose10
+                    ? 'He is on his own feet. Get him out.'
+                    : 'He is lying on the doctor\u2019s table, and he is somewhere else.'
+                : G.ch.n === 9
+                  ? (G.ch.flags.phase9 || 0) >= 4
+                    ? 'Samuel. He can stop counting now.'
+                    : G.inv.s.docs.includes('isaiah9')
+                      ? 'They took two and left me, to see how hard I would pull. Samuel is past the last door.'
+                      : 'Samuel is ahead of me in the dark. He is counting so I can find him.'
+                  : G.ch.n === 8
+                    ? G.ch.idx() >= G.ch.idx('boy8' as any)
+                      ? 'He is under the pay office. There is a way down behind the cage.'
+                      : G.ch.flags.plate8 || G.inv.s.docs.includes('charge8')
+                        ? 'Samuel is here. They bring him food twice a day, so he is alive.'
+                        : 'Samuel came here in a wagon. It is written down.'
+                    : G.ch.n === 7
+                      ? G.ch.idx() >= G.ch.idx('moses7' as any)
+                        ? 'Sarah is over. Samuel is six miles south, at a furnace.'
+                        : G.ch.flags.box7
+                          ? 'Samuel came through here in a box. He kept count. Harrow Furnace, six miles south.'
+                          : 'Sarah is with me. Samuel came this way. Somebody will have written it down.'
+                      : G.ch.n === 6
+                        ? G.ch.idx() >= G.ch.idx('shepherd' as any)
+                          ? 'Sarah is with me. Abigail is out of it. Samuel is still north of us.'
+                          : 'Sarah is with me again. Samuel, somewhere north on the cars.'
+                        : G.ch.n === 5
+                          ? G.ch.idx() >= G.ch.idx('mirrors' as any)
+                            ? 'Samuel, north on the cars. Forty-one steps to the wagon.'
+                            : 'Sarah. Samuel. Everything stops here first.'
+                          : G.ch.n === 4
+                            ? G.inv.s.docs.includes('forisaiah')
+                              ? 'Samuel needs his father. Not another man consumed by hatred.'
+                              : 'Samuel, by rail, to Nashville. Sarah, held at Grand Junction.'
+                            : G.ch.n === 3 || G.ch.flags.esther
+                              ? 'Samuel is upstairs. She counts his steps.'
+                              : G.ch.n === 2 || G.ch.flags.ledger
+                                ? 'Sarah. Samuel. Not sold. Providence.'
+                                : G.ch.stage === 'pro'
+                                  ? 'Sarah. Samuel.'
+                                  : 'Sarah. Samuel. Three weeks gone.',
         ),
       ];
       const l = docs.filter((d) => !d.startsWith('h:') && DOCS[d]);
@@ -1918,14 +2040,22 @@ export class Ui {
         'journal',
         this.page(
           'Journal',
-          [h('div', 'cols', [h('div', '', [h('div', 'jr', now)]), h('div', '', [
-              road.done ? h('h5', '', `Names set down, ${road.names.length} of ${NAMES.length}`) : null,
-              ...NAMES.filter((q) => road.names.includes(q.id)).map((q) =>
-                h('button', 'opt', [h('b', '', q.name), h('span', '', q.by)], { onclick: () => this.reader(q.name, q.by, q.b) }),
-              ),
-              h('h5', '', 'Papers'),
-              ...papers,
-            ])]), record],
+          [
+            h('div', 'cols', [
+              h('div', '', [h('div', 'jr', now)]),
+              h('div', '', [
+                road.done ? h('h5', '', `Names set down, ${road.names.length} of ${NAMES.length}`) : null,
+                ...NAMES.filter((q) => road.names.includes(q.id)).map((q) =>
+                  h('button', 'opt', [h('b', '', q.name), h('span', '', q.by)], {
+                    onclick: () => this.reader(q.name, q.by, q.b),
+                  }),
+                ),
+                h('h5', '', 'Papers'),
+                ...papers,
+              ]),
+            ]),
+            record,
+          ],
           '',
           this.tabs('Journal'),
         ),
@@ -1982,7 +2112,12 @@ export class Ui {
       const pin = (n: number, q: { m: [number, number]; name: string }, shut: boolean) => {
         const b = h(
           'button',
-          'pin' + (shut ? ' shut' : '') + (n === k ? ' on' : '') + (n === here ? ' here' : '') + (n === at ? ' story' : '') + (q.m[0] > 74 ? ' left' : ''),
+          'pin' +
+            (shut ? ' shut' : '') +
+            (n === k ? ' on' : '') +
+            (n === here ? ' here' : '') +
+            (n === at ? ' story' : '') +
+            (q.m[0] > 74 ? ' left' : ''),
           [h('i'), h('span', '', shut ? (n === at ? 'Your story' : 'Locked') : q.name)],
           { onclick: () => pick(n), style: `left:${q.m[0]}%;top:${q.m[1]}%` },
         );
@@ -1995,7 +2130,11 @@ export class Ui {
         inv = title ? title.inv : G.inv.s;
       const names = q ? q.names.filter((x) => road.names.includes(x.id)).length : 0;
       const folk = q ? q.folk.filter((f) => road.done >= f.from).map((f) => f.who) : [];
-      const goes = (t: string, f: () => void, cls = '') => h('button', 'btn set ' + cls, t, { ...(why ? { disabled: '' } : {}), onclick: () => (sound.play('paper', { v: 0.5 }), f()) });
+      const goes = (t: string, f: () => void, cls = '') =>
+        h('button', 'btn set ' + cls, t, {
+          ...(why ? { disabled: '' } : {}),
+          onclick: () => (sound.play('paper', { v: 0.5 }), f()),
+        });
       const side = h('div', 'roadp', [
         h('h4', '', shut ? (n === at ? 'Where the story is' : 'Not reached yet') : q!.name),
         h('p', 'dimt', shut ? (n > LAST ? '' : n === at ? q!.ch : `Opens when you finish ${CH[n - 2]}.`) : `${q!.sub}. ${q!.ch}`),
@@ -2013,7 +2152,9 @@ export class Ui {
         n === here && !title ? h('p', 'gold', 'You are here.') : null,
         h('div', 'gos', [
           !shut && (n !== here || title) ? goes('Go there', () => this.go({ n, from, title })) : null,
-          st && !(st.over && (st.ch || 1) >= LAST) && !from ? goes('Back to the story', () => this.go({ back: true, title })) : null,
+          st && !(st.over && (st.ch || 1) >= LAST) && !from
+            ? goes('Back to the story', () => this.go({ back: true, title }))
+            : null,
         ]),
       ]);
       const el = this.page(
@@ -2029,7 +2170,8 @@ export class Ui {
         from || title ? 'Back' : 'Close',
       );
       const back2 = from || title ? () => this.pop() : this.fin;
-      if (this.open === 'road' || (!from && !title && ['satchel', 'journal', 'map', 'forge'].includes(this.open))) this.swap('road', el, back2);
+      if (this.open === 'road' || (!from && !title && ['satchel', 'journal', 'map', 'forge'].includes(this.open)))
+        this.swap('road', el, back2);
       else this.push('road', el, back2);
       requestAnimationFrame(() => {
         drawRoad(c, here || at, k);
@@ -2206,7 +2348,10 @@ export class Ui {
   }
   ending() {
     const n = G.ch.n;
-    const over = closed(n, [endOne, endTwo, endThree, endFour, endFive, endSix, endSeven, endEight, endNine, endTen, endEleven][n - 1]());
+    const over = closed(
+      n,
+      [endOne, endTwo, endThree, endFour, endFive, endSix, endSeven, endEight, endNine, endTen, endEleven][n - 1](),
+    );
     const s = G.stats,
       F = G.ch.flags,
       m = Math.floor(s.time / 60);
@@ -2325,7 +2470,10 @@ export class Ui {
       },
     ][n - 1];
     const el = h('div', 'page endp', [
-      h('header', '', [h('h3', '', C.t), h('p', 'dimt', n === 11 ? 'The end of The Unbound: Northbound' : `Chapter ${C.n} is done`)]),
+      h('header', '', [
+        h('h3', '', C.t),
+        h('p', 'dimt', n === 11 ? 'The end of The Unbound: Northbound' : `Chapter ${C.n} is done`),
+      ]),
       h('section', '', [
         h('p', 'now', C.did),
         h('div', 'cols', [
@@ -2382,7 +2530,9 @@ export class Ui {
         w = H.has('melee') ? 1 : H.has('lure') ? -1 : 0;
       if (w && k >= 0) return void t[(k + w + t.length) % t.length].click();
       if (G.input.ly) {
-        const s = ([this.menu, ...Array.from(this.menu.querySelectorAll('*'))] as HTMLElement[]).filter((e) => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)),
+        const s = ([this.menu, ...Array.from(this.menu.querySelectorAll('*'))] as HTMLElement[]).filter(
+            (e) => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY),
+          ),
           a = document.activeElement,
           b = s.filter((e) => e.contains(a)).pop() || s.sort((p, q) => q.clientHeight - p.clientHeight)[0];
         if (b) b.scrollTop += Math.sign(G.input.ly) * 900 * dt;
@@ -2431,13 +2581,44 @@ export class Ui {
 }
 /** stretches of the story he cannot walk out of */
 const BUSY = new Set<string>([
-  'pro', 'open', 'fight', 'forge', 'gate', 'gin', 'boss', 'end',
-  'cross', 'widow', 'night', 'hunt', 'siege', 'yoke',
-  'house5', 'cells', 'mirrors', 'unlock', 'books', 'wharf',
-  'night6', 'under', 'chamber', 'shepherd', 'stand7', 'moses7', 'drowned',
-  'pay8', 'iron8', 'boy8',
-  'parlor9', 'heart9',
-  'room10', 'house10', 'hand10', 'run10', 'sign11', 'table11',
+  'pro',
+  'open',
+  'fight',
+  'forge',
+  'gate',
+  'gin',
+  'boss',
+  'end',
+  'cross',
+  'widow',
+  'night',
+  'hunt',
+  'siege',
+  'yoke',
+  'house5',
+  'cells',
+  'mirrors',
+  'unlock',
+  'books',
+  'wharf',
+  'night6',
+  'under',
+  'chamber',
+  'shepherd',
+  'stand7',
+  'moses7',
+  'drowned',
+  'pay8',
+  'iron8',
+  'boy8',
+  'parlor9',
+  'heart9',
+  'room10',
+  'house10',
+  'hand10',
+  'run10',
+  'sign11',
+  'table11',
 ]);
 const later0 = (f: () => void) => setTimeout(f, 30);
 declare const __VER__: string;
