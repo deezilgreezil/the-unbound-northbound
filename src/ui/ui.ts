@@ -235,7 +235,7 @@ export class Ui {
       mk('spot', 'spot', []),
       mk('hold', 'eyem', []),
       mk('meter', 'meter', [h('span'), h('div', '', [h('i')])]),
-      mk('beat', 'beat', [h('i'), h('em'), h('span')]),
+      mk('beat', 'beat', [h('i'), h('em'), h('span'), h('b', '', [h('i')]), h('u', '', [h('i')])]),
       mk('got', 'got'),
       mk('dirs', 'dirs'),
       mk('nav', 'nav', [h('i'), h('span')]),
@@ -376,7 +376,6 @@ export class Ui {
     on('forge', (v: number) => this.meter(v >= 1 ? -1 : v, 'Heat', 'interact'));
     on('beat', (b: any) => {
       E.beat.classList.toggle('on', !!b);
-      if (b) (E.beat.children[2] as any).textContent = `Strike as the ring closes  ${b.hits}/${b.need}`;
     });
     on('evaded', () => this.toast('Slipped it'));
     on('empty', () => this.toast('No cartridges left'));
@@ -696,7 +695,7 @@ export class Ui {
     if (thumb) {
       const on = !!c && !p.busy && !G.ch.beat;
       G.touch.use(
-        p.act === 'grab' ? 'Break free' : G.ch.beat ? 'Strike' : on ? G.use.label() : '',
+        p.act === 'grab' ? 'Break free' : G.ch.beat ? G.ch.beat.label : on ? G.use.label() : '',
         c?.hold && on ? Math.min(1, G.use.holdT / c.hold) : 0,
       );
       this.spot(on ? c : null);
@@ -704,7 +703,14 @@ export class Ui {
     if (G.ch.beat) {
       const b = G.ch.beat;
       S(E.beat, '--r', String(clamp(2.6 - 1.6 * b.t, 0.72, 2.6)));
-      E.beat.classList.toggle('good', Math.abs(b.t - 1) < 0.17);
+      S(E.beat, '--m', (b.mark * 46).toFixed(0) + 'px');
+      S(E.beat, '--a', (b.aim * 62).toFixed(0) + 'px');
+      S(E.beat, '--p', clamp(b.hits / b.need).toFixed(2));
+      S(E.beat, '--h', clamp(b.heat).toFixed(2));
+      E.beat.classList.toggle('good', b.good);
+      E.beat.classList.toggle('rest', b.phase !== 'strike');
+      E.beat.classList.toggle('over', b.phase === 'over');
+      T(E.beat.children[2], b.tip);
     }
     this.arrow();
     // something to throw, while he is down and somebody near has not seen him
@@ -1004,6 +1010,7 @@ export class Ui {
     const been = doneIn(last);
     const el = h('div', 'titlep', [
       h('div', '', [
+        h('p', 'house', 'Deezil Greezil Entertainment'),
         h('h1', '', ['The', h('br'), 'Unbound']),
         h('h2', '', 'Northbound'),
         h('p', 'tag', 'Freedom is worth surviving for.'),
@@ -1013,14 +1020,14 @@ export class Ui {
         been ? btn('The whole road', () => this.fromTitle(last!)) : null,
         btn('New game', () => this.difficulty()),
         last ? btn('Load', () => this.saves('load')) : null,
-        G.input.device === 'touch' ? btn('How to play', () => this.howto()) : null,
+        btn('How to play', () => this.controls()),
         btn('Settings', () => this.settings()),
         btn('Credits and history', () => this.credits()),
       ]),
       h(
         'p',
         'ver',
-        `The whole story, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery. Deezil Greezil Entertainment`,
+        `The whole story, version ${__VER__}. For mature players. Fiction, set within the true history of American slavery.`,
       ),
     ]);
     this.stack = [];

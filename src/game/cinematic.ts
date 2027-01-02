@@ -2,6 +2,7 @@ import * as T from 'three';
 import { G } from './ctx';
 import { bus } from '../core/events';
 import { smooth } from '../core/math';
+import { settings } from '../core/settings';
 /** Scenes are generator functions: `yield 1.2` waits, everything between is direction. They run on game time, so they can be skipped, paused and tested. */
 export type Scene = Generator<number, void, unknown>;
 export class CineRunner {
@@ -37,6 +38,38 @@ export class CineRunner {
     this.cam = { a, b: b || a, t: 0, d, ease };
     this.apply();
   }
+  /** whoever spoke last, and whoever spoke before that */
+  talker: any = null;
+  private heard: any = null;
+  says(n: any) {
+    if (n === this.talker) return;
+    this.heard = this.talker;
+    this.talker = n;
+  }
+  private eyes() {
+    const all = [G.player, ...G.npcs] as any[],
+      t = this.talker;
+    for (const o of all) {
+      const ch = o.ch;
+      if (!ch?.g.visible) continue;
+      let q: any = null;
+      if (this.gen && t && t.ch && (t === G.player || G.npcs.includes(t))) {
+        if (o !== t) q = Math.hypot(o.pos.x - t.pos.x, o.pos.z - t.pos.z) < 9 ? t : null;
+        else {
+          // he talks to the one who spoke before him, or to whoever is nearest
+          q = this.heard && this.heard !== o && all.includes(this.heard) ? this.heard : null;
+          let d = 7;
+          if (!q)
+            for (const e of all)
+              if (e !== o && e.ch?.g.visible) {
+                const l = Math.hypot(e.pos.x - o.pos.x, e.pos.z - o.pos.z);
+                if (l < d) ((d = l), (q = e));
+              }
+        }
+      }
+      ch.gaze = q ? q.ch.bonePos('head', (ch.gazeV ??= new T.Vector3())) : null;
+    }
+  }
   out: T.Object3D[] = [];
   /** whoever stepped aside for a close shot steps back in */
   private show() {
@@ -68,6 +101,13 @@ export class CineRunner {
     const f = (i: number) => s.a[i] + (s.b[i] - s.a[i]) * k;
     c.p.set(f(0), f(1), f(2));
     c.l.set(f(3), f(4), f(5));
+    // somebody is holding it, and breathing
+    const m = settings.shake,
+      q = G.time,
+      r = c.p.distanceTo(c.l) * 0.0032 * m;
+    c.l.x += r * (Math.sin(q * 0.83) + 0.6 * Math.sin(q * 1.71 + 1));
+    c.l.y += r * 0.8 * (Math.sin(q * 1.13 + 2) + 0.5 * Math.sin(q * 2.3));
+    c.l.z += r * (Math.sin(q * 0.67 + 4) + 0.6 * Math.sin(q * 1.47));
     c.fov = f(6);
   }
   skip() {
@@ -81,6 +121,8 @@ export class CineRunner {
       if (r.done) {
         this.gen = null;
         this.cam = null;
+        this.talker = this.heard = null;
+        this.eyes();
         this.show();
         G.cam.cine = null;
         G.mode = 'play';
@@ -101,5 +143,6 @@ export class CineRunner {
       this.apply();
     }
     this.step(dt);
+    this.eyes();
   }
 }

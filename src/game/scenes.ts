@@ -17,11 +17,13 @@ export const sub = (who: string, t: string, d?: number) => {
 };
 export const speak = (n: Npc | null | undefined, who: string, t: string, d?: number) => {
   const dur = sub(who, t, d);
+  if (n) G.cine.says(n);
   n?.talk(dur * 0.8);
   return dur + 0.25;
 };
 export const mine = (t: string, d?: number) => {
   const dur = sub('Isaiah', t, d);
+  G.cine.says(G.player);
   G.player.ch.morph('mouth', 0.3);
   later(() => G.player.ch.morph('mouth', 0), dur * 700);
   return dur + 0.25;
@@ -89,7 +91,15 @@ export function titleTick(dt: number) {
     blowT += 1.222;
     G.stage.fx.sparks(R.anvil.x, R.anvil.y + 0.14, R.anvil.z, 22, 0, 0.6, -0.2, 1.2);
   }
+  // a few sparks from the fire drift across in front of everything
+  if (Math.random() < dt * 5) {
+    const c = G.stage.cam,
+      a = (Math.random() - 0.5) * 1.5;
+    c.getWorldDirection(DRIFT);
+    G.stage.fx.embers(c.position.x + DRIFT.x * 1.5 - DRIFT.z * a, c.position.y - 0.75, c.position.z + DRIFT.z * 1.5 + DRIFT.x * a, 0.15, 1);
+  }
 }
+const DRIFT = new T.Vector3();
 export const titleGone = () => G.scene.getObjectByName('hotIron')?.removeFromParent();
 
 export function* opening(ch: Chapter): Scene {

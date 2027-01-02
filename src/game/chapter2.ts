@@ -137,6 +137,7 @@ export class Chapter2 extends Chapter {
     this.lose();
     this.lit = false;
     this.swallowed = false;
+    this.beat?.close();
     this.beat = null;
     const R = G.world.ref;
     R.afloat(this.stage === 'widow');
@@ -365,9 +366,8 @@ export class Chapter2 extends Chapter {
           F.pin = 1;
           G.inv.add('pin', 1);
           bus.emit('got', { item: 'pin', n: 1 });
-          sound.play('water', { v: 0.8 });
           this.run(this.pinDone());
-        }, 3),
+        }, 'pin'),
     });
     U.add({
       id: 'stovebench',

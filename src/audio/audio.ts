@@ -14,6 +14,7 @@ export class Sound {
   sfx!: GainNode;
   mus!: GainNode;
   amb!: GainNode;
+  outside!: BiquadFilterNode;
   voice!: GainNode;
   rev!: ConvolverNode;
   revG!: GainNode;
@@ -65,6 +66,11 @@ export class Sound {
     this.sfx = G(this.master, settings.sfx);
     this.mus = G(this.master, settings.music);
     this.amb = G(this.master, settings.ambience);
+    // the weather comes through a roof with its edges taken off
+    this.outside = c.createBiquadFilter();
+    this.outside.type = 'lowpass';
+    this.outside.frequency.value = 18000;
+    this.outside.connect(this.amb);
     this.voice = G(this.master, 1);
     this.rev = c.createConvolver();
     const n = c.sampleRate * 1.7,
@@ -227,7 +233,7 @@ export class Sound {
       p.positionZ.value = pos.z;
       ph.g.connect(p);
       p.connect(this.amb);
-    } else ph.g.connect(this.amb);
+    } else ph.g.connect(this.outside);
     ph.src = s;
     s.start(0, Math.random() * b.duration * 0.5);
     ph.g.gain.setTargetAtTime(ph.to, c.currentTime, 0.8);
@@ -265,6 +271,7 @@ export class Sound {
     this.ears = cam;
     const c = this.ctx;
     if (!c) return;
+    if (this.outside) this.outside.frequency.setTargetAtTime(18000 * Math.pow(0.085, clamp(this.indoor)), c.currentTime, 0.12);
     const l = c.listener as any;
     if (l.positionX) {
       l.positionX.value = cam.x;

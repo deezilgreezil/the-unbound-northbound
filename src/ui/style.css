@@ -452,10 +452,12 @@ h4 {
   margin: -38px;
   border: 3px solid #ffd9a0;
   border-radius: 50%;
-  left: 0;
+  left: var(--m, 0);
   top: 0;
+  transition: left 0.18s;
 }
-.beat i {
+.beat > i {
+  left: var(--a, 0);
   position: absolute;
   width: 76px;
   height: 76px;
@@ -474,6 +476,46 @@ h4 {
   width: 320px;
   margin-left: -160px;
   text-align: center;
+}
+/* nothing points the way out while he works */
+.beat.on ~ .nav {
+  opacity: 0;
+}
+/* how far along the piece is, and how hot */
+.beat b,
+.beat u {
+  position: absolute;
+  top: 86px;
+  left: -70px;
+  width: 140px;
+  height: 5px;
+  background: #0b0908b0;
+  box-shadow: 0 0 0 1px #e8dcc040;
+}
+.beat u {
+  top: 96px;
+}
+.beat b i,
+.beat u i {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  background: #e8dcc0;
+  transform: scaleX(var(--p));
+  transition: transform 0.15s;
+}
+.beat u i {
+  background: linear-gradient(90deg, #6e1408, #ff6a1c 55%, #ffe08a);
+  background-size: 140px 100%;
+  transform: none;
+  clip-path: inset(0 calc(100% - 100% * var(--h)) 0 0);
+}
+.beat.rest > i,
+.beat.rest em {
+  opacity: 0;
+}
+.beat.over {
+  opacity: 0;
 }
 /* things gained, down the right edge */
 .got {
@@ -926,6 +968,13 @@ button:disabled {
   color: var(--ember);
   font-size: clamp(20px, 3.5vw, 42px);
   margin-top: 0.15em;
+}
+.titlep .house {
+  margin: 0 0 0.5em;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: clamp(9px, 1.15vw, 14px);
+  color: #d2c6ab;
 }
 .titlep h2.ask {
   margin: 0;
@@ -2031,7 +2080,7 @@ summary {
 [data-dev='touch'] .beat em {
   opacity: 0;
 }
-[data-dev='touch'] .beat.good i {
+[data-dev='touch'] .beat.good > i {
   border-color: #fff3cf;
   box-shadow: 0 0 18px #ffb04a;
 }
@@ -2040,6 +2089,20 @@ summary {
   right: 62px;
   width: max-content;
   margin: 0;
+}
+[data-dev='touch'] .beat b,
+[data-dev='touch'] .beat u {
+  top: 16px;
+  left: auto;
+  right: 62px;
+}
+[data-dev='touch'] .beat u {
+  top: 26px;
+}
+[data-dev='touch'].lefty .beat b,
+[data-dev='touch'].lefty .beat u {
+  right: auto;
+  left: 62px;
 }
 [data-dev='touch'].lefty .beat span,
 .lefty [data-dev='touch'] .beat span {

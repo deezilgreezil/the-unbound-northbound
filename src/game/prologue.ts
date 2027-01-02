@@ -141,7 +141,6 @@ export class Prologue {
         ch.startBeat(() => {
           ch.flags.starMade = 1;
           G.player.disarm = true;
-          sound.play('water', { v: 0.8 });
           this.star = ironStar(0.05);
           this.star.position.set(R.anvil.x, R.anvil.y + 0.05, R.anvil.z);
           this.star.rotation.x = -Math.PI / 2;
@@ -149,7 +148,7 @@ export class Prologue {
           ch.say('Samuel', 'That ain\u2019t a hinge.');
           later(() => ch.say('Isaiah', 'No. The hinges are for the Colonel. This one\u2019s for you.'), 2100);
           ch.goal('Give Samuel the star.', { x: S.x - 1.5, z: S.z - 1.0 });
-        }, 3);
+        }, 'star');
       },
     });
     G.use.add({

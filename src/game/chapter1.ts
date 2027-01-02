@@ -1,3 +1,4 @@
+import { Forging, type WorkId } from './forging';
 import { DEMO } from '../core/demo';
 import * as T from 'three';
 import { G, clearLater, later, newStats } from './ctx';
@@ -1508,66 +1509,23 @@ export class Chapter {
     if (e) e.maxHp = e.hp = settings.difficulty === 'story' ? 130 : id === 'cobb' ? 200 : 230;
     return e;
   }
-  beat: { n: number; t: number; hits: number; per: number; need: number; done?: () => void } | null = null;
-  startBeat(done?: () => void, need = 4) {
-    const R = G.world.ref;
-    this.beat = { n: 0, t: 0, hits: 0, per: 1.25, need, done };
-    G.player.freeze = false;
-    G.player.act = 'cine';
-    G.player.pos.x = R.anvil.x + 0.2;
-    G.player.pos.z = R.anvil.z - 0.72;
-    G.player.yaw = 0.0;
-    G.player.vel.set(0, 0, 0);
-    G.player.ch.an.set('both', 'forge', { loop: true, t: 0.4, rate: 0 });
+  /** the piece on the anvil, while there is one */
+  beat: Forging | null = null;
+  startBeat(done?: () => void, id: WorkId = 'punch') {
+    this.beat?.close();
+    this.beat = new Forging(id, () => {
+      this.beat = null;
+      if (done) return done();
+      const R = G.world.ref;
+      G.inv.add('punch', 1);
+      bus.emit('got', { item: 'punch', n: 1 });
+      this.say('Isaiah', 'Ugly. It\u2019ll do.');
+      this.goal('Drive out the hinge pins.', { x: R.hinges.x, z: R.hinges.z });
+    });
     bus.emit('beat', this.beat);
-    G.cam.yaw = 0.55;
-    G.cam.pitch = -0.32;
   }
   protected tickBeat(dt: number) {
-    const b = this.beat!,
-      I = G.input,
-      R = G.world.ref;
-    b.t += dt / b.per;
-    const p = G.player;
-    p.act = 'cine';
-    p.vel.set(0, 0, 0);
-    if (b.t > 1.28) b.t = 0;
-    if (I.hit.has('back') || I.hit.has('dodge')) {
-      this.beat = null;
-      p.end();
-      bus.emit('beat', null);
-      return;
-    }
-    if (I.hit.has('interact') || I.hit.has('fire') || I.hit.has('melee')) {
-      const good = Math.abs(b.t - 1) < 0.17;
-      p.ch.an.set('both', 'forge', { loop: false, restart: true, rate: 1.9, fade: 30 });
-      later(() => {
-        sound.play('anvil', { v: good ? 1 : 0.5, r: good ? 1 : 0.8 });
-        G.stage.fx.sparks(R.anvil.x, R.anvil.y + 0.12, R.anvil.z, good ? 34 : 8, 0, 0.6, -0.3, good ? 1.4 : 0.8);
-        G.cam.shake(good ? 0.3 : 0.12);
-        I.rumble(good ? 0.8 : 0.3, 0.3, 90);
-      }, 105);
-      if (good) b.hits++;
-      b.n++;
-      b.t = 0;
-      b.per = Math.max(0.85, b.per - 0.12);
-      bus.emit('beat', b);
-      if (b.hits >= b.need) {
-        this.beat = null;
-        bus.emit('beat', null);
-        later(() => {
-          p.end();
-          if (b.done) return b.done();
-          G.inv.add('punch', 1);
-          bus.emit('got', { item: 'punch', n: 1 });
-          sound.play('water', { v: 0.8 });
-          for (let i = 0; i < 8; i++)
-            G.stage.fx.smoke(R.anvil.x, R.anvil.y + 0.2, R.anvil.z + 1.6, { s: 0.3, a: 0.4, c: 0.5, v: 1.4 });
-          this.say('Isaiah', 'Ugly. It\u2019ll do.');
-          this.goal('Drive out the hinge pins.', { x: R.hinges.x, z: R.hinges.z });
-        }, 600);
-      }
-    }
+    if (!this.beat!.update(dt)) this.beat = null;
   }
   protected pins() {
     const R = G.world.ref,

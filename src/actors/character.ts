@@ -1,3 +1,5 @@
+import { twist, UP } from './pose';
+import { clamp, damp, wrap } from '../core/math';
 import { lay } from './lay';
 import * as T from 'three';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -358,6 +360,8 @@ function blob() {
   m.renderOrder = 1;
   return m;
 }
+const H1 = new T.Vector3(),
+  H2 = new T.Vector3();
 export class Character {
   g = new T.Group();
   body: T.Object3D;
@@ -456,12 +460,50 @@ export class Character {
   morph(k: string, v: number) {
     this.mt[k] = v;
   }
+  /** in a scene: who he has his eyes on */
+  gaze: { x: number; y: number; z: number } | null = null;
+  private gk = 0;
+  private gy = 0;
+  private gp = 0;
+  /** people look at whoever is talking. The body keeps its pose; the neck and the head go round, a little late */
+  private turnHead(dt: number) {
+    const t = this.gaze;
+    if (!t && this.gk < 0.01) return;
+    const B = this.an.bones;
+    if (!B.head || !B.neck) return;
+    this.an.root.updateWorldMatrix(true, true);
+    B.head.getWorldPosition(H1);
+    B.neck.getWorldPosition(H2);
+    let on = 0;
+    if (t && (H1.y - H2.y) / (H1.distanceTo(H2) || 1) > 0.72) {
+      const b = this.g.rotation.y,
+        dx = t.x - H1.x,
+        dz = t.z - H1.z,
+        y = wrap(Math.atan2(dx, dz) - b);
+      if (Math.abs(y) < 1.9 && Math.hypot(dx, dz) > 0.3) {
+        on = 1;
+        this.gy = damp(this.gy, clamp(y * 0.7, -0.62, 0.62), 4.5, dt);
+        this.gp = damp(this.gp, clamp(Math.atan2(t.y - H1.y, Math.hypot(dx, dz)) * 0.7, -0.3, 0.26), 4.5, dt);
+      }
+    }
+    this.gk = damp(this.gk, on, 3.4, dt);
+    const b = this.g.rotation.y + this.gy;
+    H2.set(Math.cos(b), 0, -Math.sin(b));
+    for (const [n, k] of [
+      ['neck', 0.45],
+      ['head', 0.55],
+    ] as [string, number][]) {
+      twist(this.an, n, UP, this.gy * k * this.gk);
+      twist(this.an, n, H2, -this.gp * k * this.gk);
+    }
+  }
   /** set while he is down: where the ground is under each part of him */
   air = 0;
   ground: ((x: number, z: number) => number) | null = null;
   update(dt: number) {
     this.an.update(dt);
     this.air = this.ground ? lay(this.an, this.ground) : 0;
+    this.turnHead(dt);
     if (this.morphs.length || this.drawn) {
       this.blinkT -= dt;
       const b = this.blinkT < 0.12 ? 1 - Math.abs(this.blinkT - 0.06) / 0.06 : 0;
