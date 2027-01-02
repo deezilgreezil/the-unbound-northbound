@@ -234,7 +234,11 @@ export class CameraRig {
       this.pos.lerp(this.eye, e);
       if (inside && (p.act === 'swing' || p.guard) && p.foe?.alive) this.yaw = dampAngle(this.yaw, Math.atan2(p.foe.pos.x - p.pos.x, p.foe.pos.z - p.pos.z), 5, dt);
       p.fadeNear(rolling && this.fp > 0.5 ? 0 : 9);
-    } else p.fadeNear(this.jam > 0.3 ? 9 : this.arm);
+    } else if (this.jam > 0.3) {
+      // over his head there is room to keep him. Where there is none, under a low hood in a corner, he steps out of the picture
+      const h = p.ch.bonePos('head', this.cl);
+      p.fadeNear(Math.hypot(h.x - this.pos.x, h.y + 0.1 - this.pos.y, h.z - this.pos.z) < 0.46 ? 0 : 9);
+    } else p.fadeNear(this.arm);
     inkU.inkNear.value = this.fp > 0.4 && !this.cine ? (p.act === 'swing' ? 0.46 : p.act === 'none' ? 0.31 : 0.38) : this.cine ? 0 : 0.26;
     const fov = settings.fov + 8 * this.fp + (a ? -14 * a : 0) + sp * 4 - this.punch * 4.5 * settings.shake;
     this.fov = damp(this.fov, fov, this.punch > 0.3 ? 30 : 8, dt);
